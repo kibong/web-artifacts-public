@@ -1,9 +1,9 @@
 {
   "slug": "kimi-k31-b300",
   "title": "Kimi-K3.1-Pro (2.8T) · HGX B300 바로 시작 가이드",
-  "summary": "HGX B300 (SM103) 즉시 실행 커맨드 생성기 · 15분 A/B 실측 · 100B 토큰 계산기",
+  "summary": "HGX B300 (SM103) 실가중치 1.56TB 검증 완료 가이드 · Bulk 3,218 / Agentic 1,379·871 out/s · HiCache 512GiB · 원클릭 커널 패치",
   "source": "local",
   "category": "Serving / B300",
-  "date": "2026-11-28",
+  "date": "2026-12-01",
   "icon": "⚡"
 }

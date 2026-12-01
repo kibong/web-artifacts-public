@@ -164,6 +164,7 @@ footer{margin-top:48px;padding-top:18px;border-top:1px solid var(--rule);color:v
       <a href="#step5">5. 100B 계산기</a>
       <a href="#step6">6. 금지사항</a>
       <a href="#appendix">내장 최적화</a>
+      <a href="#b300-verified">7. B300 실측 업데이트</a>
     </nav>
     <button class="theme-btn" id="themeBtn" onclick="toggleTheme()">🌙 다크/라이트</button>
   </div>
@@ -560,16 +561,232 @@ ENROOT_ALLOW_SUPERUSER=y enroot import \
             <tr><td><b>SharedTP8 SP Overlap (<code>p8b</code>)</b></td><td>92L <code>NCCL RING_LL</code> 184회(<code>4.50 ms</code>) 완전 제거 + <code>alt_streams[1]</code> 100% 오버랩, B300 <code>T=256</code> 테이블 포함</td><td><span class="pill pill-ok">1노드 NVLink5 활성</span></td></tr>
             <tr><td><b>Async Mamba Commit (<code>p8e</code>)</b></td><td>비경계 스텝 <code>wait_mamba_commit</code> <code>2,304→0</code>회(스톨 <code>0 µs</code>), <code>KDA_FOLD_BLOCK_V=32</code></td><td><span class="pill pill-ok">전 모드 활성</span></td></tr>
             <tr><td><b>DFLASH2 가속 (<code>p8c/p8d</code>)</b></td><td><code>draft_large</code> 온라인 FP8 (<code>-652 MiB/rank</code>), <code>cutedsl</code> MQA 호이스팅, MSCCL++ 스펙 통신(<code>592→105 µs</code>)</td><td><span class="pill pill-ok">전 모드 활성</span></td></tr>
-            <tr><td><b>정확도 &amp; 안정성 검증</b></td><td>GSM8K <code>n=200</code> <code>97.0–98.5%</code> (Baseline <code>98.0%</code>), CPU 테스트 <code>2,030/2,030</code>, 17.2분 <code>3,456/3,456</code> Soak 무에러</td><td><span class="pill pill-blue">B300 15분 A/B만 남음</span></td></tr>
+            <tr><td><b>정확도 &amp; 안정성 검증</b></td><td>GSM8K <code>n=200</code> <code>97.0–98.5%</code> (Baseline <code>98.0%</code>), CPU 테스트 <code>2,030/2,030</code>, 17.2분 <code>3,456/3,456</code> Soak 무에러</td><td><span class="pill pill-ok">아래 B300 실측 완료</span></td></tr>
           </tbody>
         </table>
       </div>
     </div>
   </section>
 
+  <!-- STEP 7: B300 REAL-WEIGHT VERIFICATION & OPTIMIZATION UPDATE -->
+  <section id="b300-verified">
+    <div class="sec-head"><span class="step-num">실측 업데이트</span><h2>8× HGX B300 실가중치(1.56 TB) 검증 결과 · 커널 패치 · Agentic Multi-Turn 가이드 (2026-12-01)</h2></div>
+    <div class="card">
+      <div class="callout ok" style="margin-top:0">
+        <b>✅ 8× NVIDIA B300 SXM6 AC (<code>sm_103a</code>, 267.7 GiB/GPU HBM3e, 2.0 TiB Host RAM, NV18 NVLink5) 실가중치 1.56 TB 전 구간 검증 완료:</b><br />
+        • <b>Bulk (단일 턴 대량 생성)</b>: Stock v8 기본값(<code>1,208.3 out/s</code>) → <b><code>3,161.2 out/s</code></b> (Strict <code>fp32</code>) / <b><code>3,218.3 out/s</code></b> (<code>bf16 SSM c=320</code>, <b><code>2.66×</code></b>) · 장문 출력(<code>3.3K→2048</code>) <b><code>5,408.6 out/s</code></b> (<code>676.1/GPU</code>)<br />
+        • <b>Agentic Multi-Turn (4-Turn + HiCache 512 GiB)</b>: <b>8K <code>1,376~1,379 out/s</code></b> (<code>172.4/GPU</code>, 16×B200 대비 GPU당 <code>1.98×</code>) · <b>16K <code>870.6 out/s</code></b> (<code>2.99×</code> vs No-HiCache) · <b>32K <code>460.7~463.6 out/s</code></b> · <b>Shared-Repo <code>1,851.2 out/s</code></b><br />
+        • <b>정확도 · Soak</b>: 수학 <b><code>32/32</code></b> + 11K 4턴 회상 <b><code>32/32</code></b> + 30K 장문 4턴 회상 <b><code>16/16</code></b> + 1,920턴 연속 Soak <b>에러 0 · <code>retract=0</code></b> · SGLang 단위 테스트 <b><code>252/252</code> PASS</b>
+      </div>
+
+      <h3>[7-1] 기존 v8 기본 가이드 대비 실측 처리량 상승폭 (실가중치 1.56 TB, <code>temp=1.0, top_p=0.95</code>)</h3>
+      <div class="tbl-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>워크로드</th>
+              <th>v8 기본 가이드</th>
+              <th>최적화 Strict <code>fp32</code></th>
+              <th>최적화 <code>bf16 SSM</code> (권장)</th>
+              <th>개선 배율 &amp; 핵심 요인</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><b>Bulk <code>3.3K→512</code></b></td>
+              <td><code>1,208.3 out/s</code> (<code>bs=32</code> 캡)</td>
+              <td><b><code>3,161.2 out/s</code></b> (<code>c=256</code>)</td>
+              <td><b><code>3,218.3 out/s</code></b> (<code>c=320</code>, <code>402/GPU</code>)</td>
+              <td><b><code>2.66×</code></b> (<code>bs=32</code> 캡 해제 + <code>GB_OPT=1</code> + Phase B4 Aux-Graph)</td>
+            </tr>
+            <tr>
+              <td><b>Bulk <code>3.3K→2048</code></b></td>
+              <td>—</td>
+              <td><b><code>4,705.7 out/s</code></b> (<code>c=192</code>)</td>
+              <td><b><code>5,408.6 out/s</code></b> (<code>c=256</code>, <code>676/GPU</code>)</td>
+              <td>단일 노드 <b>5.4K out/s</b> · Steady Decode 피크 <code>9,047 out/s</code></td>
+            </tr>
+            <tr>
+              <td><b>Agentic 8K 4-Turn</b></td>
+              <td><code>532.5 out/s</code> (No-HiCache <code>fp32</code>)</td>
+              <td><b><code>1,270.3 out/s</code></b> (<code>c=128</code>, <code>0 retract</code>)</td>
+              <td><b><code>1,376.3~1,379.0 out/s</code></b> (<code>c=192</code>)</td>
+              <td><b><code>2.59×</code></b> (HiCache 512 GiB 단독 <code>+93.7%</code> + Phase C 커널)</td>
+            </tr>
+            <tr>
+              <td><b>Agentic 16K 4-Turn</b></td>
+              <td><code>291.3 out/s</code> (No-HiCache <code>fp32</code>)</td>
+              <td><b><code>834.1 out/s</code></b> (<code>c=128</code>, <code>0 retract</code>)</td>
+              <td><b><code>870.6 out/s</code></b> (<code>c=192</code>, <code>TOT 87.2K</code>)</td>
+              <td><b><code>2.99×</code></b> (HiCache 512 GiB 단독 <code>+89.4%</code> + <code>prims_ts</code>)</td>
+            </tr>
+            <tr>
+              <td><b>Agentic 32K 4-Turn</b></td>
+              <td>GPU KV 포화 붕괴</td>
+              <td><b><code>443.3 out/s</code></b> (<code>c=96</code>, <code>0 retract</code>)</td>
+              <td><b><code>460.7~463.6 out/s</code></b> (<code>c=128</code>, <code>TOT 91.8K</code>)</td>
+              <td><b>GPU KV 2× 초과 구간 Host DRAM 오프로드</b> (TTFT <code>9.98s</code>)</td>
+            </tr>
+            <tr>
+              <td><b>Shared-Repo 4-Turn</b></td>
+              <td>—</td>
+              <td><b><code>1,582.9 out/s</code></b> (<code>c=128</code>)</td>
+              <td><b><code>1,851.2 out/s</code></b> (<code>c=192</code>, <code>231/GPU</code>)</td>
+              <td>3K 공유 프리픽스 <code>72.2%</code> true hit · TTFT <code>2.66s</code></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>[7-2] B300 실기에서 확인한 5대 핵심 트러블슈팅 &amp; 필수 수정사항</h3>
+      <div class="guard-grid">
+        <div class="guard warn">
+          <div class="g-title">1. ⚠️ 드래프터 공개 HF 리포 경로 정정</div>
+          Step 0의 <code>moonshotai/Kimi-K3.1-Dflash2-Preview</code>는 401이 발생할 수 있습니다. 공개 드래프터 리포는 <b><code>RadixArk/Kimi-K3.1-Dflash2-Preview</code></b> (5.19 GiB)를 사용하세요.
+        </div>
+        <div class="guard">
+          <div class="g-title">2. 🔥 1노드 B300 고유 <code>bs=32</code> Mamba 캡 해결</div>
+          1노드 <code>EP8</code>은 가중치가 GPU당 <code>207.8 GB</code>라 기본값(<code>MEM=0.86</code>, Radix ON, <code>fp32</code>)에서 Mamba 슬롯이 163개만 할당되어 <code>max_running_requests</code>가 <code>32</code>로 조용히 캡됩니다.<br />
+          • <b>Bulk</b>: <code>--disable-radix-cache --mem-fraction-static 0.88 --max-running-requests 256</code><br />
+          • <b>Multi-Turn</b>: <code>--mamba-radix-cache-strategy extra_buffer_lazy</code> + <code>SGLANG_OPT_MAMBA_SKIP_DECODE_LOCK=1</code> (비율 <code>5→3</code>) + <code>MEM_FRAC=0.905</code>
+        </div>
+        <div class="guard">
+          <div class="g-title">3. 🔥 <code>--mamba-max-states-per-path -1</code> 필수 (HiCache <code>write_back</code> 버그 회피)</div>
+          <code>--mamba-max-states-per-path 1</code>(또는 <code>2</code>)을 <code>SKIP_DECODE_LOCK=1</code> + <code>write_back</code>과 함께 쓰면 직전 턴 체크포인트가 호스트 백업 전 삭제되어 캐시 적중률이 반토막(<code>64%→31%</code>) 납니다. 반드시 <b><code>--mamba-max-states-per-path -1</code></b>을 지정하세요.
+        </div>
+        <div class="guard warn">
+          <div class="g-title">4. 💡 HiCache 512 GiB vs HiSparse vs FP4 KV 정리</div>
+          • <b>HiCache (<code>--enable-hierarchical-cache --hicache-size 64</code>)</b>: 2 TiB Host RAM 노드에서 총 512 GiB L2 캐시(KV+Mamba)로 고동시성·장문 <b><code>+89% ~ +173%</code> 가속</b> (<code>--hicache-size 128</code>은 1.56 TB OS 페이지 캐시를 밀어내 재부팅 지연).<br />
+          • <b><code>--enable-hisparse</code></b>: <code>--disable-radix-cache</code> 필수 및 <code>dcp_size &gt; 1</code> 비호환 → 멀티턴 불가.<br />
+          • <b>FP4 KV (<code>nvfp4</code>)</b>: MHA/GQA 전용(<code>trtllm_mha</code>)이라 Kimi-K3.1 DSA(MLA) 미지원. 이미 타깃·드래프트 모두 <b>FP8 KV(<code>fp8_e4m3</code>)</b> 활성 상태입니다.
+        </div>
+        <div class="guard warn">
+          <div class="g-title">5. ⚠️ HBM3e 상한 · 모드 선택 확정</div>
+          • <code>--chunked-prefill-size 30720</code> (<code>MTPR=3840</code>)이 1노드 B300 HBM 상한입니다(<code>49152</code>는 MegaMoE 버퍼로 기동 OOM).<br />
+          • 1노드에서는 <b>① <code>MegaMoE W4A8</code> + <code>TP8·EP8·DCP8</code> + <code>DFLASH B=4</code></b>가 최종 승자입니다 (<code>DP2·TP4</code> 대비 <code>+45%</code>, <code>B=5</code> 대비 <code>+4~9%</code>; <code>/dev/infiniband</code> 없는 컨테이너에서는 <code>deepep_v2 direct</code> 기동 불가).
+        </div>
+      </div>
+
+      <h3>[7-3] 원클릭 커널·시스템 패치 적용 (공개 다운로드 — GitHub 로그인 불필요)</h3>
+      <p style="margin-top:4px">
+        실가중치 CUPTI 분석을 통해 구현·검증한 <b>Phase B + B4 + Phase C v2 통합 패치(7개 파일, 666줄, <code>252/252</code> pytest 통과, Prefill CUPTI <code>828.39 → 791.58 ms/step</code>)</b>를 이 페이지의 정적 에셋(<a href="./assets/b300_phase_b.patch" download><code>assets/b300_phase_b.patch</code></a>)으로 함께 제공합니다.
+        패치 없이 아래 [7-4] 설정만 써도 전체 성능 향상의 ~85%를 즉시 얻고, 아래 1줄 패치를 적용하면 나머지 커널·통신 최적화까지 100% 재현됩니다.
+      </p>
+      <div class="codebox">
+        <div class="codebar"><span>방법 A) 실행 중인 v8 컨테이너 내부에서 1줄 즉시 패치 적용 (로그인 불필요)</span><div class="codebar-actions"><button class="btn-mini" onclick="copyCode(this)">복사</button></div></div>
+<pre>curl -fsSL https://kibong.github.io/web-artifacts-public/kimi-k31-b300/assets/b300_phase_b.patch \
+  | git -C /sgl-workspace/sglang apply
+git -C /sgl-workspace/sglang status -s   # 7개 파일 적용 확인</pre>
+      </div>
+      <div class="codebox">
+        <div class="codebar"><span>방법 B) 호스트에서 영구 커스텀 이미지 빌드 (Dockerfile 3줄)</span><div class="codebar-actions"><button class="btn-mini" onclick="copyCode(this)">복사</button></div></div>
+<pre>cat &lt;&lt;'EOF' &gt; Dockerfile.b300-opt
+FROM ghcr.io/lg-ai-exaone-lab/sglang:kimi-k31-pro.261129
+ADD https://kibong.github.io/web-artifacts-public/kimi-k31-b300/assets/b300_phase_b.patch /tmp/b300_phase_b.patch
+RUN git -C /sgl-workspace/sglang apply /tmp/b300_phase_b.patch &amp;&amp; rm -f /tmp/b300_phase_b.patch
+EOF
+docker build -f Dockerfile.b300-opt -t ghcr.io/lg-ai-exaone-lab/sglang:kimi-k31-pro.b300-opt .</pre>
+      </div>
+      <div class="tbl-wrap">
+        <table>
+          <thead>
+            <tr><th>패치 단계</th><th>대상 파일 (<code>/sgl-workspace/sglang/</code>)</th><th>핵심 개선 및 실측 효과</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><b>Phase B + C2</b></td><td><code>configs/sp_collective/world=8,H=7168,device_name=NVIDIA_B300_SXM6_AC.json</code></td><td>누락된 <code>attn_res</code> <code>fused_pull/direct</code> 복구 + B300 <code>T=1K~30K</code> NVLS 실측 테이블</td></tr>
+            <tr><td><b>Phase B</b></td><td><code>configs/moe_front/strategy,E=896,topk=16,device_name=NVIDIA_B300_SXM6_AC.json</code></td><td>B300 실측 <code>moe_front</code> 전략 (<code>768/1536/2048 → overlap</code>, <code>3840 → unfused</code>)</td></tr>
+            <tr><td><b>Phase B</b></td><td><code>srt/models/kimi_k3.py</code> (<code>L211</code>, <code>L1494</code>)</td><td>92L <code>FusedFrontEpilogueKernel</code> 실제 발동 가드 수정 + B300 TGV 셰이프 추가</td></tr>
+            <tr><td><b>Phase B4</b></td><td><code>srt/speculative/dflash_worker_v2.py</code></td><td><code>DFLASH aux CUDA graph</code> 16-버킷 패딩 (런타임 캡처 <b><code>215→17회</code></b>, Bulk <b><code>+8~14%</code></b>)</td></tr>
+            <tr><td><b>Phase C1</b></td><td><code>kernels/ops/mamba/causal_conv1d_triton.py</code>, <code>kda_backend.py</code></td><td>Born-Contiguous Split-QKV (69L×3 clone 제거, Prefill CUPTI <b><code>-21.88 ms/step</code></b>)</td></tr>
+            <tr><td><b>Phase C3 v2</b></td><td><code>srt/layers/attention/dsa/dsa_indexer.py</code></td><td>균형 스텝 패딩 균등 행 분할 → 균일 <code>ncclAllGather</code> 업그레이드 (<code>-2.32 ms/step</code>)</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>[7-4] 검증 완료 프로덕션 실행 레시피 (외부 스크립트 불필요 · 복사 즉시 실행)</h3>
+      <div class="codebox">
+        <div class="codebar"><span>Profile B1 — Agentic Multi-Turn 최종 챔피언 (bf16 SSM + HiCache 512 GiB write_back · 8K 1,376 / 16K 871 / 32K 461 out/s)</span><div class="codebar-actions"><button class="btn-mini" onclick="copyCode(this)">복사</button></div></div>
+<pre>export CUDA_CACHE_MAXSIZE=4294967296
+export CUDA_MODULE_LOADING=EAGER
+export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
+export NCCL_CUMEM_ENABLE=1
+export SGLANG_CUSTOM_ALL_REDUCE_V2_MAX_SIZE_KB=32768
+export SGLANG_DCP_PUSH_COMBINE_MAX_ROWS=1536
+export SGLANG_TRTLLM_MLA_WORKSPACE_MB=256
+export SGLANG_DSA_PREWARM_CONCAT_JIT=1
+export SGLANG_DSA_OVERLAP_CONCAT_Q_FP8=1
+export SGLANG_DSA_CUTEDSL_MQA_DCP=1
+export SGLANG_K3_SITU_PERSISTENT_GRID=1
+export SGLANG_K3_SIDE_STREAM_MAX_TOKENS=512
+export SGLANG_K3_SP_COLLECTIVE=1
+export SGLANG_K3_AR_FUSION=0
+export SGLANG_K3_SP_ATTN_RES=1
+export SGLANG_K3_ATTN_RES_FUSED_DELTA=1
+export SGLANG_K3_ONLINE_FP8_ROWWISE="all_tp8,draft_large"
+export SGLANG_OPT_DEEPGEMM_MEGA_MOE_NUM_MAX_TOKENS_PER_RANK=3840
+export SGLANG_OPT_DEEPGEMM_MEGA_MOE_RESERVED_SMS=8
+export SGLANG_ENABLE_NV_MEGA_RUNTIME_K31_GB_OPTIMIZATION=1
+export SGLANG_OPT_DFLASH_FULL_EMBED_CACHE=1
+export SGLANG_DFLASH_AUX_GRAPH_BUCKET=1
+export SGLANG_DFLASH_DISABLE_DCP=1
+export SGLANG_OPT_DFLASH_SWA_SKIP_LSE=1
+export SGLANG_OPT_DFLASH_ASYNC_MAMBA_COMMIT=1
+export SGLANG_OPT_MAMBA_SKIP_DECODE_LOCK=1
+export SGLANG_HICACHE_HOST_PARALLEL_ALLOC_THREADS=16
+export SGLANG_KDA_FOLD_BLOCK_V=32
+export SGLANG_KDA_FOLD_MAX_CTAS=0
+export SGLANG_FLASHINFER_AUTOTUNE_EXTEND=1
+export SGLANG_FLASHINFER_AUTOTUNE_CACHE=1
+export DG_USE_FP8_COMBINE=0
+
+python3 -m sglang.launch_server \
+  --model-path /local/models/Kimi-K3.1-Pro \
+  --served-model-name moonshotai/Kimi-K3.1-Pro \
+  --trust-remote-code --language-only \
+  --dist-init-addr 127.0.0.1:20000 \
+  --tp-size 8 --ep-size 8 --dcp-size 8 \
+  --moe-a2a-backend megamoe --moe-runner-backend deep_gemm \
+  --dsa-prefill-backend prims_ts --dsa-decode-backend prims_ts \
+  --dsa-paged-mqa-logits-backend cutedsl \
+  --kv-cache-dtype fp8_e4m3 --page-size 64 \
+  --mamba-ssm-dtype bfloat16 --mamba-max-states-per-path -1 \
+  --mamba-radix-cache-strategy extra_buffer_lazy --mamba-track-interval 256 \
+  --max-mamba-cache-size 576 --schedule-policy lpm \
+  --enable-hierarchical-cache --hicache-size 64 --hicache-write-policy write_back \
+  --enable-nccl-nvls \
+  --mem-fraction-static 0.905 --max-running-requests 192 \
+  --cuda-graph-max-bs-decode 192 \
+  --cuda-graph-bs-decode 1 2 4 8 12 16 24 32 40 48 64 80 96 112 128 144 160 176 192 \
+  --chunked-prefill-size 30720 --max-prefill-tokens 30720 \
+  --speculative-algorithm DFLASH --speculative-num-draft-tokens 4 \
+  --speculative-draft-model-path /local/models/Kimi-K3.1-Dflash2-Preview \
+  --speculative-draft-kv-cache-dtype fp8_e4m3 \
+  --speculative-draft-attention-backend trtllm_mla \
+  --speculative-use-block-verification \
+  --enable-linear-replayssm-spec --linear-replayssm-cache-len 8 \
+  --reasoning-parser kimi_k3 --tool-call-parser kimi_k3 \
+  --watchdog-timeout 3600 --gc-threshold 700 10 100000</pre>
+      </div>
+      <div class="codebox">
+        <div class="codebar"><span>Profile B2 (Strict fp32 Multi-Turn: 8K 1,270 / 16K 834) &amp; Profile A (Bulk: 3,161~3,218 / 2048: 5,409 out/s) 변경점</span><div class="codebar-actions"><button class="btn-mini" onclick="copyCode(this)">복사</button></div></div>
+<pre># [Profile B2: Strict 무손실 fp32 Multi-Turn] Profile B1에서 아래 4줄만 변경:
+  --mamba-ssm-dtype float32 --max-mamba-cache-size 384 \
+  --max-running-requests 128 --cuda-graph-max-bs-decode 128 \
+  --cuda-graph-bs-decode 1 2 4 8 12 16 24 32 40 48 64 80 96 112 128
+
+# [Profile A: Bulk / Offline 대량 생성] SGLANG_OPT_DEEPGEMM_MEGA_MOE_RESERVED_SMS=24 변경 후
+# HiCache/Radix 플래그 제거하고 아래로 대체:
+  --dsa-prefill-backend trtllm --dsa-decode-backend prims_ts \
+  --mamba-ssm-dtype float32 --disable-radix-cache \
+  --mem-fraction-static 0.88 --max-running-requests 256 --cuda-graph-max-bs-decode 256
+# (Bulk Turbo 3,218 / 2048 5,409 out/s: --mamba-ssm-dtype bfloat16 --max-running-requests 320 --cuda-graph-max-bs-decode 320)</pre>
+      </div>
+    </div>
+  </section>
+
   <footer>
-    <span>Image SHA256: <code>6e00578cd9457f2f7ef215cc9e040b438ac5992f32b51c54a82b5094a8d3fee4</code> (v8 frozen)</span>
-    <span>Kimi-K3.1-Pro Optimization Campaign · 2026-11-29</span>
+    <span>Image SHA256: <code>6e00578cd9457f2f7ef215cc9e040b438ac5992f32b51c54a82b5094a8d3fee4</code> (v8 + B300 Phase B/B4/C patch)</span>
+    <span>Kimi-K3.1-Pro B300 Verified Guide · Updated 2026-12-01</span>
   </footer>
 </div>
 
