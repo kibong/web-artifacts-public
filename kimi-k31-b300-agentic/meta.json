@@ -1,0 +1,9 @@
+{
+  "slug": "kimi-k31-b300-agentic",
+  "title": "Kimi-K3.1-Pro (2.8T) · HGX B300 Agentic 최적화 v2 실행 가이드",
+  "summary": "kimi-k31-b300 후속 런북 · 통합 11파일 패치 1줄 적용 · CodingAgent 8T +62.7% (2,483 out/s) · GPU KV +44% (8.52M tok) · 32K TTFT -60.3% · 104/104 정확도 무손실",
+  "source": "local",
+  "category": "Serving / B300",
+  "date": "2026-12-07",
+  "icon": "🚀"
+}

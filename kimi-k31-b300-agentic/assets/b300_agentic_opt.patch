@@ -1,0 +1,1522 @@
+diff --git a/python/sglang/kernels/ops/communication/configs/sp_collective/world=8,H=7168,device_name=NVIDIA_B300_SXM6_AC.json b/python/sglang/kernels/ops/communication/configs/sp_collective/world=8,H=7168,device_name=NVIDIA_B300_SXM6_AC.json
+index a3a9d24..de42067 100644
+--- a/python/sglang/kernels/ops/communication/configs/sp_collective/world=8,H=7168,device_name=NVIDIA_B300_SXM6_AC.json
++++ b/python/sglang/kernels/ops/communication/configs/sp_collective/world=8,H=7168,device_name=NVIDIA_B300_SXM6_AC.json
+@@ -1,4 +1,11 @@
+ {
++  "source": {
++    "device": "NVIDIA B300 SXM6 AC",
++    "arch": "sm_103a",
++    "nodes": 1,
++    "gpus_per_node": 8,
++    "note": "Phase B B300 SXM6 AC full table: restores reduce_scatter_attn_res (T=8..512) and attn_res_all_gather (T=8..4096) shadowed by the v8 stub, keeps verified optimal T=512 direct(4,512), and upgrades T=1024..16384 from NCCL to measured NVLS pull/direct."
++  },
+   "configs": {
+     "reduce_scatter": {
+       "8": {
+@@ -21,8 +28,40 @@
+         "num_blocks": 128,
+         "block_size": 512
+       },
+-      "1025": {
+-        "strategy": "nccl"
++      "1024": {
++        "strategy": "pull",
++        "num_blocks": 64,
++        "block_size": 1024
++      },
++      "2048": {
++        "strategy": "pull",
++        "num_blocks": 64,
++        "block_size": 1024
++      },
++      "4096": {
++        "strategy": "pull",
++        "num_blocks": 64,
++        "block_size": 1024
++      },
++      "8192": {
++        "strategy": "pull",
++        "num_blocks": 64,
++        "block_size": 1024
++      },
++      "16384": {
++        "strategy": "pull",
++        "num_blocks": 96,
++        "block_size": 1024
++      },
++      "24576": {
++        "strategy": "pull",
++        "num_blocks": 96,
++        "block_size": 1024
++      },
++      "30720": {
++        "strategy": "pull",
++        "num_blocks": 96,
++        "block_size": 1024
+       }
+     },
+     "all_gather": {
+@@ -46,13 +85,95 @@
+         "num_blocks": 4,
+         "block_size": 512
+       },
+-      "1025": {
+-        "strategy": "nccl"
++      "1024": {
++        "strategy": "push",
++        "num_blocks": 128,
++        "block_size": 512
++      },
++      "2048": {
++        "strategy": "direct",
++        "num_blocks": 4,
++        "block_size": 512
++      },
++      "4096": {
++        "strategy": "direct",
++        "num_blocks": 4,
++        "block_size": 512
++      },
++      "8192": {
++        "strategy": "direct",
++        "num_blocks": 64,
++        "block_size": 1024
++      },
++      "16384": {
++        "strategy": "direct",
++        "num_blocks": 64,
++        "block_size": 1024
++      },
++      "24576": {
++        "strategy": "direct",
++        "num_blocks": 64,
++        "block_size": 512
++      },
++      "30720": {
++        "strategy": "direct",
++        "num_blocks": 64,
++        "block_size": 512
+       }
+     },
+-    "attn_res_all_gather": {
+-      "1": {
++    "reduce_scatter_attn_res": {
++      "8": {
++        "strategy": "fused_pull",
++        "max_blocks": 64
++      },
++      "16": {
++        "strategy": "fused_pull",
++        "max_blocks": 64
++      },
++      "32": {
++        "strategy": "fused_pull",
++        "max_blocks": 64
++      },
++      "64": {
++        "strategy": "fused_pull",
++        "max_blocks": 64
++      },
++      "128": {
++        "strategy": "fused_pull",
++        "max_blocks": 64
++      },
++      "256": {
++        "strategy": "fused_pull",
++        "max_blocks": 64
++      },
++      "512": {
++        "strategy": "fused_pull",
++        "max_blocks": 64
++      },
++      "1024": {
+         "strategy": "separate"
++      }
++    },
++    "attn_res_all_gather": {
++      "8": {
++        "strategy": "fused_direct",
++        "max_blocks": 64
++      },
++      "16": {
++        "strategy": "fused_direct",
++        "max_blocks": 64
++      },
++      "32": {
++        "strategy": "fused_direct",
++        "max_blocks": 64
++      },
++      "64": {
++        "strategy": "fused_direct",
++        "max_blocks": 64
++      },
++      "128": {
++        "strategy": "fused_direct",
++        "max_blocks": 64
+       },
+       "256": {
+         "strategy": "fused_direct",
+@@ -62,7 +183,19 @@
+         "strategy": "fused_direct",
+         "max_blocks": 64
+       },
+-      "1025": {
++      "1024": {
++        "strategy": "fused_direct",
++        "max_blocks": 64
++      },
++      "2048": {
++        "strategy": "fused_direct",
++        "max_blocks": 64
++      },
++      "4096": {
++        "strategy": "fused_direct",
++        "max_blocks": 64
++      },
++      "8192": {
+         "strategy": "separate"
+       }
+     }
+diff --git a/python/sglang/kernels/ops/mamba/causal_conv1d_triton.py b/python/sglang/kernels/ops/mamba/causal_conv1d_triton.py
+index ce8c4f1..41f8476 100644
+--- a/python/sglang/kernels/ops/mamba/causal_conv1d_triton.py
++++ b/python/sglang/kernels/ops/mamba/causal_conv1d_triton.py
+@@ -45,7 +45,7 @@ def _causal_conv1d_fwd_kernel(  # continuous batching
+     stride_istate_seq: tl.constexpr,
+     stride_istate_dim: tl.constexpr,
+     stride_istate_token: tl.constexpr,
+-    stride_o_seq: tl.constexpr,
++    stride_o_seq: tl.int64,
+     stride_o_dim: tl.constexpr,
+     stride_o_token: tl.constexpr,
+     # others
+@@ -62,6 +62,7 @@ def _causal_conv1d_fwd_kernel(  # continuous batching
+     BLOCK_M: tl.constexpr,
+     BLOCK_N: tl.constexpr,
+     USE_BLOCK_TABLE: tl.constexpr = False,
++    SPLIT_DIM: tl.constexpr = 0,
+ ):
+     conv_states_ptr = initial_states_ptr
+     conv_state_indices_ptr = cache_indices_ptr
+@@ -207,7 +208,6 @@ def _causal_conv1d_fwd_kernel(  # continuous batching
+                 & (idx_tokens_last < seqlen)[:, None]
+                 & (idx_feats < dim)[None, :]
+             )  # token-index  # token-index  # feature-index
+-            loaded_x = tl.load(x_ptrs, mask_x, 0.0)
+             new_conv_state = tl.load(x_ptrs, mask_x, 0.0)
+             idx_tokens_conv = tl.arange(0, NP2_STATELEN)  # [BLOCK_M]
+             conv_states_ptrs_target = (
+@@ -346,6 +346,21 @@ def _causal_conv1d_fwd_kernel(  # continuous batching
+     if KERNEL_WIDTH >= 4:
+         w_ptrs = w_base + (3 * stride_w_width)  # [BLOCK_N] tensor
+         w_col3 = tl.load(w_ptrs, mask_w, other=0.0)
++    if SPLIT_DIM > 0:
++        o_split_idx = (tl.program_id(2) * BLOCK_N) // SPLIT_DIM
++        o_feat_idx = (tl.program_id(2) * BLOCK_N) % SPLIT_DIM + tl.arange(0, BLOCK_N)
++        o_base_1d = (
++            o_ptr
++            + o_split_idx.to(tl.int64) * stride_o_seq
++            + (sequence_start_index + token_offset).to(tl.int64) * stride_o_token
++            + (o_feat_idx * stride_o_dim)
++        )
++    else:
++        o_base_1d = (
++            o_ptr
++            + (sequence_start_index + token_offset).to(tl.int64) * stride_o_token
++            + (idx_feats * stride_o_dim)
++        )
+     mask_x_1d = idx_feats < dim
+     for idx_token in range(segment_len):
+         acc = acc_preload
+@@ -392,17 +407,9 @@ def _causal_conv1d_fwd_kernel(  # continuous batching
+ 
+         if SILU_ACTIVATION:
+             acc = acc / (1 + tl.exp(-acc))
+-        mask_1d = (idx_token < segment_len) & (
+-            idx_feats < dim
+-        )  # token-index  # feature-index
+-        o_ptrs = (
+-            o_ptr
+-            + (sequence_start_index + token_offset + idx_token).to(tl.int64)
+-            * stride_o_token
+-            + (idx_feats * stride_o_dim)
+-        )
++        o_ptrs = o_base_1d + idx_token.to(tl.int64) * stride_o_token
+ 
+-        tl.store(o_ptrs, acc, mask=mask_1d)
++        tl.store(o_ptrs, acc, mask=mask_x_1d)
+ 
+ 
+ def causal_conv1d_fn(
+@@ -418,6 +425,7 @@ def causal_conv1d_fn(
+     pad_slot_id: int = PAD_SLOT_ID,
+     validate_data=False,
+     block_table: Optional[torch.Tensor] = None,
++    split_dim: Optional[int] = None,
+     **kwargs,
+ ):
+     """support varlen + continuous batching when x is 2D tensor
+@@ -467,14 +475,40 @@ def causal_conv1d_fn(
+     if isinstance(activation, bool) and activation:
+         activation = "silu"
+ 
+-    out = torch.empty_like(x)
+-
+     is_channel_last = (x.stride(0) == 1) & (x.stride(1) > 1)
+     dim, cu_seqlen = x.shape
+     _, width = weight.shape
+     state_len = width - 1
+     np2_statelen = triton.next_power_of_2(state_len)
+ 
++    if split_dim is not None:
++        assert split_dim > 0, f"split_dim must be positive, got {split_dim}"
++        block_n = 512 if (split_dim % 512 == 0 and dim % 512 == 0) else 256
++        assert dim % split_dim == 0 and split_dim % block_n == 0, (
++            f"split_dim={split_dim} must divide dim={dim} and be divisible by block_n={block_n}"
++        )
++        out = torch.empty(
++            (dim // split_dim, cu_seqlen, split_dim),
++            dtype=x.dtype,
++            device=x.device,
++        )
++        stride_o_seq = out.stride(0)
++        stride_o_token = out.stride(1)
++        stride_o_dim = out.stride(2)
++        split_dim_meta = split_dim
++    else:
++        block_n = 256
++        out = torch.empty_like(x)
++        split_dim_meta = 0
++        if out.dim() == 2:
++            stride_o_seq = 0
++            stride_o_dim = out.stride(0)
++            stride_o_token = out.stride(1)
++        else:
++            stride_o_seq = out.stride(0)
++            stride_o_dim = out.stride(1)
++            stride_o_token = out.stride(2)
++
+     stride_x_seq = 0
+     stride_x_dim = x.stride(0)
+     stride_x_token = x.stride(1)
+@@ -500,14 +534,6 @@ def causal_conv1d_fn(
+         stride_istate_dim = conv_states.stride(1)
+         stride_istate_token = conv_states.stride(2)
+         # assert stride_istate_dim == 1
+-    if out.dim() == 2:
+-        stride_o_seq = 0
+-        stride_o_dim = out.stride(0)
+-        stride_o_token = out.stride(1)
+-    else:
+-        stride_o_seq = out.stride(0)
+-        stride_o_dim = out.stride(1)
+-        stride_o_token = out.stride(2)
+ 
+     if validate_data:
+         assert x.dim() == 2
+@@ -541,6 +567,15 @@ def causal_conv1d_fn(
+             triton.cdiv(dim, META["BLOCK_N"]),
+         )
+ 
++    max_seq_len_cpu = 0
++    if block_table is None and seq_lens_cpu is not None:
++        if isinstance(seq_lens_cpu, torch.Tensor):
++            if seq_lens_cpu.numel() > 0:
++                max_seq_len_cpu = int(seq_lens_cpu.max().item())
++        elif len(seq_lens_cpu) > 0:
++            max_seq_len_cpu = int(max(seq_lens_cpu))
++    block_m = 32 if max_seq_len_cpu >= 32 else CAUSAL_CONV1D_FWD_BLOCK_M
++
+     _causal_conv1d_fwd_kernel[grid](
+         # Pointers to matrices
+         x,
+@@ -580,9 +615,10 @@ def causal_conv1d_fn(
+         USE_PAD_SLOT=pad_slot_id is not None,
+         NP2_STATELEN=np2_statelen,
+         # launch_cooperative_grid=True
+-        BLOCK_M=CAUSAL_CONV1D_FWD_BLOCK_M,
+-        BLOCK_N=256,
++        BLOCK_M=block_m,
++        BLOCK_N=block_n,
+         USE_BLOCK_TABLE=block_table is not None,
++        SPLIT_DIM=split_dim_meta,
+         num_stages=2,
+     )
+     return out
+diff --git a/python/sglang/kernels/ops/moe/configs/moe_front/strategy,E=896,topk=16,device_name=NVIDIA_B300_SXM6_AC.json b/python/sglang/kernels/ops/moe/configs/moe_front/strategy,E=896,topk=16,device_name=NVIDIA_B300_SXM6_AC.json
+new file mode 100644
+index 0000000..f8d2c7e
+--- /dev/null
++++ b/python/sglang/kernels/ops/moe/configs/moe_front/strategy,E=896,topk=16,device_name=NVIDIA_B300_SXM6_AC.json
+@@ -0,0 +1,16 @@
++{
++  "meta": {
++    "device": "NVIDIA B300 SXM6 AC",
++    "hidden": 7168,
++    "experts": 896,
++    "latent": 3584,
++    "topk": 16,
++    "routing_dtype": "fp32",
++    "selection": "Measured on B300 SXM6 AC: keep overlap at 1536/2048 where overlap wins by 6-13us; drop 3840 overlap where unfused wins (190.3us vs 195.0us)"
++  },
++  "configs": {
++    "768": "overlap",
++    "1536": "overlap",
++    "2048": "overlap"
++  }
++}
+diff --git a/python/sglang/srt/layers/attention/dsa/dsa_indexer.py b/python/sglang/srt/layers/attention/dsa/dsa_indexer.py
+index dda34ac..ef5c865 100644
+--- a/python/sglang/srt/layers/attention/dsa/dsa_indexer.py
++++ b/python/sglang/srt/layers/attention/dsa/dsa_indexer.py
+@@ -2,11 +2,34 @@ from __future__ import annotations
+ 
+ import contextlib
+ import logging
++import os
+ from typing import TYPE_CHECKING, Any, Dict, List, Optional, Tuple, Union
+ 
+ import torch
++import triton
++import triton.language as tl
+ from einops import rearrange
+ 
++
++@triton.jit
++def _dsa_unpack_paired_i64_kernel(
++    src_ptr,
++    dst_ptr,
++    inv_perm_ptr,
++    half_elems: tl.constexpr,
++    total_elems,
++    BLOCK: tl.constexpr,
++):
++    pid_blk = tl.program_id(0)
++    pid_sub = tl.program_id(1)
++    src_sub = tl.load(inv_perm_ptr + pid_sub)
++    offs = pid_blk * BLOCK + tl.arange(0, BLOCK)
++    dst_idx = pid_sub.to(tl.int64) * half_elems + offs
++    mask = (offs < half_elems) & (dst_idx < total_elems)
++    src_base = src_sub.to(tl.int64) * half_elems
++    vals = tl.load(src_ptr + src_base + offs, mask=mask)
++    tl.store(dst_ptr + dst_idx, vals, mask=mask)
++
+ from sglang.kernels.fused_op import BaseFusedOp
+ from sglang.kernels.ops.attention.dsa.fp8_fused_writer_hip import (
+     aiter_fused_fp8_qk_write,
+@@ -1757,11 +1780,25 @@ class Indexer(DSANPUIndexerMixin, BaseFusedOp):
+         token_to_batch_idx = metadata.get_token_to_batch_idx()
+         q_offset = ks.shape[0]
+         k_offset = k_fp8.shape[0]
+-        # TP row split: this rank computes rows [row_lo, row_hi) only.
++        # TP row split: this rank computes either one contiguous range [row_lo, row_hi)
++        # or a balanced 2-subchunk pair for uniform ncclAllGather with ~1.0x KV skew.
+         tp_split = self._indexer_tp_split(
+             forward_batch=forward_batch, q_offset=q_offset
+         )
+-        row_lo, row_hi = (0, q_offset) if tp_split is None else tp_split[1:3]
++        paired_split = (
++            tp_split is not None and len(tp_split) == 5 and tp_split[0] == "paired"
++        )
++        if paired_split:
++            _, group, paired_half, paired_perm, paired_inv_perm = tp_split
++            rank = group.rank_in_group
++            s0 = paired_perm[2 * rank]
++            s1 = paired_perm[2 * rank + 1]
++            lo0, hi0 = s0 * paired_half, min((s0 + 1) * paired_half, q_offset)
++            lo1, hi1 = s1 * paired_half, min((s1 + 1) * paired_half, q_offset)
++            seg_max_rows = max(hi0 - lo0, hi1 - lo1, 1)
++            row_lo, row_hi = 0, seg_max_rows
++        else:
++            row_lo, row_hi = (0, q_offset) if tp_split is None else tp_split[1:3]
+         need_chunk, logits_budget_bytes = mqa_logits_should_chunk(
+             num_rows=row_hi - row_lo,
+             num_cols=k_offset,
+@@ -1835,19 +1872,53 @@ class Indexer(DSANPUIndexerMixin, BaseFusedOp):
+                 f"topk_indices_offset too short: {global_topk_offset.shape[0]} < {q_offset}"
+             )
+ 
+-        dst, dst_base = topk_result, 0
+-        if tp_split is not None:
++        dst = topk_result
++        padded_chunk = 0
++        if paired_split:
+             if not need_chunk:
+-                max_rows = row_hi - row_lo
+-            # Per-row outputs, so the local rows go to a buffer gathered below.
+-            dst = torch.empty(
+-                (row_hi - row_lo, self.index_topk), device=device, dtype=torch.int32
++                max_rows = max(hi0 - lo0, hi1 - lo1, 1)
++            dst = torch.full(
++                (2 * paired_half, self.index_topk),
++                -1,
++                device=device,
++                dtype=torch.int32,
+             )
+-            dst_base = row_lo
++            intervals = [(lo0, hi0, 0), (lo1, hi1, paired_half)]
++        elif tp_split is not None:
++            group, _, _, sizes = tp_split
++            if not need_chunk:
++                max_rows = row_hi - row_lo
++            # When all ranks except the last share an equal chunk size and the
++            # last rank has slightly fewer rows (q_offset % tp != 0), pad the
++            # local buffer to `chunk0` rows so all_gatherv dispatches uniform
++            # ncclAllGather instead of world_size x ncclBroadcast (RING_LL).
++            tp = group.world_size
++            chunk0 = sizes[0]
++            if (
++                sizes[-1] < chunk0
++                and all(s == chunk0 for s in sizes[:-1])
++                and chunk0 * tp - q_offset < tp
++            ):
++                padded_chunk = chunk0
++                dst = torch.full(
++                    (padded_chunk, self.index_topk),
++                    -1,
++                    device=device,
++                    dtype=torch.int32,
++                )
++            else:
++                # Per-row outputs, so the local rows go to a buffer gathered below.
++                dst = torch.empty(
++                    (row_hi - row_lo, self.index_topk), device=device, dtype=torch.int32
++                )
++            intervals = [(row_lo, row_hi, 0)]
++        else:
++            intervals = [(0, q_offset, 0)]
+ 
+-        start = row_lo
+-        while start < row_hi:
+-            end = min(start + max_rows, row_hi)
++        for seg_lo, seg_hi, seg_dst_offset in intervals:
++          start = seg_lo
++          while start < seg_hi:
++            end = min(start + max_rows, seg_hi)
+ 
+             with self._with_real_sm_count():
+                 if _is_hip:
+@@ -1910,15 +1981,79 @@ class Indexer(DSANPUIndexerMixin, BaseFusedOp):
+                 batch_idx_list=batch_idx_chunk,
+                 topk_indices_offset_override=topk_offset_chunk,
+             )
+-            dst[start - dst_base : end - dst_base] = raw_topk_chunk
++            dst[
++                seg_dst_offset + (start - seg_lo) : seg_dst_offset + (end - seg_lo)
++            ] = raw_topk_chunk
+             # Release scratch before allocating the next chunk or gathering top-k.
+             del logits_chunk
+             start = end
+ 
+-        if tp_split is not None:
++        if paired_split:
++            tp = group.world_size
++            n_sub = 2 * tp
++            padded_total = n_sub * paired_half
++            gathered = torch.empty(
++                (padded_total, self.index_topk),
++                device=device,
++                dtype=torch.int32,
++            )
++            group.all_gatherv(dst, sizes=None, output=gathered)
++            inv_idx = torch.tensor(paired_inv_perm, device=device, dtype=torch.int64)
++            if (
++                self.index_topk % 2 == 0
++                and gathered.is_cuda
++                and topk_result.is_contiguous()
++            ):
++                k_i64 = self.index_topk // 2
++                half_elems = paired_half * k_i64
++                total_elems = q_offset * k_i64
++                grid = (triton.cdiv(half_elems, 1024), n_sub)
++                _dsa_unpack_paired_i64_kernel[grid](
++                    gathered.view(torch.int64),
++                    topk_result[:q_offset].view(torch.int64),
++                    inv_idx,
++                    half_elems=half_elems,
++                    total_elems=total_elems,
++                    BLOCK=1024,
++                    num_warps=8,
++                )
++            else:
++                gathered_3d = gathered.view(n_sub, paired_half, self.index_topk)
++                if topk_result.shape[0] >= padded_total:
++                    torch.index_select(
++                        gathered_3d,
++                        0,
++                        inv_idx,
++                        out=topk_result[:padded_total].view(
++                            n_sub, paired_half, self.index_topk
++                        ),
++                    )
++                else:
++                    unpacked = torch.index_select(gathered_3d, 0, inv_idx).reshape(
++                        padded_total, self.index_topk
++                    )
++                    topk_result[:q_offset].copy_(unpacked[:q_offset])
++                    del unpacked
++            del gathered
++        elif tp_split is not None:
+             # Rank order == row order, so the gather rebuilds rows [0, q_offset).
+             group, _, _, sizes = tp_split
+-            group.all_gatherv(dst, sizes=sizes, output=topk_result[:q_offset])
++            if padded_chunk > 0:
++                padded_total = padded_chunk * group.world_size
++                if topk_result.shape[0] >= padded_total:
++                    group.all_gatherv(
++                        dst, sizes=None, output=topk_result[:padded_total]
++                    )
++                else:
++                    gathered = torch.empty(
++                        (padded_total, self.index_topk),
++                        device=device,
++                        dtype=torch.int32,
++                    )
++                    group.all_gatherv(dst, sizes=None, output=gathered)
++                    topk_result[:q_offset].copy_(gathered[:q_offset])
++            else:
++                group.all_gatherv(dst, sizes=sizes, output=topk_result[:q_offset])
+         return topk_result
+ 
+     @staticmethod
+@@ -1973,6 +2108,21 @@ class Indexer(DSANPUIndexerMixin, BaseFusedOp):
+             or not group.pynccl_comm.available
+         ):
+             return None
++        mirror_enabled = os.environ.get("SGLANG_DSA_INDEXER_MIRROR_SPLIT", "1") != "0"
++        if mirror_enabled:
++            paired_plan = self._indexer_tp_paired_plan(
++                seq_lens_cpu=forward_batch.seq_lens_cpu,
++                extend_lens=forward_batch.extend_seq_lens_cpu,
++                q_offset=q_offset,
++                tp=tp,
++            )
++            if paired_plan is not None:
++                paired_half, paired_perm, paired_inv_perm = paired_plan
++                print_info_once(
++                    "DSA indexer: balanced 2-subchunk uniform AllGather active "
++                    f"(tp={tp}) for skewed extends"
++                )
++                return ("paired", group, paired_half, paired_perm, paired_inv_perm)
+         bounds = self._indexer_tp_split_bounds(
+             seq_lens_cpu=forward_batch.seq_lens_cpu,
+             extend_lens=forward_batch.extend_seq_lens_cpu,
+@@ -1987,6 +2137,82 @@ class Indexer(DSANPUIndexerMixin, BaseFusedOp):
+         sizes = [hi - lo for lo, hi in zip(bounds[:-1], bounds[1:])]
+         return group, bounds[rank], bounds[rank + 1], sizes
+ 
++    @staticmethod
++    def _indexer_tp_paired_plan(
++        seq_lens_cpu: torch.Tensor, extend_lens: List[int], q_offset: int, tp: int
++    ) -> Optional[Tuple[int, List[int], List[int]]]:
++        """Return (half, perm, inv_perm) for balanced 2-subchunk uniform AllGather
++        whenever contiguous equal-chunk KV-work skew exceeds 1.08x.
++
++        Splits [0, q_offset) into 2*tp subchunks of `half = ceil(q_offset / (2*tp))`
++        rows and pairs heaviest + lightest subchunks onto each rank so every rank
++        runs uniform ncclAllGather (zero AllGatherV_RING_LL) with ~1.0x KV balance.
++        """
++        n_sub = 2 * tp
++        if q_offset < max(256, n_sub):
++            return None
++        half = (q_offset + n_sub - 1) // n_sub
++        if (n_sub - 1) * half >= q_offset:
++            return None
++        seq = seq_lens_cpu.to(torch.int64)
++        if not (
++            len(extend_lens) == seq.numel()
++            and sum(extend_lens) == q_offset
++            and min(extend_lens) >= 0
++        ):
++            return None
++        ext = torch.tensor(extend_lens, dtype=torch.int64)
++        row_req_start = torch.repeat_interleave(torch.cumsum(ext, 0) - ext, ext)
++        row_pos = torch.arange(q_offset, dtype=torch.int64) - row_req_start
++        row_kv = torch.repeat_interleave(seq - ext, ext) + row_pos + 1
++        cum = torch.cumsum(row_kv.clamp_(min=1), 0)
++        total_work = int(cum[-1])
++
++        # Fast path: if contiguous equal chunks are already well-balanced (<=1.08x),
++        # keep the zero-unpack contiguous uniform AllGather path.
++        chunk = (q_offset + tp - 1) // tp
++        eq_max = total_work
++        if (tp - 1) * chunk < q_offset:
++            eq_ends = torch.tensor(
++                [r * chunk - 1 for r in range(1, tp)] + [q_offset - 1],
++                dtype=torch.int64,
++            )
++            eq_work = torch.diff(
++                cum[eq_ends], prepend=torch.zeros(1, dtype=torch.int64)
++            )
++            eq_max = int(eq_work.max())
++            if eq_max * tp * 25 <= total_work * 27:
++                return None
++
++        sub_ends = torch.tensor(
++            [s * half - 1 for s in range(1, n_sub)] + [q_offset - 1],
++            dtype=torch.int64,
++        )
++        sub_work = torch.diff(
++            cum[sub_ends], prepend=torch.zeros(1, dtype=torch.int64)
++        ).tolist()
++        order = sorted(range(n_sub), key=lambda s: (-sub_work[s], s))
++        perm = [0] * n_sub
++        pair_max = 0
++        for r in range(tp):
++            s0 = order[r]
++            s1 = order[n_sub - 1 - r]
++            a, b = (s0, s1) if s0 < s1 else (s1, s0)
++            perm[2 * r] = a
++            perm[2 * r + 1] = b
++            w = sub_work[a] + sub_work[b]
++            if w > pair_max:
++                pair_max = w
++
++        # Use paired uniform AllGather if it improves balance OR avoids AllGatherV (>1.60x).
++        if pair_max >= eq_max and eq_max * tp * 5 <= total_work * 8:
++            return None
++
++        inv_perm = [0] * n_sub
++        for slot, sub_idx in enumerate(perm):
++            inv_perm[sub_idx] = slot
++        return half, perm, inv_perm
++
+     @staticmethod
+     def _indexer_tp_split_bounds(
+         seq_lens_cpu: torch.Tensor, extend_lens: List[int], q_offset: int, tp: int
+@@ -2004,6 +2230,21 @@ class Indexer(DSANPUIndexerMixin, BaseFusedOp):
+             row_pos = torch.arange(q_offset, dtype=torch.int64) - row_req_start
+             row_kv = torch.repeat_interleave(seq - ext, ext) + row_pos + 1
+             cum = torch.cumsum(row_kv.clamp_(min=1), 0)
++            if q_offset >= tp:
++                chunk = (q_offset + tp - 1) // tp
++                if (tp - 1) * chunk < q_offset:
++                    eq_ends = torch.tensor(
++                        [r * chunk - 1 for r in range(1, tp)] + [q_offset - 1],
++                        dtype=torch.int64,
++                    )
++                    eq_work = torch.diff(
++                        cum[eq_ends], prepend=torch.zeros(1, dtype=torch.int64)
++                    )
++                    # Equal-stride per-rank row chunks let _get_topk_ragged use
++                    # uniform ncclAllGather (~1.74x faster than 8x ncclBroadcast
++                    # RING_LL on NVLink) whenever KV-work skew is modest (<=1.60x).
++                    if int(eq_work.max()) * tp * 5 <= int(cum[-1]) * 8:
++                        return [r * chunk for r in range(tp)] + [q_offset]
+             targets = cum[-1] * torch.arange(1, tp, dtype=torch.int64) // tp
+             cuts = torch.searchsorted(cum, targets, right=True).tolist()
+         else:
+diff --git a/python/sglang/srt/layers/attention/hybrid_linear_attn_backend.py b/python/sglang/srt/layers/attention/hybrid_linear_attn_backend.py
+index 66d262e..82c470a 100644
+--- a/python/sglang/srt/layers/attention/hybrid_linear_attn_backend.py
++++ b/python/sglang/srt/layers/attention/hybrid_linear_attn_backend.py
+@@ -1069,6 +1069,7 @@ class MambaAttnBackendBase(AttentionBackend):
+         track_states: Optional[torch.Tensor] = None,
+         *,
+         h_track_buf: Optional[torch.Tensor] = None,
++        skip_h_track: bool = False,
+     ):
+         """Copy extend SSM state at the last chunk boundary to track slots (source
+         depends on chunk alignment; see `_init_track_ssm_indices`).
+@@ -1082,7 +1083,7 @@ class MambaAttnBackendBase(AttentionBackend):
+         if forward_metadata.has_mamba_track_mask:
+             # Triton always returns h; FlashInfer returns it only when checkpoints
+             # were requested. Aligned-only tracking reads the final state below.
+-            if forward_metadata.track_ssm_h_src.numel() > 0:
++            if not skip_h_track and forward_metadata.track_ssm_h_src.numel() > 0:
+                 if h_track_buf is not None:
+                     ssm_states[forward_metadata.track_ssm_h_dst] = h_track_buf[
+                         forward_metadata.track_ssm_h_batch_src
+diff --git a/python/sglang/srt/layers/attention/linear/kda_backend.py b/python/sglang/srt/layers/attention/linear/kda_backend.py
+index 306a2c3..1d3d1fe 100644
+--- a/python/sglang/srt/layers/attention/linear/kda_backend.py
++++ b/python/sglang/srt/layers/attention/linear/kda_backend.py
+@@ -1132,10 +1132,14 @@ class KDAAttnBackend(MambaAttnBackendBase):
+         mixed_qkv: torch.Tensor,
+         conv_states: torch.Tensor,
+         cache_indices: torch.Tensor,
++        split_dim: Optional[int] = None,
+     ) -> torch.Tensor:
+         # Depthwise conv is channel-independent, so one packed call over the
+         # full qkv width matches the decode path and saves two kernel launches.
+-        return causal_conv1d_fn(
++        # When split_dim is given (equal q/k/v widths divisible by 256), the
++        # kernel writes directly into a contiguous (3, T, split_dim) buffer,
++        # eliminating 3x downstream .contiguous() clones per layer.
++        out = causal_conv1d_fn(
+             mixed_qkv.transpose(0, 1),
+             layer.conv_weights,
+             layer.bias,
+@@ -1145,7 +1149,9 @@ class KDAAttnBackend(MambaAttnBackendBase):
+             cache_indices=cache_indices,
+             query_start_loc=self.forward_metadata.query_start_loc,
+             seq_lens_cpu=forward_batch.extend_seq_lens_cpu,
+-        ).transpose(0, 1)
++            split_dim=split_dim,
++        )
++        return out if split_dim is not None else out.transpose(0, 1)
+ 
+     def forward_extend(
+         self,
+@@ -1229,10 +1235,25 @@ class KDAAttnBackend(MambaAttnBackendBase):
+                 self.forward_metadata.conv_states_mask_indices
+             ] = mixed_qkv[self.forward_metadata.track_conv_indices]
+ 
+-        qkv = self._convolve_prefill(
+-            layer, forward_batch, mixed_qkv, conv_states, cache_indices
+-        )
+-        q, k, v = qkv.split([layer.q_dim, layer.k_dim, layer.v_dim], dim=-1)
++        if (
++            layer.q_dim == layer.k_dim == layer.v_dim
++            and layer.q_dim % 256 == 0
++            and mixed_qkv.shape[-1] == 3 * layer.q_dim
++        ):
++            qkv = self._convolve_prefill(
++                layer,
++                forward_batch,
++                mixed_qkv,
++                conv_states,
++                cache_indices,
++                split_dim=layer.q_dim,
++            )
++            q, k, v = qkv[0], qkv[1], qkv[2]
++        else:
++            qkv = self._convolve_prefill(
++                layer, forward_batch, mixed_qkv, conv_states, cache_indices
++            )
++            q, k, v = qkv.split([layer.q_dim, layer.k_dim, layer.v_dim], dim=-1)
+ 
+         q = q.unflatten(-1, (-1, layer.head_q_dim)).unsqueeze(0)  # n (h d) -> 1 n h d
+         k = k.unflatten(-1, (-1, layer.head_k_dim)).unsqueeze(0)  # n (h d) -> 1 n h d
+@@ -1244,16 +1265,13 @@ class KDAAttnBackend(MambaAttnBackendBase):
+         track_ssm = self.forward_metadata.has_mamba_track_mask
+         track_chunk_idx = self.forward_metadata.track_chunk_idx
+         h_track_buf = None
++        direct_checkpoint_dst = None
+         if (
+             track_ssm
+             and track_chunk_idx is not None
+             # Same rows as track_ssm_h_batch_src, but known without a GPU sync.
+             and self.forward_metadata.track_ssm_h_src.numel() > 0
+         ):
+-            # fp32 scratch the kernel snapshots the tracked chunk-boundary
+-            # states into (rows follow the batch; untracked rows stay unread).
+-            # A kernel that does not declare support would leave the buffer
+-            # unwritten and corrupt prefix-cache restores — fail loudly here.
+             # Check the kernel the dispatcher will actually run (safe-gate
+             # reroute included), not just the configured one.
+             extend_kernel = self.kernel_dispatcher.effective_extend_kernel(
+@@ -1265,11 +1283,24 @@ class KDAAttnBackend(MambaAttnBackendBase):
+                 f"--linear-attn-prefill-backend triton or "
+                 f"--mamba-radix-cache-strategy no_buffer"
+             )
+-            h_track_buf = torch.empty(
+-                (track_chunk_idx.shape[0], *ssm_states.shape[1:]),
+-                dtype=torch.float32,
+-                device=ssm_states.device,
++            if extend_kernel.uses_state_checkpoints:
++                # FlashInfer writes checkpoints directly in ssm_states.dtype;
++                # scatter straight into track_ssm_h_dst and skip the fp32 round-trip.
++                direct_checkpoint_dst = self.forward_metadata.track_ssm_h_dst
++            else:
++                h_track_buf = torch.empty(
++                    (track_chunk_idx.shape[0], *ssm_states.shape[1:]),
++                    dtype=torch.float32,
++                    device=ssm_states.device,
++                )
++        cache_indices_i32 = getattr(self.forward_metadata, "_kda_cache_indices_i32", None)
++        if cache_indices_i32 is None:
++            cache_indices_i32 = (
++                cache_indices
++                if cache_indices.dtype == torch.int32
++                else cache_indices.to(torch.int32)
+             )
++            self.forward_metadata._kda_cache_indices_i32 = cache_indices_i32
+         core_attn_out = self.kernel_dispatcher.extend(
+             q=q,
+             k=k,
+@@ -1277,7 +1308,7 @@ class KDAAttnBackend(MambaAttnBackendBase):
+             g=a,
+             beta=b,
+             ssm_states=ssm_states,
+-            cache_indices=cache_indices,
++            cache_indices=cache_indices_i32,
+             query_start_loc=query_start_loc,
+             query_start_loc_i64=self.forward_metadata.query_start_loc_i64,
+             A_log=layer.A_log,
+@@ -1306,6 +1337,7 @@ class KDAAttnBackend(MambaAttnBackendBase):
+             ),
+             state_checkpoint_indices=self.forward_metadata.state_checkpoint_indices,
+             track_ssm_h_batch_src=self.forward_metadata.track_ssm_h_batch_src,
++            track_ssm_h_dst=direct_checkpoint_dst,
+         )
+         if track_ssm:
+             # Snapshot the SSM state at the last track-aligned chunk boundary
+@@ -1318,6 +1350,7 @@ class KDAAttnBackend(MambaAttnBackendBase):
+                 ssm_states,
+                 self.forward_metadata,
+                 h_track_buf=h_track_buf,
++                skip_h_track=(direct_checkpoint_dst is not None),
+             )
+ 
+         if logical_num_tokens < physical_num_tokens:
+@@ -1335,7 +1368,14 @@ class KDAAttnBackend(MambaAttnBackendBase):
+             # committed state; copy it into scratch slot 0 and reset the accept
+             # length to 1 so the first verify reads slot 0. Runs once per KDA
+             # layer (the nat write is idempotent; the scratch copy is per-layer).
+-            slots = cache_indices.to(torch.int64)
++            slots = getattr(self.forward_metadata, "_kda_cache_indices_i64", None)
++            if slots is None:
++                slots = (
++                    cache_indices
++                    if cache_indices.dtype == torch.int64
++                    else cache_indices.to(torch.int64)
++                )
++                self.forward_metadata._kda_cache_indices_i64 = slots
+             intermediate_ssm = mamba_cache_params.intermediate_ssm
+             intermediate_ssm[slots, 0] = ssm_states[slots].to(intermediate_ssm.dtype)
+             self.accept_lens_pool[slots] = 1
+diff --git a/python/sglang/srt/layers/attention/linear/kernels/kda_flashinfer_prefill.py b/python/sglang/srt/layers/attention/linear/kernels/kda_flashinfer_prefill.py
+index 68ca5bf..b8feae3 100644
+--- a/python/sglang/srt/layers/attention/linear/kernels/kda_flashinfer_prefill.py
++++ b/python/sglang/srt/layers/attention/linear/kernels/kda_flashinfer_prefill.py
+@@ -112,10 +112,11 @@ class FlashInferKDAPrefillKernel(LinearAttnKernelBase):
+         state_checkpoint_every_n_tokens: int = 0,
+         state_checkpoint_indices: Optional[torch.Tensor] = None,
+         track_ssm_h_batch_src: Optional[torch.Tensor] = None,
++        track_ssm_h_dst: Optional[torch.Tensor] = None,
+         **kwargs,
+     ) -> tuple[torch.Tensor, Optional[torch.Tensor]]:
+-        needs_checkpoint = (
+-            return_intermediate_states and kwargs.get("track_state") is not None
++        needs_checkpoint = return_intermediate_states and (
++            track_ssm_h_dst is not None or kwargs.get("track_state") is not None
+         )
+         checkpoints = (
+             ssm_states.new_empty((num_state_checkpoints, *ssm_states.shape[1:]))
+@@ -140,7 +141,11 @@ class FlashInferKDAPrefillKernel(LinearAttnKernelBase):
+             cu_seqlens=(
+                 query_start_loc if query_start_loc_i64 is None else query_start_loc_i64
+             ),
+-            ssm_state_indices=cache_indices.to(torch.int32),
++            ssm_state_indices=(
++                cache_indices
++                if cache_indices.dtype == torch.int32
++                else cache_indices.to(torch.int32)
++            ),
+             beta_is_logit=True,
+             state_checkpoints=checkpoints,
+             checkpoint_cu_starts=(
+@@ -155,6 +160,9 @@ class FlashInferKDAPrefillKernel(LinearAttnKernelBase):
+             backend="cute-dsl",
+         )
+         if needs_checkpoint:
+-            kwargs["track_state"][track_ssm_h_batch_src] = checkpoints.float()
++            if track_ssm_h_dst is not None:
++                ssm_states[track_ssm_h_dst] = checkpoints
++            else:
++                kwargs["track_state"][track_ssm_h_batch_src] = checkpoints.float()
+         output = result[0]
+         return (output, None) if return_intermediate_states else output
+diff --git a/python/sglang/srt/layers/quantization/kimi_k3_online_fp8_rowwise.py b/python/sglang/srt/layers/quantization/kimi_k3_online_fp8_rowwise.py
+index fc16607..32aa43c 100644
+--- a/python/sglang/srt/layers/quantization/kimi_k3_online_fp8_rowwise.py
++++ b/python/sglang/srt/layers/quantization/kimi_k3_online_fp8_rowwise.py
+@@ -48,6 +48,7 @@ Environment switch (default OFF):
+ from __future__ import annotations
+ 
+ import logging
++import os
+ from dataclasses import dataclass, field
+ from typing import Any, Callable, Iterable, Optional
+ 
+@@ -65,7 +66,7 @@ ROWWISE_SCALE_MIN: float = 1e-12
+ SCALED_MM_ALIGNMENT: int = 16
+ 
+ VALID_TARGETS: frozenset[str] = frozenset(
+-    {"kda_qkvg", "kda_o", "shared", "dsa_qb", "dsa_go"}
++    {"kda_qkvg", "kda_o", "shared", "dsa_qb", "dsa_go", "routed_up", "routed_down"}
+ )
+ DRAFT_TARGETS: frozenset[str] = frozenset({"draft_large"})
+ PLAIN_TP8_TARGETS: frozenset[str] = frozenset({"kda_qkvg", "dsa_go"})
+@@ -74,6 +75,7 @@ _OFF_TOKENS: frozenset[str] = frozenset({"", "0", "false", "off", "none"})
+ 
+ _UNSET = object()
+ _SGL_PER_TOKEN_QUANT_FP8: Any = _UNSET
++_SGL_FP8_SCALED_MM: Any = _UNSET
+ _ONLINE_UPDATE_ERROR: str = (
+     "Online weight updates are not supported while SGLANG_K3_ONLINE_FP8_ROWWISE "
+     "is active: original BF16 weights were quantized to rowwise FP8 and freed. "
+@@ -89,6 +91,8 @@ class OnlineFp8RowwiseSummary:
+     converted_kda_o: int = 0
+     converted_shared_gate_up: int = 0
+     converted_shared_down: int = 0
++    converted_routed_up: int = 0
++    converted_routed_down: int = 0
+     converted_dsa_qb: int = 0
+     converted_dsa_g: int = 0
+     converted_dsa_o: int = 0
+@@ -103,6 +107,8 @@ class OnlineFp8RowwiseSummary:
+             + self.converted_kda_o
+             + self.converted_shared_gate_up
+             + self.converted_shared_down
++            + self.converted_routed_up
++            + self.converted_routed_down
+             + self.converted_dsa_qb
+             + self.converted_dsa_g
+             + self.converted_dsa_o
+@@ -125,7 +131,11 @@ def parse_online_fp8_rowwise_targets(spec: Optional[str]) -> frozenset[str]:
+         elif tok == "plain_tp8":
+             targets.update(PLAIN_TP8_TARGETS)
+         elif tok == "all":
+-            targets.update(VALID_TARGETS)
++            targets.update({"kda_qkvg", "kda_o", "shared", "dsa_qb", "dsa_go"})
++        elif tok in ("routed_up", "routed_expert_up", "routed_expert_up_proj"):
++            targets.add("routed_up")
++        elif tok in ("routed_down", "routed_expert_down", "routed_expert_down_proj"):
++            targets.add("routed_down")
+         elif tok in ("kda_qkvg", "fused_qkvg", "fused_qkvg_proj"):
+             targets.add("kda_qkvg")
+         elif tok in ("kda_o", "kda_o_proj"):
+@@ -266,6 +276,21 @@ def _get_sgl_per_token_quant_fp8() -> Optional[
+     return _SGL_PER_TOKEN_QUANT_FP8
+ 
+ 
++def _get_sgl_fp8_scaled_mm() -> Optional[Callable[..., torch.Tensor]]:
++    global _SGL_FP8_SCALED_MM
++    if _SGL_FP8_SCALED_MM is _UNSET:
++        if os.environ.get("SGLANG_K3_ONLINE_FP8_SGL_KERNEL", "1") == "0":
++            _SGL_FP8_SCALED_MM = None
++        else:
++            try:
++                from sgl_kernel import fp8_scaled_mm
++
++                _SGL_FP8_SCALED_MM = fp8_scaled_mm
++            except Exception:
++                _SGL_FP8_SCALED_MM = None
++    return _SGL_FP8_SCALED_MM
++
++
+ def _is_cuda_rowwise_fp8_available(device: torch.device) -> bool:
+     if device.type != "cuda" or torch.version.hip is not None:
+         return False
+@@ -333,6 +358,7 @@ class OnlineFp8RowwiseLinearMethod(LinearMethodBase):
+             Callable[[torch.Tensor, torch.Tensor, torch.Tensor], None]
+         ] = None,
+         scaled_mm_fn: Optional[Callable[..., torch.Tensor]] = None,
++        allow_sgl_fp8: bool = True,
+     ) -> None:
+         ok, reason = validate_rowwise_fp8_shape(n_valid, k)
+         if not ok:
+@@ -352,8 +378,20 @@ class OnlineFp8RowwiseLinearMethod(LinearMethodBase):
+         self._scaled_mm_fn = (
+             scaled_mm_fn if scaled_mm_fn is not None else torch._scaled_mm
+         )
++        self._sgl_fp8_mm = (
++            _get_sgl_fp8_scaled_mm()
++            if (allow_sgl_fp8 and self._scaled_mm_fn is torch._scaled_mm)
++            else None
++        )
++        self._sgl_fp8_max_m = int(
++            os.environ.get("SGLANG_K3_ONLINE_FP8_SGL_KERNEL_MAX_M", "512")
++        )
++        self._sgl_fp8_out_max_m = int(
++            os.environ.get("SGLANG_K3_ONLINE_FP8_SGL_KERNEL_OUT_MAX_M", "64")
++        )
+         self._cached_w_src: Optional[torch.Tensor] = w_fp8_src
+         self._cached_w_t: Optional[torch.Tensor] = w_fp8_t
++        self._prequant: Optional[tuple[int, torch.Tensor, torch.Tensor]] = None
+ 
+     def create_weights(self, *args, **kwargs):
+         raise RuntimeError(
+@@ -372,26 +410,59 @@ class OnlineFp8RowwiseLinearMethod(LinearMethodBase):
+         self._cached_w_t = w_t
+         return w_t
+ 
+-    def _run_2d(
+-        self,
+-        layer: nn.Module,
+-        x_2d: torch.Tensor,
+-        out: Optional[torch.Tensor] = None,
+-    ) -> torch.Tensor:
++    def quantize_2d(
++        self, x_2d: torch.Tensor
++    ) -> tuple[torch.Tensor, torch.Tensor]:
+         if x_2d.dtype != torch.bfloat16:
+             x_2d = x_2d.to(torch.bfloat16)
+         if not x_2d.is_contiguous():
+             x_2d = x_2d.contiguous()
+-
+         m = x_2d.shape[0]
+         k = x_2d.shape[1]
+         x_fp8 = torch.empty((m, k), dtype=torch.float8_e4m3fn, device=x_2d.device)
+         x_scale = torch.empty((m, 1), dtype=torch.float32, device=x_2d.device)
+         self._quant_fn(x_2d, x_fp8, x_scale)
++        return x_fp8, x_scale
++
++    def _run_2d(
++        self,
++        layer: nn.Module,
++        x_2d: torch.Tensor,
++        out: Optional[torch.Tensor] = None,
++    ) -> torch.Tensor:
++        pre = self._prequant
++        self._prequant = None
++        if (
++            pre is not None
++            and pre[0] == x_2d.data_ptr()
++            and pre[1].shape == (x_2d.shape[0], x_2d.shape[1])
++            and x_2d.is_contiguous()
++        ):
++            x_fp8, x_scale = pre[1], pre[2]
++            m = x_fp8.shape[0]
++        else:
++            if x_2d.dtype != torch.bfloat16:
++                x_2d = x_2d.to(torch.bfloat16)
++            if not x_2d.is_contiguous():
++                x_2d = x_2d.contiguous()
++            m = x_2d.shape[0]
++            k = x_2d.shape[1]
++            x_fp8 = torch.empty((m, k), dtype=torch.float8_e4m3fn, device=x_2d.device)
++            x_scale = torch.empty((m, 1), dtype=torch.float32, device=x_2d.device)
++            self._quant_fn(x_2d, x_fp8, x_scale)
+ 
+         w_fp8_t = self._get_weight_t(layer)
+         w_scale_t = layer.fp8_weight_scale_t
++        sgl_mm = self._sgl_fp8_mm
+         if out is not None:
++            if (
++                sgl_mm is not None
++                and m <= self._sgl_fp8_out_max_m
++                and x_fp8.is_cuda
++            ):
++                res = sgl_mm(x_fp8, w_fp8_t, x_scale, w_scale_t, torch.bfloat16)
++                out.copy_(res)
++                return out
+             return self._scaled_mm_fn(
+                 x_fp8,
+                 w_fp8_t,
+@@ -400,6 +471,8 @@ class OnlineFp8RowwiseLinearMethod(LinearMethodBase):
+                 out_dtype=torch.bfloat16,
+                 out=out,
+             )
++        if sgl_mm is not None and m <= self._sgl_fp8_max_m and x_fp8.is_cuda:
++            return sgl_mm(x_fp8, w_fp8_t, x_scale, w_scale_t, torch.bfloat16)
+         return self._scaled_mm_fn(
+             x_fp8,
+             w_fp8_t,
+@@ -481,6 +554,7 @@ def convert_linear_to_online_fp8_rowwise(
+         Callable[[torch.Tensor, torch.Tensor, torch.Tensor], None]
+     ] = None,
+     scaled_mm_fn: Optional[Callable[..., torch.Tensor]] = None,
++    allow_sgl_fp8: bool = True,
+ ) -> tuple[bool, int, str]:
+     """Convert one bias-free unquantized BF16 linear module in-place to rowwise FP8.
+ 
+@@ -524,6 +598,7 @@ def convert_linear_to_online_fp8_rowwise(
+         w_fp8_t=w_fp8_t,
+         quant_fn=quant_fn,
+         scaled_mm_fn=scaled_mm_fn,
++        allow_sgl_fp8=allow_sgl_fp8,
+     )
+ 
+     new_bytes = (
+@@ -931,12 +1006,15 @@ def maybe_quantize_k3_projections_online_rowwise(
+                     if gu_proj is None:
+                         summary.skipped += 1
+                     else:
++                        # shared_experts overlaps MegaMoE on alt_stream (140-SM cooperative grid sync);
++                        # keep torch._scaled_mm here so a persistent 2-CTA grid cannot starve MegaMoE.
+                         ok_gu, saved_gu, status_gu = (
+                             convert_linear_to_online_fp8_rowwise(
+                                 gu_proj,
+                                 allow_non_cuda=allow_non_cuda,
+                                 quant_fn=quant_fn,
+                                 scaled_mm_fn=scaled_mm_fn,
++                                allow_sgl_fp8=False,
+                             )
+                         )
+                         if _record_result(
+@@ -961,6 +1039,7 @@ def maybe_quantize_k3_projections_online_rowwise(
+                                 allow_non_cuda=allow_non_cuda,
+                                 quant_fn=quant_fn,
+                                 scaled_mm_fn=scaled_mm_fn,
++                                allow_sgl_fp8=False,
+                             )
+                         )
+                         if (
+@@ -976,6 +1055,72 @@ def maybe_quantize_k3_projections_online_rowwise(
+                         ) and not detached_front:
+                             _detach_merged_moe_front_for_online_fp8(mlp)
+ 
++        # --- MoE routed_expert_up_proj target (92L ReplicatedLinear [7168, 3584]) ---
++        if "routed_up" in targets and isinstance(mlp, KimiK3MoE):
++            up_proj = getattr(mlp, "routed_expert_up_proj", None)
++            if up_proj is not None:
++                if getattr(mlp, "_fi_latent_moe", None) is not None:
++                    summary.skipped += 1
++                else:
++                    ok_up, saved_up, status_up = convert_linear_to_online_fp8_rowwise(
++                        up_proj,
++                        allow_non_cuda=allow_non_cuda,
++                        quant_fn=quant_fn,
++                        scaled_mm_fn=scaled_mm_fn,
++                    )
++                    if (
++                        _record_result(
++                            summary,
++                            ok_up,
++                            saved_up,
++                            status_up,
++                            "converted_routed_up",
++                            f"layer {layer_idx} mlp.routed_expert_up_proj",
++                        )
++                        or status_up == "already_converted"
++                    ):
++                        # Guard against k3_ar_fusion gemm_ag reading deleted BF16 weight.
++                        mlp._gemm_ag_up_eligible = False
++
++        # --- MoE routed_expert_down_proj target (92L ReplicatedLinear [3584, 7168]) ---
++        if "routed_down" in targets and isinstance(mlp, KimiK3MoE):
++            down_proj = getattr(mlp, "routed_expert_down_proj", None)
++            if down_proj is not None:
++                if getattr(mlp, "_fi_latent_moe", None) is not None:
++                    summary.skipped += 1
++                else:
++                    # Detach 2-way EP merged front [gate | routed_expert_down_proj] so
++                    # freeing down_proj.weight actually releases 4.73 GiB/GPU of BF16 HBM
++                    # while keeping gate.weight intact in BF16 (zero routing drift).
++                    if getattr(mlp, "_front_w", None) is not None:
++                        gate_mod = getattr(mlp, "gate", None)
++                        gate_w = getattr(gate_mod, "weight", None)
++                        if isinstance(gate_w, torch.Tensor):
++                            gate_w.data = gate_w.detach().clone().contiguous()
++                        mlp._front_w = None
++                        mlp._front_sizes = None
++                        if hasattr(mlp, "_front_block_w"):
++                            mlp._front_block_w = None
++                        mlp._front_is_ep_pair = False
++                        mlp.__dict__.pop("_ep_front_eligible", None)
++                        if hasattr(mlp, "_derived_weight_cache_error"):
++                            mlp._derived_weight_cache_error = None
++                    ok_rd, saved_rd, status_rd = convert_linear_to_online_fp8_rowwise(
++                        down_proj,
++                        allow_non_cuda=allow_non_cuda,
++                        quant_fn=quant_fn,
++                        scaled_mm_fn=scaled_mm_fn,
++                        allow_sgl_fp8=True,
++                    )
++                    _record_result(
++                        summary,
++                        ok_rd,
++                        saved_rd,
++                        status_rd,
++                        "converted_routed_down",
++                        f"layer {layer_idx} mlp.routed_expert_down_proj",
++                    )
++
+         # --- DSA / MLA attention targets ---
+         if isinstance(self_attn, KimiK3MLAAttention):
+             if "dsa_qb" in targets:
+@@ -1067,13 +1212,15 @@ def maybe_quantize_k3_projections_online_rowwise(
+ 
+     logger.info(
+         "Online FP8 Rowwise conversion complete: targets=%s "
+-        "converted(kda_qkvg=%d, kda_o=%d, shared_gu=%d, shared_down=%d, "
++        "converted(kda_qkvg=%d, kda_o=%d, shared_gu=%d, shared_down=%d, routed_up=%d, routed_down=%d, "
+         "dsa_qb=%d, dsa_g=%d, dsa_o=%d) already=%d skipped=%d saved=%.2f GiB/rank",
+         sorted(summary.targets),
+         summary.converted_kda_qkvg,
+         summary.converted_kda_o,
+         summary.converted_shared_gate_up,
+         summary.converted_shared_down,
++        summary.converted_routed_up,
++        summary.converted_routed_down,
+         summary.converted_dsa_qb,
+         summary.converted_dsa_g,
+         summary.converted_dsa_o,
+diff --git a/python/sglang/srt/managers/scheduler.py b/python/sglang/srt/managers/scheduler.py
+index a535516..8080ae3 100644
+--- a/python/sglang/srt/managers/scheduler.py
++++ b/python/sglang/srt/managers/scheduler.py
+@@ -1245,6 +1245,22 @@ class Scheduler(
+             self.min_free_slots_delayer = MinFreeSlotsDelayer(
+                 min_free_slots=min_free_slots
+             )
++        self._agentic_prefill_coalesce_min_tokens = int(
++            os.environ.get("SGLANG_AGENTIC_PREFILL_COALESCE_MIN_TOKENS", "0")
++        )
++        self._agentic_prefill_coalesce_max_passes = int(
++            os.environ.get("SGLANG_AGENTIC_PREFILL_COALESCE_MAX_PASSES", "8")
++        )
++        self._agentic_prefill_coalesce_max_passes_high = int(
++            os.environ.get("SGLANG_AGENTIC_PREFILL_COALESCE_MAX_PASSES_HIGH", "3")
++        )
++        self._agentic_prefill_coalesce_high_ratio = float(
++            os.environ.get("SGLANG_AGENTIC_PREFILL_COALESCE_HIGH_RATIO", "0.85")
++        )
++        self._agentic_prefill_coalesce_min_running = int(
++            os.environ.get("SGLANG_AGENTIC_PREFILL_COALESCE_MIN_RUNNING", "32")
++        )
++        self._agentic_prefill_delay_passes = 0
+         if not get_parallel().pp_max_micro_batch_size:
+             get_context().override(
+                 "scheduler.pp_max_micro_batch_size_default",
+@@ -4329,6 +4345,7 @@ class Scheduler(
+         if (
+             running_batch.batch_is_full or len(self.waiting_queue) == 0
+         ) and self.chunked_req is None:
++            self._agentic_prefill_delay_passes = 0
+             return None, running_batch
+ 
+         running_bs = len(running_batch.reqs)
+@@ -4368,6 +4385,46 @@ class Scheduler(
+             ),
+         )
+ 
++        # Token-aware agentic prefill coalescer: while many requests are already
++        # decoding, briefly hold tiny multi-turn delta prefills (for up to a few
++        # decode steps) so arriving deltas coalesce into a compute-efficient batch.
++        if (
++            self._agentic_prefill_coalesce_min_tokens > 0
++            and self.chunked_req is None
++            and running_bs >= self._agentic_prefill_coalesce_min_running
++            and not self.enable_priority_preemption
++            and self.waiting_queue
++            and not any(getattr(r, "is_retracted", False) for r in self.waiting_queue)
++        ):
++            allocatable = self.get_num_allocatable_reqs(
++                running_bs, running_batch=running_batch
++            )
++            if len(self.waiting_queue) < allocatable:
++                waiting_uncached = sum(
++                    SchedulePolicy._shortest_prefill_work(r)
++                    for r in self.waiting_queue
++                )
++                high_occ = (
++                    self.max_running_requests > 0
++                    and running_bs
++                    >= int(
++                        self.max_running_requests
++                        * self._agentic_prefill_coalesce_high_ratio
++                    )
++                )
++                eff_max_passes = (
++                    self._agentic_prefill_coalesce_max_passes_high
++                    if high_occ
++                    else self._agentic_prefill_coalesce_max_passes
++                )
++                if (
++                    waiting_uncached < self._agentic_prefill_coalesce_min_tokens
++                    and self._agentic_prefill_delay_passes < eff_max_passes
++                ):
++                    self._agentic_prefill_delay_passes += 1
++                    return None, running_batch
++        self._agentic_prefill_delay_passes = 0
++
+         if TEST_RETRACT and running_bs > TEST_RETRACT_NO_PREFILL_BS:
+             # If we are testing retraction and the running batch size exceeds
+             # TEST_RETRACT_NO_PREFILL_BS, we skip the prefill to keep the requests
+diff --git a/python/sglang/srt/models/kimi_k3.py b/python/sglang/srt/models/kimi_k3.py
+index 66ac452..8655b19 100644
+--- a/python/sglang/srt/models/kimi_k3.py
++++ b/python/sglang/srt/models/kimi_k3.py
+@@ -215,6 +215,9 @@ _K31_GB300_TGV_M_RANGES = {
+     (7168, 1536): ((72, 84, 24),),
+     # TP-sharded latent-up slice (k3_ar_fusion.slice_gemm)
+     (896, 3584): ((84, 156, 21),),
++    # B300 SM103 measured routed latent projections (cold-L2 CUDA graph sweep)
++    (7168, 3584): ((48, 48, 23),),
++    (3584, 7168): ((16, 32, 18), (48, 64, 21), (192, 256, 24)),
+ }
+ 
+ # GB300 TP8 KDA [f_a | b] (144 x 7168) on the attention side stream only: a
+@@ -1489,9 +1492,16 @@ class KimiK3MoE(nn.Module):
+             return None
+ 
+         num_token_non_padded, dispatch_info = self.topk.routing_inputs()
++        from sglang.srt.state_capturer.routed_experts import (
++            get_global_experts_capturer,
++        )
++
+         clean_postprocess = (
+             dispatch_info is None
+-            and not getattr(cfg, "allow_routed_experts_capture", False)
++            and not (
++                getattr(cfg, "allow_routed_experts_capture", False)
++                and get_global_experts_capturer() is not None
++            )
+         )
+         if clean_postprocess:
+             from sglang.srt.eplb.expert_distribution import (
+@@ -1571,8 +1581,14 @@ class KimiK3MoE(nn.Module):
+         The side stream is joined before returning. It is then free for the
+         existing shared-expert overlap, which is deliberately issued later.
+         """
++        overlap_eligible = self._ep_front_eligible or (
++            envs.SGLANG_K3_FUSED_FRONT.get()
++            and self.use_latent_moe
++            and self.routed_expert_down_proj is not None
++            and self._routing_contract_ok
++        )
+         if (
+-            not self._ep_front_eligible
++            not overlap_eligible
+             or self.alt_stream is None
+             or hidden_states.shape[0] == 0
+         ):
+@@ -1982,6 +1998,37 @@ class KimiK3MoE(nn.Module):
+                 shared_alt_output = None
+                 shared_partial = None
+ 
++        # Reuse a single rowwise FP8 quantization of hidden_states across both
++        # routed_expert_down_proj and shared_experts.gate_up_proj (both consume
++        # the exact same [M, 7168] BF16 tensor). Bit-exact & CUDA Graph safe.
++        _rd_qm = (
++            getattr(self.routed_expert_down_proj, "quant_method", None)
++            if self.use_latent_moe and self.routed_expert_down_proj is not None
++            else None
++        )
++        _gu_qm = (
++            getattr(self.shared_experts.gate_up_proj, "quant_method", None)
++            if self.shared_experts is not None
++            and getattr(self.shared_experts, "gate_up_proj", None) is not None
++            else None
++        )
++        if (
++            hidden_states.dim() == 2
++            and hidden_states.shape[0] > 0
++            and hidden_states.dtype == torch.bfloat16
++            and hidden_states.is_contiguous()
++            and hasattr(_rd_qm, "quantize_2d")
++            and hasattr(_gu_qm, "quantize_2d")
++            and not self._ep_front_eligible
++        ):
++            _x_fp8, _x_scale = _rd_qm.quantize_2d(hidden_states)
++            if self._sbo_shared_overlap and shared_stream is not None:
++                _x_fp8.record_stream(shared_stream)
++                _x_scale.record_stream(shared_stream)
++            _hs_ptr = hidden_states.data_ptr()
++            _rd_qm._prequant = (_hs_ptr, _x_fp8, _x_scale)
++            _gu_qm._prequant = (_hs_ptr, _x_fp8, _x_scale)
++
+         # Give the NPU shared-expert branch (or CUDA SharedTP8 SP overlap on
+         # alt_streams[1]) a head start. At this point hidden_states is the
+         # decoder layer's post-attention RMSNorm output.
+diff --git a/python/sglang/srt/speculative/dflash_worker_v2.py b/python/sglang/srt/speculative/dflash_worker_v2.py
+index 84d505e..7454231 100644
+--- a/python/sglang/srt/speculative/dflash_worker_v2.py
++++ b/python/sglang/srt/speculative/dflash_worker_v2.py
+@@ -3261,13 +3261,60 @@ class DFlashWorkerV2(BaseSpecWorker):
+             with torch.inference_mode(), draft_tp_context(self.draft_parallel_layout):
+                 target_hidden = self.draft_model.project_target_hidden(target_hidden)
+ 
+-        key = (tuple(target_hidden.shape), tuple(cache_loc_2d.shape))
++        raw_bs = int(cache_loc_2d.shape[0])
++        block_size = int(cache_loc_2d.shape[1])
++        use_bucket = (
++            self.lilicorr is None
++            and commit_lens is not None
++            and os.environ.get("SGLANG_DFLASH_AUX_GRAPH_BUCKET", "1") != "0"
++        )
++        if use_bucket:
++            if raw_bs <= 4:
++                padded_bs = raw_bs
++            elif raw_bs <= 16:
++                padded_bs = ((raw_bs + 3) // 4) * 4
++            elif raw_bs <= 32:
++                padded_bs = ((raw_bs + 7) // 8) * 8
++            elif raw_bs <= 64:
++                padded_bs = ((raw_bs + 15) // 16) * 16
++            else:
++                padded_bs = ((raw_bs + 31) // 32) * 32
++        else:
++            padded_bs = raw_bs
++
++        raw_rows = int(target_hidden.shape[0])
++        padded_rows = padded_bs * block_size
++        key = (
++            (padded_rows, int(target_hidden.shape[1])),
++            (padded_bs, block_size),
++        )
+         entry = self._aux_graphs.get(key)
+         inputs = (target_hidden, cache_loc, positions, commit_lens)
+         if entry is None:
+-            static = tuple(torch.empty_like(t) for t in inputs)
+-            for dst, src in zip(static, inputs):
+-                dst.copy_(src)
++            if padded_bs == raw_bs:
++                static = tuple(torch.empty_like(t) for t in inputs)
++                for dst, src in zip(static, inputs):
++                    dst.copy_(src)
++            else:
++                hidden_buf = torch.zeros(
++                    (padded_rows, int(target_hidden.shape[1])),
++                    dtype=target_hidden.dtype,
++                    device=target_hidden.device,
++                )
++                loc_buf = torch.zeros(
++                    (padded_rows,), dtype=cache_loc.dtype, device=cache_loc.device
++                )
++                pos_buf = torch.zeros(
++                    (padded_rows,), dtype=positions.dtype, device=positions.device
++                )
++                commit_buf = torch.zeros(
++                    (padded_bs,), dtype=commit_lens.dtype, device=commit_lens.device
++                )
++                hidden_buf[:raw_rows].copy_(target_hidden)
++                loc_buf[:raw_rows].copy_(cache_loc)
++                pos_buf[:raw_rows].copy_(positions)
++                commit_buf[:raw_bs].copy_(commit_lens)
++                static = (hidden_buf, loc_buf, pos_buf, commit_buf)
+             hidden_buf, loc_buf, pos_buf, commit_buf = static
+ 
+             def append():
+@@ -3275,7 +3322,7 @@ class DFlashWorkerV2(BaseSpecWorker):
+                     target_hidden=hidden_buf,
+                     cache_loc=loc_buf,
+                     positions=pos_buf,
+-                    cache_loc_2d=loc_buf.view(cache_loc_2d.shape),
++                    cache_loc_2d=loc_buf.view(padded_bs, block_size),
+                     commit_lens=commit_buf,
+                     projected=projected,
+                 )
+@@ -3295,17 +3342,30 @@ class DFlashWorkerV2(BaseSpecWorker):
+             current.wait_stream(stream)
+             entry = (static, graph)
+             self._aux_graphs[key] = entry
+-            logger.info("DFLASH aux CUDA graph captured rows=%d", target_hidden.shape[0])
++            logger.info(
++                "DFLASH aux CUDA graph captured rows=%d (raw_bs=%d padded_bs=%d)",
++                padded_rows,
++                raw_bs,
++                padded_bs,
++            )
+         else:
+             # Defensive join before mutating static aux graph input buffers.
+             self._join_aux()
+-            if self._batched_small_copy and try_small_copy(
+-                list(entry[0][1:]), list(inputs[1:])
+-            ):
+-                entry[0][0].copy_(inputs[0])
++            if padded_bs == raw_bs:
++                if self._batched_small_copy and try_small_copy(
++                    list(entry[0][1:]), list(inputs[1:])
++                ):
++                    entry[0][0].copy_(inputs[0])
++                else:
++                    for dst, src in zip(entry[0], inputs):
++                        dst.copy_(src)
+             else:
+-                for dst, src in zip(entry[0], inputs):
+-                    dst.copy_(src)
++                hidden_buf, loc_buf, pos_buf, commit_buf = entry[0]
++                hidden_buf[:raw_rows].copy_(target_hidden)
++                loc_buf[:raw_rows].copy_(cache_loc)
++                pos_buf[:raw_rows].copy_(positions)
++                commit_buf[:raw_bs].copy_(commit_lens)
++                commit_buf[raw_bs:].zero_()
+         if self._aux_overlap:
+             self._replay_aux_overlapped(entry[1])
+             if after_input_copy is not None:

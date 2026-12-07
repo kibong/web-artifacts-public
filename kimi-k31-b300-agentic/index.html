@@ -1,0 +1,900 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="robots" content="noindex,nofollow" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Kimi-K3.1-Pro (2.8T) · HGX B300 Agentic 최적화 v2 실행 가이드</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600&family=Noto+Sans+KR:wght@700&family=JetBrains+Mono:wght@400;500;600&display=swap" />
+<style>
+:root{
+  --ground:#F4F6F9; --surface:#FFFFFF; --surface-2:#F8FAFC; --ink:#161B22; --muted:#5A6470; --rule:#D3D9E1;
+  --accent:#2563EB; --accent-soft:#EFF6FF; --hero:#E11D48; --hero-soft:#FFF1F2;
+  --code-bg:#0F172A; --code-ink:#E2E8F0; --inline-bg:#E9EEF5; --inline-ink:#0F172A;
+  --ok:#15803D; --ok-soft:#DCFCE7; --warn:#A16207; --warn-soft:#FEF3C7; --bad:#B91C1C; --bad-soft:#FEE2E2;
+  --sans:"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,-apple-system,sans-serif;
+  --head:"Noto Sans KR","IBM Plex Sans KR","Apple SD Gothic Neo",sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --ground:#0B0F17; --surface:#121826; --surface-2:#171F30; --ink:#E5E9F0; --muted:#94A3B8; --rule:#273244;
+    --accent:#60A5FA; --accent-soft:#172554; --hero:#FB7185; --hero-soft:#3B1222;
+    --code-bg:#090D16; --code-ink:#E2E8F0; --inline-bg:#1E293B; --inline-ink:#F1F5F9;
+    --ok:#4ADE80; --ok-soft:#142F21; --warn:#FBBF24; --warn-soft:#33260F; --bad:#F87171; --bad-soft:#381619;
+  }
+}
+:root[data-theme="dark"]{
+  --ground:#0B0F17; --surface:#121826; --surface-2:#171F30; --ink:#E5E9F0; --muted:#94A3B8; --rule:#273244;
+  --accent:#60A5FA; --accent-soft:#172554; --hero:#FB7185; --hero-soft:#3B1222;
+  --code-bg:#090D16; --code-ink:#E2E8F0; --inline-bg:#1E293B; --inline-ink:#F1F5F9;
+  --ok:#4ADE80; --ok-soft:#142F21; --warn:#FBBF24; --warn-soft:#33260F; --bad:#F87171; --bad-soft:#381619;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--ground);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.68;padding:0 16px}
+.wrap{max-width:1000px;margin:0 auto;padding:24px 0 88px}
+
+/* Top bar */
+.topbar{position:sticky;top:0;z-index:40;background:color-mix(in srgb,var(--ground) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--rule);margin:0 -16px 24px;padding:10px 16px}
+.topbar-in{max-width:1000px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.nav{display:flex;gap:5px;flex-wrap:wrap}
+.nav a{text-decoration:none;color:var(--muted);font-size:12.5px;font-weight:600;padding:5px 9px;border-radius:8px;border:1px solid transparent;transition:.15s}
+.nav a:hover{color:var(--accent);background:var(--accent-soft);border-color:color-mix(in srgb,var(--accent) 30%,transparent)}
+.theme-btn{background:var(--surface);border:1px solid var(--rule);color:var(--ink);font-family:var(--sans);font-size:12.5px;font-weight:600;padding:5px 11px;border-radius:8px;cursor:pointer}
+.theme-btn:hover{border-color:var(--accent);color:var(--accent)}
+
+/* Header */
+header.hero{background:var(--surface);border:1px solid var(--rule);border-radius:16px;padding:28px 28px 24px;margin-bottom:18px;box-shadow:0 4px 20px rgba(15,23,42,.04)}
+.eyebrow{font-family:var(--mono);font-size:12px;font-weight:600;letter-spacing:.03em;margin:0 0 8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.pill{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11.5px;font-weight:600;font-family:var(--mono)}
+.pill-red{background:var(--hero-soft);color:var(--hero)}
+.pill-blue{background:var(--accent-soft);color:var(--accent)}
+.pill-ok{background:var(--ok-soft);color:var(--ok)}
+.pill-warn{background:var(--warn-soft);color:var(--warn)}
+h1{font-family:var(--head);font-size:27px;line-height:1.3;margin:0 0 10px;letter-spacing:-.02em}
+.lead{margin:0;color:var(--muted);font-size:15px}
+.lead a{color:var(--accent);text-decoration:none;font-weight:600}
+.lead a:hover{text-decoration:underline}
+
+/* KPI grid */
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:20px}
+@media(max-width:780px){.kpis{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:460px){.kpis{grid-template-columns:1fr}}
+.kpi{background:var(--surface-2);border:1px solid var(--rule);border-radius:12px;padding:13px 14px}
+.kpi .k-lbl{font-size:11.5px;font-weight:600;color:var(--muted);margin-bottom:4px}
+.kpi .k-val{font-family:var(--head);font-size:19px;font-weight:700;color:var(--ink);line-height:1.25}
+.kpi .k-val.red{color:var(--hero)}
+.kpi .k-val.blue{color:var(--accent)}
+.kpi .k-val.ok{color:var(--ok)}
+.kpi .k-sub{font-size:11.6px;color:var(--muted);margin-top:4px;font-family:var(--mono)}
+
+/* Asset download strip */
+.assets-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:14px 0 6px}
+@media(max-width:760px){.assets-grid{grid-template-columns:1fr}}
+.asset-card{display:flex;flex-direction:column;justify-content:space-between;gap:8px;background:var(--surface);border:1px solid var(--rule);border-radius:12px;padding:14px 16px;text-decoration:none;color:var(--ink);transition:.15s}
+.asset-card:hover{border-color:var(--accent);box-shadow:0 4px 16px rgba(37,99,235,.08)}
+.asset-title{font-family:var(--mono);font-size:13px;font-weight:700;color:var(--accent);display:flex;align-items:center;justify-content:space-between;gap:6px}
+.asset-desc{font-size:12.6px;color:var(--muted);line-height:1.5}
+.asset-meta{font-family:var(--mono);font-size:11.2px;color:var(--muted)}
+
+/* Sections & Cards */
+section{margin-top:34px;scroll-margin-top:64px}
+.sec-head{display:flex;align-items:baseline;gap:10px;margin:0 0 12px}
+.step-num{font-family:var(--mono);font-size:12px;font-weight:700;background:var(--accent);color:#fff;padding:2px 9px;border-radius:999px;flex-shrink:0}
+.step-num.red{background:var(--hero)}
+.step-num.ok{background:var(--ok)}
+h2{font-family:var(--head);font-size:20px;margin:0;line-height:1.35}
+h3{font-family:var(--head);font-size:15.5px;margin:18px 0 8px}
+.card{background:var(--surface);border:1px solid var(--rule);border-radius:14px;padding:18px 20px;margin-bottom:14px}
+.callout{border-radius:12px;padding:13px 16px;margin:12px 0;font-size:13.8px;border:1px solid}
+.callout.info{background:var(--accent-soft);border-color:color-mix(in srgb,var(--accent) 35%,transparent)}
+.callout.ok{background:var(--ok-soft);border-color:color-mix(in srgb,var(--ok) 35%,transparent)}
+.callout.warn{background:var(--warn-soft);border-color:color-mix(in srgb,var(--warn) 40%,transparent)}
+.callout.bad{background:var(--bad-soft);border-color:color-mix(in srgb,var(--bad) 40%,transparent)}
+.callout b{font-weight:700}
+
+code{font-family:var(--mono);font-size:12.6px;background:var(--inline-bg);color:var(--inline-ink);padding:1.5px 5px;border-radius:5px}
+
+/* Code blocks */
+.codebox{position:relative;background:var(--code-bg);color:var(--code-ink);border-radius:12px;margin:10px 0 14px;overflow:hidden;border:1px solid #1E293B}
+.codebar{display:flex;align-items:center;justify-content:space-between;padding:7px 12px;background:#162033;border-bottom:1px solid #24324B;font-family:var(--mono);font-size:11.8px;color:#94A3B8;gap:8px;flex-wrap:wrap}
+.codebar-actions{display:flex;gap:6px}
+.btn-mini{background:#23314B;color:#E2E8F0;border:1px solid #334566;border-radius:6px;padding:3px 9px;font-family:var(--sans);font-size:11.8px;font-weight:600;cursor:pointer;transition:.15s}
+.btn-mini:hover{background:#2F4367;border-color:#60A5FA}
+.btn-mini.ok{background:#166534;border-color:#22C55E;color:#fff}
+.btn-mini.primary{background:#2563EB;border-color:#3B82F6;color:#fff}
+.btn-mini.primary:hover{background:#1D4ED8}
+pre{margin:0;padding:14px 16px;overflow-x:auto;font-family:var(--mono);font-size:12.4px;line-height:1.58;white-space:pre}
+
+/* Interactive configurator */
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.tab{background:var(--surface-2);border:1.5px solid var(--rule);color:var(--ink);padding:10px 13px;border-radius:10px;cursor:pointer;text-align:left;transition:.15s;flex:1 1 220px}
+.tab:hover{border-color:var(--accent)}
+.tab.active{background:var(--accent-soft);border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.tab .t-title{font-weight:700;font-size:13.5px;display:flex;align-items:center;justify-content:space-between;gap:6px}
+.tab .t-desc{font-size:11.8px;color:var(--muted);margin-top:3px}
+
+.seg{display:inline-flex;background:var(--surface-2);border:1px solid var(--rule);border-radius:9px;padding:3px;gap:3px;margin-bottom:12px;flex-wrap:wrap}
+.seg button{border:none;background:transparent;color:var(--muted);font-family:var(--sans);font-size:12.5px;font-weight:600;padding:5px 12px;border-radius:7px;cursor:pointer}
+.seg button.active{background:var(--accent);color:#fff}
+
+.form-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:10px 0 14px}
+@media(max-width:680px){.form-grid{grid-template-columns:1fr}}
+.field{display:flex;flex-direction:column;gap:4px}
+.field.sm-row{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;grid-column:1 / -1}
+@media(max-width:680px){.field.sm-row{grid-template-columns:repeat(2,1fr)}}
+label{font-size:11.5px;font-weight:600;color:var(--muted);font-family:var(--mono)}
+input[type="text"],input[type="number"],select{
+  background:var(--surface-2);color:var(--ink);border:1px solid var(--rule);border-radius:8px;
+  padding:7px 10px;font-family:var(--mono);font-size:12.4px;width:100%
+}
+input:focus,select:focus{outline:none;border-color:var(--accent)}
+
+/* Tables */
+.tbl-wrap{overflow-x:auto;margin:10px 0}
+table{width:100%;border-collapse:collapse;font-size:13.1px}
+th,td{padding:9px 11px;border-bottom:1px solid var(--rule);text-align:left;vertical-align:top}
+th{background:var(--surface-2);font-weight:700;font-size:12px;color:var(--muted);white-space:nowrap}
+tr:last-child td{border-bottom:none}
+.num{text-align:right;font-family:var(--mono);white-space:nowrap}
+.gain{color:var(--ok);font-weight:700;font-family:var(--mono);white-space:nowrap}
+.gain-hi{color:var(--hero);font-weight:700;font-family:var(--mono);white-space:nowrap}
+
+/* Guardrail cards */
+.guard-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+@media(max-width:720px){.guard-grid{grid-template-columns:1fr}}
+.guard{background:var(--surface);border:1px solid var(--rule);border-left:4px solid var(--bad);border-radius:10px;padding:12px 14px;font-size:13.3px}
+.guard.warn{border-left-color:var(--warn)}
+.guard.ok{border-left-color:var(--ok)}
+.guard .g-title{font-weight:700;margin-bottom:4px;font-size:13.8px}
+
+/* Checklist */
+.chk{list-style:none;padding:0;margin:8px 0}
+.chk li{display:flex;align-items:flex-start;gap:9px;padding:6px 0;border-bottom:1px dashed var(--rule);font-size:13.8px}
+.chk li:last-child{border-bottom:none}
+.chk input[type="checkbox"]{margin-top:4px;accent-color:var(--ok);width:15px;height:15px;cursor:pointer}
+
+footer{margin-top:48px;padding-top:18px;border-top:1px solid var(--rule);color:var(--muted);font-size:12.5px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+footer a{color:var(--accent);text-decoration:none}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-in">
+    <nav class="nav">
+      <a href="#quickstart">⚡ 30초 기동</a>
+      <a href="#step0">0. 모델/환경</a>
+      <a href="#step1">1. 이미지 &amp; 패치</a>
+      <a href="#step2">2. 서버 기동 생성기</a>
+      <a href="#step3">3. 헬스·정확도 검증</a>
+      <a href="#step4">4. 실측 &amp; 7대 최적화</a>
+      <a href="#step5">5. 금지사항 &amp; 튜닝</a>
+    </nav>
+    <button class="theme-btn" id="themeBtn" onclick="toggleTheme()">🌙 다크/라이트</button>
+  </div>
+</div>
+
+<div class="wrap">
+  <header class="hero">
+    <div class="eyebrow">
+      <span class="pill pill-red">FOLLOW-UP v2 · AGENTIC CHAMPION</span>
+      <span class="pill pill-blue">8× HGX B300 (SM103)</span>
+      <span class="pill pill-ok">104/104 정확도 무손실 · 0 에러 · 0 Retract</span>
+    </div>
+    <h1>Kimi-K3.1-Pro (2.8T) — HGX B300 Agentic 최적화 v2 실행 가이드</h1>
+    <p class="lead">
+      이전 가이드(<a href="../kimi-k31-b300/"><code>kimi-k31-b300</code> v1 · Profile B1</a>)의 후속 독립 런북입니다.
+      <b>다른 8×B300 서버에서 이 페이지 하나만 보고</b> <code>v8</code> 이미지 + 통합 11파일 패치(<code>b300_agentic_opt.patch</code>) + <code>Exp5_Champ</code> SGLang 서버를 즉시 기동하고 검증할 수 있습니다.
+    </p>
+    <div class="kpis">
+      <div class="kpi">
+        <div class="k-lbl">CodingAgent 8-Turn (c=128)</div>
+        <div class="k-val red">2,483.1 out/s</div>
+        <div class="k-sub">+62.7% vs B1 · TPOT -43.3%</div>
+      </div>
+      <div class="kpi">
+        <div class="k-lbl">GPU HBM KV 캐시 용량</div>
+        <div class="k-val ok">1,065,408 tok/GPU</div>
+        <div class="k-sub">+44.0% (+19.82 GiB/GPU · 총 8.52M)</div>
+      </div>
+      <div class="kpi">
+        <div class="k-lbl">32K 4-Turn TTFT p50</div>
+        <div class="k-val blue">5.15 s</div>
+        <div class="k-sub">-60.3% (12.98s → 5.15s)</div>
+      </div>
+      <div class="kpi">
+        <div class="k-lbl">정확도 · CUPTI GEMM</div>
+        <div class="k-val">104/104 · -45.9%</div>
+        <div class="k-sub">32/32+24/24+30K 16/16+Soak 32/32</div>
+      </div>
+    </div>
+
+    <div class="assets-grid">
+      <a class="asset-card" href="./assets/b300_agentic_opt.patch" download>
+        <div class="asset-title"><span>📦 b300_agentic_opt.patch</span><span>⬇</span></div>
+        <div class="asset-desc"><code>v8</code> 원본 위 원클릭 통합 패치 (Phase B/B4/C + Agentic Opt 7종 전부 포함)</div>
+        <div class="asset-meta">11 files · +877 / -91 lines · 63 hunks</div>
+      </a>
+      <a class="asset-card" href="./assets/launch_k31_b300_agentic.sh" download>
+        <div class="asset-title"><span>🚀 launch_k31_b300_agentic.sh</span><span>⬇</span></div>
+        <div class="asset-desc">자동 패치 + Host RAM 기반 HiCache 자동 크기 결정 + 3개 프로파일 내장 런처</div>
+        <div class="asset-meta">agentic_champ · agentic_fp32 · bulk</div>
+      </a>
+      <a class="asset-card" href="./assets/verify_k31_b300.py" download>
+        <div class="asset-title"><span>✅ verify_k31_b300.py</span><span>⬇</span></div>
+        <div class="asset-desc">외부 패키지 0개(표준 Python 3) 헬스·정확도·CodingAgent 8T 검증 스크립트</div>
+        <div class="asset-meta">--mode smoke | accuracy | agent | bulk</div>
+      </a>
+    </div>
+  </header>
+
+  <!-- QUICKSTART -->
+  <section id="quickstart" style="margin-top:20px">
+    <div class="sec-head"><span class="step-num red">30초 기동</span><h2>이미 <code>v8</code> 이미지와 모델이 있는 B300 서버라면 — 바로 실행</h2></div>
+    <div class="card">
+      <p style="margin-top:0">
+        아래 명령은 <b>GitHub 로그인 없이</b> 정적 에셋에서 통합 패치와 챔피언 런처를 받아 <code>v8</code> 원본에 자동 적용한 뒤 <code>Exp5_Champ</code> 서버를 포트 <code>30000</code>으로 기동합니다. (Host RAM 2 TiB 노드는 자동으로 <code>HICACHE_SIZE=64</code>(512 GiB), 3.5+ TiB 노드는 <code>128</code>(1 TiB) 선택)
+      </p>
+      <div class="codebox">
+        <div class="codebar"><span>방법 1) 호스트에서 Docker 1커맨드 즉시 기동 (v8 원본 이미지 자동 패치 포함)</span><div class="codebar-actions"><button class="btn-mini" onclick="copyCode(this)">복사</button></div></div>
+<pre>docker run --rm --name k31_b300_agentic --gpus all --ipc=host --network=host \
+  --ulimit memlock=-1 --ulimit stack=67108864 \
+  -v /local:/local \
+  -e MODEL_PATH=/local/models/Kimi-K3.1-Pro \
+  -e DRAFT_PATH=/local/models/Kimi-K3.1-Dflash2-Preview \
+  -e CACHE_DIR=/local/tmp/sgl_cache/k31_b300_agentic \
+  -e PORT=30000 \
+  ghcr.io/lg-ai-exaone-lab/sglang:kimi-k31-pro.261129 \
+  bash -c 'curl -fsSL -o /tmp/launch_k31.sh https://kibong.github.io/web-artifacts-public/kimi-k31-b300-agentic/assets/launch_k31_b300_agentic.sh &amp;&amp; chmod +x /tmp/launch_k31.sh &amp;&amp; exec /tmp/launch_k31.sh'</pre>
+      </div>
+      <div class="codebox">
+        <div class="codebar"><span>방법 2) 이미 v8 컨테이너 내부라면 — 2줄 즉시 기동</span><div class="codebar-actions"><button class="btn-mini" onclick="copyCode(this)">복사</button></div></div>
+<pre>curl -fsSL -o /tmp/launch_k31.sh https://kibong.github.io/web-artifacts-public/kimi-k31-b300-agentic/assets/launch_k31_b300_agentic.sh &amp;&amp; chmod +x /tmp/launch_k31.sh
+MODEL_PATH=/local/models/Kimi-K3.1-Pro DRAFT_PATH=/local/models/Kimi-K3.1-Dflash2-Preview /tmp/launch_k31.sh</pre>
+      </div>
+      <div class="callout info" style="margin-bottom:0">
+        <b>커스텀 경로 · Slurm/Enroot · 오프라인 Dockerfile이 필요하다면?</b> 아래 <b>Step 1~2</b>의 인터랙티브 생성기에서 경로·포트·프로파일만 바꾸면 완전 독립 스크립트가 자동 생성됩니다.
+      </div>
+    </div>
+  </section>
+
+  <!-- STEP 0 -->
+  <section id="step0">
+    <div class="sec-head"><span class="step-num">STEP 0</span><h2>사전 환경 체크 &amp; 모델 다운로드 (최초 1회)</h2></div>
+    <div class="card">
+      <p style="margin-top:0">새 B300 노드에서 GPU 8장(<code>SM 10.3</code>, <code>~275–288 GiB/GPU</code>), Host RAM(<code>≥ 2 TiB</code> 권장), 로컬 NVMe 여유 공간(<code>≥ 1.8 TB</code>)을 확인합니다.</p>
+      <div class="codebox">
+        <div class="codebar"><span>B300 노드 하드웨어 &amp; 모델 경로 확인</span><div class="codebar-actions"><button class="btn-mini" onclick="copyCode(this)">복사</button></div></div>
+<pre>nvidia-smi --query-gpu=index,name,compute_cap,memory.total --format=csv
+free -h &amp;&amp; df -h /local /dev/shm
+ls -lh /local/models/Kimi-K3.1-Pro/config.json /local/models/Kimi-K3.1-Dflash2-Preview/config.json 2&gt;/dev/null || echo "모델 다운로드 필요"</pre>
+      </div>
+      <h3>모델 가중치 + DFLASH2 드래프터 다운로드 (로컬 NVMe 권장)</h3>
+      <div class="codebox">
+        <div class="codebar"><span>HuggingFace 모델 다운로드 (공개 DFLASH2 리포 경로 반영 완료)</span><div class="codebar-actions"><button class="btn-mini" onclick="copyCode(this)">복사</button></div></div>
+<pre>pip install -U "huggingface_hub[cli,hf_transfer]"
+export HF_HUB_ENABLE_HF_TRANSFER=1
+
+# 1) 타깃 모델: Kimi-K3.1-Pro (MXFP4, 약 1.56 TB)
+huggingface-cli download moonshotai/Kimi-K3.1-Pro \
+  --local-dir /local/models/Kimi-K3.1-Pro
+
+# 2) 스펙 디코딩 드래프터: DFLASH2 Preview (5.19 GiB — 공개 미러 RadixArk 사용)
+huggingface-cli download RadixArk/Kimi-K3.1-Dflash2-Preview \
+  --local-dir /local/models/Kimi-K3.1-Dflash2-Preview</pre>
+      </div>
+      <div class="callout warn" style="margin-bottom:0">
+        <b>주의:</b> 공유 파일시스템(Lustre 등)에서 모델 복제 시 하드링크(<code>cp -al</code>, <code>rsync --link-dest</code>)는 금지입니다. 반드시 로컬 NVMe에 일반 복사(<code>rsync -a</code>)해 두세요.
+      </div>
+    </div>
+  </section>
+
+  <!-- STEP 1 -->
+  <section id="step1">
+    <div class="sec-head"><span class="step-num">STEP 1</span><h2>베이스 이미지(<code>v8</code>) 준비 &amp; 통합 패치 적용 (11파일)</h2></div>
+    <div class="card">
+      <div class="callout ok" style="margin-top:0">
+        <b>베이스 이미지 (<code>v8</code> 동일):</b><br />
+        • Docker (GHCR): <code>ghcr.io/lg-ai-exaone-lab/sglang:kimi-k31-pro.261129</code> (<code>sha256:3a609efe6f24c87c9604f58bfad721f04844a037888d33eb4151ad7b73abc3ff</code>)<br />
+        • Enroot <code>.sqsh</code> (GCS): <code>gs://exaone_lab_user_kibong/images/sglang+kimi-k31-pro.261129.sqsh</code> (<code>32.7 GiB</code>)<br />
+        <code>b300_agentic_opt.patch</code>는 이전 <code>b300_phase_b.patch</code>(7파일)를 <b>완전 포함</b>하고 Agentic 최적화 7종을 추가한 <b>단일 통합 11파일 패치</b>입니다.
+      </div>
+
+      <h3>[1-A] 이미지 받기 (Docker / Enroot 택1)</h3>
+      <div class="codebox">
+        <div class="codebar"><span>베이스 v8 이미지 Pull / .sqsh 다운로드</span><div class="codebar-actions"><button class="btn-mini" onclick="copyCode(this)">복사</button></div></div>
+<pre># Docker 환경
+docker pull ghcr.io/lg-ai-exaone-lab/sglang:kimi-k31-pro.261129
+
+# Slurm + Enroot 환경 (GCS에서 .sqsh 직접 다운로드)
+mkdir -p /local/images
+gcloud storage cp gs://exaone_lab_user_kibong/images/sglang+kimi-k31-pro.261129.sqsh /local/images/</pre>
+      </div>
+
+      <h3>[1-B] 패치 수동 적용 (기존 <code>b300_phase_b.patch</code> 적용 컨테이너에서 업그레이드 포함)</h3>
+      <div class="codebox">
+        <div class="codebar"><span>v8 컨테이너 내부 1줄 업그레이드 / 신규 패치 (기존 v1 패치 자동 정리 후 적용)</span><div class="codebar-actions"><button class="btn-mini" onclick="copyCode(this)">복사</button></div></div>
+<pre>git -C /sgl-workspace/sglang checkout -- .
+rm -f /sgl-workspace/sglang/python/sglang/kernels/ops/moe/configs/moe_front/strategy,E=896,topk=16,device_name=NVIDIA_B300_SXM6_AC.json
+curl -fsSL https://kibong.github.io/web-artifacts-public/kimi-k31-b300-agentic/assets/b300_agentic_opt.patch \
+  | git -C /sgl-workspace/sglang apply
+git -C /sgl-workspace/sglang status -s   # 11개 파일(수정 10 + 신규 1) 확인</pre>
+      </div>
+
+      <h3>[1-C] 대규모 플릿 배포용 영구 Docker 이미지 빌드 (오프라인/재기동 시 다운로드 불필요)</h3>
+      <div class="codebox">
+        <div class="codebar"><span>Dockerfile.b300-agentic — 5줄로 영구 최적화 이미지 생성</span><div class="codebar-actions"><button class="btn-mini" onclick="copyCode(this)">복사</button></div></div>
+<pre>cat &lt;&lt;'EOF' &gt; Dockerfile.b300-agentic
+FROM ghcr.io/lg-ai-exaone-lab/sglang:kimi-k31-pro.261129
+ADD https://kibong.github.io/web-artifacts-public/kimi-k31-b300-agentic/assets/b300_agentic_opt.patch /tmp/b300_agentic_opt.patch
+RUN git -C /sgl-workspace/sglang apply /tmp/b300_agentic_opt.patch &amp;&amp; rm -f /tmp/b300_agentic_opt.patch
+ADD https://kibong.github.io/web-artifacts-public/kimi-k31-b300-agentic/assets/launch_k31_b300_agentic.sh /usr/local/bin/launch_k31_b300_agentic.sh
+RUN chmod +x /usr/local/bin/launch_k31_b300_agentic.sh
+EOF
+docker build -f Dockerfile.b300-agentic -t sglang:kimi-k31-pro.b300-agentic-v2 .</pre>
+      </div>
+    </div>
+  </section>
+
+  <!-- STEP 2 -->
+  <section id="step2">
+    <div class="sec-head"><span class="step-num">STEP 2</span><h2>B300 서버 기동 커맨드 생성기 (외부 파일 불필요 · 완전 독립 실행)</h2></div>
+    <div class="card">
+      <p style="margin-top:0">
+        프로파일, 실행 환경, 서버 경로/RAM을 선택하면 <b>해당 서버에 그대로 붙여넣기만 하면 SGLang이 뜨는 완전 독립 커맨드</b>가 생성됩니다.
+      </p>
+
+      <div class="tabs" id="profTabs">
+        <button class="tab active" data-prof="agentic_champ" onclick="selectProf('agentic_champ')">
+          <div class="t-title"><span>① Agentic Champion</span><span class="pill pill-red">Exp5 · 1순위</span></div>
+          <div class="t-desc"><code>bf16 SSM</code> + HiCache + 7대 최적화 · CodingAgent <code>2,483 out/s</code> · KV <code>+44%</code></div>
+        </button>
+        <button class="tab" data-prof="agentic_fp32" onclick="selectProf('agentic_fp32')">
+          <div class="t-title"><span>② Strict fp32 Multi-Turn</span><span class="pill pill-blue">엄격 fp32</span></div>
+          <div class="t-desc"><code>float32 SSM</code> + HiCache + 7대 최적화 · 보수적 수치 정밀도 기준</div>
+        </button>
+        <button class="tab" data-prof="bulk" onclick="selectProf('bulk')">
+          <div class="t-title"><span>③ Bulk / Offline 대량 생성</span><span class="pill pill-ok">단일턴 피크</span></div>
+          <div class="t-desc"><code>--disable-radix-cache</code> + <code>RESERVED_SMS=24</code> · 3.3K→512/2048 대량 생성</div>
+        </button>
+      </div>
+
+      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px">
+        <div class="seg" id="rtSeg">
+          <button class="active" data-rt="docker" onclick="selectRt('docker')">Docker</button>
+          <button data-rt="enroot" onclick="selectRt('enroot')">Enroot + Slurm (srun)</button>
+          <button data-rt="bare" onclick="selectRt('bare')">컨테이너 내부 (Bare)</button>
+        </div>
+        <span id="profBadge" class="pill pill-blue">TP8 · EP8 · DCP8 · MegaMoE W4A8 · FP8 558L · DFLASH B=4</span>
+      </div>
+
+      <div class="form-grid">
+        <div class="field">
+          <label>DOCKER IMAGE (또는 .sqsh 경로)</label>
+          <input type="text" id="inImage" value="ghcr.io/lg-ai-exaone-lab/sglang:kimi-k31-pro.261129" oninput="renderCmd()" />
+        </div>
+        <div class="field">
+          <label>NODE-LOCAL CACHE DIR (JIT/Autotune 영속 캐시)</label>
+          <input type="text" id="inCache" value="/local/tmp/sgl_cache/k31_b300_agentic" oninput="renderCmd()" />
+        </div>
+        <div class="field">
+          <label>TARGET MODEL PATH (Kimi-K3.1-Pro)</label>
+          <input type="text" id="inModel" value="/local/models/Kimi-K3.1-Pro" oninput="renderCmd()" />
+        </div>
+        <div class="field">
+          <label>DRAFT MODEL PATH (DFLASH2 Preview)</label>
+          <input type="text" id="inDraft" value="/local/models/Kimi-K3.1-Dflash2-Preview" oninput="renderCmd()" />
+        </div>
+        <div class="field sm-row">
+          <div><label>HTTP PORT</label><input type="number" id="inPort" value="30000" oninput="renderCmd()" /></div>
+          <div>
+            <label>HOST RAM → HICACHE</label>
+            <select id="inRam" onchange="renderCmd()">
+              <option value="64" selected>2 TiB RAM (64 GiB/rank = 512G)</option>
+              <option value="128">3.5–4 TiB RAM (128 GiB/rank = 1T)</option>
+            </select>
+          </div>
+          <div><label>MAX_RUNNING</label><input type="number" id="inMaxReq" value="192" oninput="renderCmd()" /></div>
+          <div>
+            <label>AUTO PATCH (v8→v2)</label>
+            <select id="inPatch" onchange="renderCmd()">
+              <option value="1" selected>ON (v8 원본 자동 패치)</option>
+              <option value="0">OFF (이미 빌드된 v2 이미지)</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div id="profNote" class="callout ok" style="margin-top:4px"></div>
+
+      <div class="codebox">
+        <div class="codebar">
+          <span id="cmdTitle">start_k31_b300_agentic_champ.sh</span>
+          <div class="codebar-actions">
+            <button class="btn-mini primary" onclick="downloadLaunch()">⬇ 스크립트 다운로드</button>
+            <button class="btn-mini" onclick="copyById('cmdOutput',this)">복사</button>
+          </div>
+        </div>
+        <pre id="cmdOutput"></pre>
+      </div>
+
+      <div class="callout info" style="margin-bottom:0">
+        <b>부팅 시간 &amp; 메모리 참고:</b> 첫 실행 시 <code>sm_103a</code> JIT/autotune + 558개 레이어 Online FP8 변환으로 <b>약 5~8분</b> 소요되며, <code>CACHE_DIR</code>를 로컬 NVMe에 유지하면 2회차부터 <b>~2분</b> 내 <code>HTTP 200</code> 준비됩니다. 기동 로그에서 <code>KV Cache is allocated. #tokens: 1065408</code> (기존 <code>739712</code> 대비 <code>+44%</code>)가 찍히면 패치와 Online FP8 확장이 정상 적용된 것입니다.
+      </div>
+    </div>
+  </section>
+
+  <!-- STEP 3 -->
+  <section id="step3">
+    <div class="sec-head"><span class="step-num ok">STEP 3</span><h2>헬스체크 · 멀티턴 정확도 · CodingAgent 스모크 검증 (2분)</h2></div>
+    <div class="card">
+      <p style="margin-top:0">서버 기동 후 호스트 또는 컨테이너 어디서든 표준 <code>python3</code>만으로 헬스, Prometheus 지표, 멀티턴 회상 정확도, 8턴 CodingAgent 처리량을 바로 검증할 수 있습니다.</p>
+      <div class="codebox">
+        <div class="codebar"><span>원클릭 검증 커맨드 (verify_k31_b300.py — 외부 패키지 0개)</span><div class="codebar-actions"><button class="btn-mini" onclick="copyById('verifyCmd',this)">복사</button></div></div>
+<pre id="verifyCmd"></pre>
+      </div>
+      <ul class="chk">
+        <li><input type="checkbox" /> <span>기동 로그에 <code>#tokens: ~1,065,408</code> (GPU당 KV 100만+ 토큰) 및 <code>Online FP8 rowwise</code> 활성화 확인</span></li>
+        <li><input type="checkbox" /> <span><code>GET /health</code> <code>HTTP 200</code> + <code>--mode smoke</code> 정상 응답 (깨진 토큰/NaN 없음)</span></li>
+        <li><input type="checkbox" /> <span><code>sglang:spec_accept_length</code> ≥ <code>2.3</code> (DFLASH2 <code>B=4</code> 정상 가속) &amp; <code>sglang:num_retracted_reqs == 0</code></span></li>
+        <li><input type="checkbox" /> <span><code>--mode accuracy</code> <code>32/32</code> (100% 멀티턴 회상 통과)</span></li>
+        <li><input type="checkbox" /> <span><code>--mode agent</code> CodingAgent 8T (<code>c=128</code>) <code>~2,400+ out/s</code>, <code>err=0</code>, <code>retr=0</code></span></li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- STEP 4 -->
+  <section id="step4">
+    <div class="sec-head"><span class="step-num">STEP 4</span><h2>이전 가이드(v1) 대비 실측 성과 &amp; 7대 핵심 최적화 내역</h2></div>
+    <div class="card">
+      <h3 style="margin-top:0">[4-1] 6종 Agentic 멀티턴 벤치마크 비교 (8× B300 실가중치 1.56 TB · 전 구간 <code>err=0, retr=0</code>)</h3>
+      <div class="tbl-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>워크로드</th>
+              <th class="num">v1 리포트 (D4v2)</th>
+              <th class="num">동일노드 기준선 (B1)</th>
+              <th class="num">v2 챔피언 (Exp5)</th>
+              <th class="num">개선폭 (vs B1)</th>
+              <th>지연(TTFT/TPOT) &amp; 캐시 변화</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><b>CodingAgent 8-Turn (<code>c=128</code>)</b></td>
+              <td class="num">—</td>
+              <td class="num">1,525.9 out/s</td>
+              <td class="num"><b>2,483.1 out/s</b></td>
+              <td class="gain-hi">+62.7%</td>
+              <td><b>TPOT p50 <code>82.2 → 46.6 ms (-43.3%)</code></b>, TTFT p95 <code>-8.8%</code>, hit <code>84.2%</code></td>
+            </tr>
+            <tr>
+              <td><b>8K 4-Turn (<code>c=96</code>)</b></td>
+              <td class="num">1,118.3 out/s</td>
+              <td class="num">1,251.2 out/s</td>
+              <td class="num"><b>1,353.7 out/s</b></td>
+              <td class="gain">+8.2%</td>
+              <td>hit <code>75.1% → 78.0%</code>, wall <code>78.6 → 72.6 s</code> (v1 대비 <code>+21.0%</code>)</td>
+            </tr>
+            <tr>
+              <td><b>SharedRepo 4-Turn (<code>c=192</code>)</b></td>
+              <td class="num">1,851.2 out/s</td>
+              <td class="num">2,002.1 out/s</td>
+              <td class="num"><b>2,119.9 out/s</b></td>
+              <td class="gain">+5.9%</td>
+              <td><code>265.0 out/s/GPU</code>, wall <code>98.2 → 92.7 s</code> (v1 대비 <code>+14.5%</code>)</td>
+            </tr>
+            <tr>
+              <td><b>8K 4-Turn (<code>c=192</code>)</b></td>
+              <td class="num">1,376.3 out/s</td>
+              <td class="num">1,433.4 out/s</td>
+              <td class="num"><b>1,506.1 out/s</b></td>
+              <td class="gain">+5.1%</td>
+              <td>hit <code>78.0%</code>, wall <code>137.2 → 130.5 s</code> (v1 대비 <code>+9.4%</code>)</td>
+            </tr>
+            <tr>
+              <td><b>16K 4-Turn (<code>c=192</code>)</b></td>
+              <td class="num">870.6 out/s</td>
+              <td class="num">887.1 out/s</td>
+              <td class="num"><b>908.7 out/s</b></td>
+              <td class="gain">+2.4%</td>
+              <td><b>TTFT p50 <code>5.25 → 4.03 s (-23.2%)</code></b>, GPU KV 포화 <code>48 → 0건</code></td>
+            </tr>
+            <tr>
+              <td><b>32K 4-Turn (<code>c=128</code>)</b></td>
+              <td class="num">463.6 out/s</td>
+              <td class="num">470.6 out/s</td>
+              <td class="num"><b>475.6 out/s</b></td>
+              <td class="gain">+1.1%</td>
+              <td><b>TTFT p50 <code>12.98 → 5.15 s (-60.3%)</code></b>, GPU KV 포화 <code>121 → 25건</code></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="callout ok">
+        <b>정확도 &amp; Soak 최종 사인오프 (100% 무손실):</b> 11K 4턴 회상 <b><code>32/32</code></b> + 수학 <b><code>24/24</code></b> + 30K 장문 4턴 회상 <b><code>16/16</code></b> (10.2s) + 4,224턴 풀 벤치마크 직후 무플러시 Soak 회상 <b><code>32/32</code></b> (15.5s) = 총 <b><code>104/104</code> PASS</b>, 에러 0, Retraction 0.
+      </div>
+
+      <h3>[4-2] CUPTI 커널 레벨 전후 비교 (<code>16K 3T c=64</code>, 4PF + 4DC = 8스텝)</h3>
+      <div class="tbl-wrap">
+        <table>
+          <thead>
+            <tr><th>커널 그룹</th><th class="num">B1_Base</th><th class="num">Exp5_Champ</th><th class="num">변화</th><th>원인</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><b>전체 Linear GEMM</b></td><td class="num">1,450.5 ms</td><td class="num"><b>785.4 ms</b></td><td class="gain-hi">-45.9%</td><td>558L Online FP8 확장 + <code>sgl_kernel</code> Decode</td></tr>
+            <tr><td>↳ <code>nvjet_sm103</code> (잔여 BF16)</td><td class="num">366.2 ms</td><td class="num"><b>148.7 ms</b></td><td class="gain">-59.4%</td><td><code>kda_o</code>, <code>dsa_qb</code>, <code>routed_up/down</code> FP8 전환</td></tr>
+            <tr><td>↳ <code>sgl_kernel.fp8_scaled_mm</code></td><td class="num">0 ms</td><td class="num"><b>16.2 ms</b></td><td class="gain">10.4 µs/회</td><td>420L Decode GEMM 1,563회 초저지연 디스패치</td></tr>
+            <tr><td><b>DSA AllGather</b></td><td class="num">156.1 ms</td><td class="num"><b>89.2 ms</b></td><td class="gain">-42.9%</td><td><code>AllGatherV_RING_LL</code> <code>72 → 0회</code> 완전 제거</td></tr>
+            <tr><td><b>DSA Paired Unpack</b></td><td class="num">20.1 ms</td><td class="num"><b>6.2 ms</b></td><td class="gain">3.23×</td><td>Triton <code>int64</code> 직접 쓰기 (<code>74 µs</code>, <code>6.67 TB/s</code>)</td></tr>
+            <tr><td><b>Small-Batch FP8 Quant</b></td><td class="num">25.7 ms</td><td class="num"><b>7.9 ms</b></td><td class="gain">-69.2%</td><td>92L MoE <code>hidden_states</code> 1회 양자화 공유</td></tr>
+            <tr><td><b>KDA <code>direct_copy_kernel</code></b></td><td class="num">25.4 ms</td><td class="num"><b>21.3 ms</b></td><td class="gain">-16.1%</td><td>69L <code>h_track_buf</code> FP32 왕복 제거</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>[4-3] 통합 패치(<code>b300_agentic_opt.patch</code>, 11개 파일) 핵심 구성</h3>
+      <div class="tbl-wrap">
+        <table>
+          <thead>
+            <tr><th>#</th><th>최적화 항목</th><th>대상 파일 (<code>/sgl-workspace/sglang/</code>)</th><th>핵심 메커니즘</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><b>OPT 1</b></td><td><b>포화도 인식 Agentic 프리필 병합기</b></td><td><code>srt/managers/scheduler.py</code></td><td>소형 델타 프리필(<code>&lt;16K tok</code>)을 디코드 중 <code>8</code>스텝(포화≥85% 시 <code>3</code>스텝) 병합 → 프리필 횟수 <code>3.4×</code> 감소</td></tr>
+            <tr><td><b>OPT 2</b></td><td><b>Online Rowwise FP8 전면 확장</b></td><td><code>kimi_k3_online_fp8_rowwise.py</code>, <code>kimi_k3.py</code></td><td><code>all,routed_up,routed_down,draft_large</code> 558L FP8화 (<code>gate</code> BF16/FP32 유지, <code>_front_w</code> 분리) → <b><code>+19.82 GiB/GPU</code></b> KV 확보</td></tr>
+            <tr><td><b>OPT 3</b></td><td><b><code>sgl_kernel.fp8_scaled_mm</code> Fast Decode</b></td><td><code>kimi_k3_online_fp8_rowwise.py</code></td><td><code>M≤512</code>(<code>out≠None</code> <code>M≤64</code>) 고속 디스패치 (<code>10.4 µs/회</code>); <code>shared_experts</code>만 <code>allow_sgl_fp8=False</code>로 MegaMoE SM 경합 원천 차단</td></tr>
+            <tr><td><b>OPT 4</b></td><td><b>Balanced 2-Subchunk DSA + Triton Unpack</b></td><td><code>srt/layers/attention/dsa/dsa_indexer.py</code></td><td><code>2×TP</code> LPT 페어링으로 KV skew <code>1.875→1.00×</code> + 균일 <code>ncclAllGather</code> 100% + Triton <code>int64</code> 언팩 (<code>3.23×</code>)</td></tr>
+            <tr><td><b>OPT 5</b></td><td><b>MoE <code>hidden_states</code> FP8 1회 재사용</b></td><td><code>kimi_k3.py</code>, <code>kimi_k3_online_fp8_rowwise.py</code></td><td>92L <code>routed_down</code> &amp; <code>shared_experts.gate_up</code> 간 <code>data_ptr()</code> 매칭 + <code>record_stream</code> 공유 (<code>small_batch quant -69.2%</code>)</td></tr>
+            <tr><td><b>OPT 6</b></td><td><b>KDA 체크포인트 직접 Scatter</b></td><td><code>kda_flashinfer_prefill.py</code>, <code>kda_backend.py</code>, <code>hybrid_linear_attn_backend.py</code></td><td>69L FP32 <code>h_track_buf</code> 왕복 제거 + <code>cache_indices</code> 배치당 1회 캐싱</td></tr>
+            <tr><td><b>OPT 7</b></td><td><b>Page-Aligned Mamba + 대용량 HiCache</b></td><td>런처 플래그 (<code>TRACK=64</code>, <code>HICACHE=64/128</code>, <code>DRAFT=4</code>)</td><td><code>page_size=64</code> 정렬로 캐시 적중률 <code>+2.0~2.8%</code>, 4 TiB 노드 1 TiB L2 캐시(2,898만 토큰)</td></tr>
+            <tr><td><b>Base</b></td><td><b>기존 B300 Phase B/B4/C 전부 포함</b></td><td><code>sp_collective</code> JSON, <code>moe_front</code> JSON, <code>causal_conv1d_triton.py</code>, <code>dflash_worker_v2.py</code></td><td>B300 NVLS 테이블, <code>moe_front</code> 전략, Born-Contiguous Split-QKV, DFLASH aux-graph 16-버킷 패딩</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- STEP 5 -->
+  <section id="step5">
+    <div class="sec-head"><span class="step-num">STEP 5</span><h2>절대 금지 가드레일 · 실측 기각 항목 · 서버별 튜닝 팁</h2></div>
+    <div class="guard-grid">
+      <div class="guard">
+        <div class="g-title">1. ❌ <code>shared_experts</code>에 <code>sgl_kernel.fp8_scaled_mm</code> 적용 금지</div>
+        <code>alt_stream</code>에서 MegaMoE(140-SM cooperative grid barrier)와 동시 실행 시 persistent 2-CTA 그리드가 1 SM을 점유해 <code>DeepGEMM grid sync timeout (139/140 SMs)</code> 데드락을 유발합니다. 패치 내 <code>allow_sgl_fp8=False</code> 가드를 절대 제거하지 마세요.
+      </div>
+      <div class="guard">
+        <div class="g-title">2. ❌ <code>--enable-w4a4-mxfp4-megamoe</code> / <code>KDA_FOLD_MAX_CTAS=48</code> 금지</div>
+        W4A4는 정확도를 붕괴시키며, <code>KDA_FOLD_MAX_CTAS=48</code>은 19.9 ms/call 기아를 유발합니다. 반드시 W4A8(<code>megamoe + deep_gemm</code>)과 <code>SGLANG_KDA_FOLD_MAX_CTAS=0</code>을 유지하세요.
+      </div>
+      <div class="guard">
+        <div class="g-title">3. ❌ <code>--mamba-max-states-per-path 1</code> 금지 (반드시 <code>-1</code>)</div>
+        <code>SKIP_DECODE_LOCK=1</code> + HiCache <code>write_back</code> 조합에서 <code>1</code>로 두면 체크포인트가 호스트 백업 전 삭제되어 히트율이 반토막 납니다. 반드시 <code>--mamba-max-states-per-path -1</code>을 유지하세요.
+      </div>
+      <div class="guard warn">
+        <div class="g-title">4. ⚠️ Host RAM별 <code>--hicache-size</code> 안전 상한</div>
+        • <b>2 TiB Host RAM 노드</b>: <code>--hicache-size 64</code> (총 512 GiB) 유지 — <code>128</code>(1 TiB)은 1.56 TB 모델의 OS 페이지 캐시를 밀어내 재부팅 지연.<br />
+        • <b>3.5–4 TiB Host RAM 노드</b>: <code>--hicache-size 128</code> (총 1 TiB, ~2,898만 토큰 L2) 권장.
+      </div>
+      <div class="guard warn">
+        <div class="g-title">5. ⚠️ <code>--mem-fraction-static</code> 상한 <code>0.905</code> &amp; <code>DRAFT_TOKENS=4</code> 고정</div>
+        • <code>0.905</code>에서 CUDA Graph + MegaMoE 버퍼 포함 HBM 실사용이 <code>98.8%</code>(<code>271.6 / 275.0 GiB</code>)이므로 <code>0.91+</code> 상향 금지.<br />
+        • <code>DRAFT_TOKENS=5</code>는 전 6종 <code>-1.2~-4.9%</code>, <code>3</code>은 <code>8K c=192 -6.8%</code> 퇴보 확인 — <code>4</code>가 전역 최적점입니다.
+      </div>
+      <div class="guard ok">
+        <div class="g-title">6. 💡 실측 기각 항목 (다시 시도할 필요 없음)</div>
+        • <code>--hicache-io-backend direct</code> (백업 <code>+11%</code> 지연 → 기본 <code>kernel / page_first</code> 유지)<br />
+        • <code>SGLANG_K3_SIDE_STREAM_MAX_TOKENS=768</code> (5/6 워크로드 하락 → <code>512</code> 유지)<br />
+        • <code>NCCL_PROTO=Simple</code> (NVLS와 동일, 이득 0) · <code>--enable-nvidia-megakernel</code> (대배치 금지)
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <span>Base Image: <code>ghcr.io/lg-ai-exaone-lab/sglang:kimi-k31-pro.261129</code> + <a href="./assets/b300_agentic_opt.patch" download><code>b300_agentic_opt.patch</code></a> (11 files)</span>
+    <span><a href="../kimi-k31-b300/">← 이전 가이드 (v1)</a> · <a href="../">전체 아티팩트 목록</a> · Updated 2026-12-07</span>
+  </footer>
+</div>
+
+<script>
+const BASE_URL = "https://kibong.github.io/web-artifacts-public/kimi-k31-b300-agentic/assets";
+let curProf = "agentic_champ";
+let curRt = "docker";
+
+const PROF_META = {
+  agentic_champ: {
+    badge: "TP8 · EP8 · DCP8 · MegaMoE W4A8 · Online FP8 558L · bf16 SSM · HiCache · Coalescer",
+    fname: "start_k31_b300_agentic_champ.sh",
+    note: "<b>① Agentic Champion (<code>Exp5_Champ</code> — 1순위 추천):</b> <code>Online FP8 (all,routed_up,routed_down,draft_large)</code>로 GPU KV <code>+44%</code> (1.065M tok/GPU), <code>sgl_kernel.fp8_scaled_mm</code> Fast Decode, Balanced 2-Subchunk DSA + Triton <code>int64</code> Unpack, Adaptive Prefill Coalescer를 모두 활성화합니다. CodingAgent 8T <b>2,483 out/s (+62.7%)</b>, 104/104 정확도 검증 완료.",
+    defMaxReq: 192
+  },
+  agentic_fp32: {
+    badge: "TP8 · EP8 · DCP8 · MegaMoE W4A8 · Online FP8 558L · Strict fp32 SSM · HiCache",
+    fname: "start_k31_b300_agentic_fp32.sh",
+    note: "<b>② Strict <code>fp32</code> Multi-Turn:</b> Mamba SSM 상태를 <code>float32</code>로 유지하면서 7대 Agentic 최적화와 GPU KV <code>+19.82 GiB/GPU</code> 절감 효과를 모두 적용합니다 (<code>max_mamba=384</code>, <code>c=128</code>).",
+    defMaxReq: 128
+  },
+  bulk: {
+    badge: "TP8 · EP8 · DCP8 · MegaMoE W4A8 (RES_SMS=24) · Online FP8 558L · No Radix",
+    fname: "start_k31_b300_bulk.sh",
+    note: "<b>③ Bulk / Offline 대량 생성:</b> 단일 턴 비캐시 대량 생성용 프로파일입니다 (<code>--disable-radix-cache</code>, <code>--dsa-prefill-backend trtllm</code>, <code>MEGA_MOE_RESERVED_SMS=24</code>, <code>c=320</code>).",
+    defMaxReq: 320
+  }
+};
+
+function selectProf(p) {
+  curProf = p;
+  document.querySelectorAll("#profTabs .tab").forEach(el => el.classList.toggle("active", el.dataset.prof === p));
+  document.getElementById("inMaxReq").value = PROF_META[p].defMaxReq;
+  renderCmd();
+}
+
+function selectRt(rt) {
+  curRt = rt;
+  document.querySelectorAll("#rtSeg button").forEach(el => el.classList.toggle("active", el.dataset.rt === rt));
+  const img = document.getElementById("inImage");
+  if (rt === "enroot" && !img.value.endsWith(".sqsh")) {
+    img.value = "/local/images/sglang+kimi-k31-pro.261129.sqsh";
+  } else if (rt === "docker" && img.value.endsWith(".sqsh")) {
+    img.value = "ghcr.io/lg-ai-exaone-lab/sglang:kimi-k31-pro.261129";
+  }
+  renderCmd();
+}
+
+function val(id, fb = "") {
+  const v = String(document.getElementById(id).value ?? "").trim();
+  return v || fb;
+}
+
+function buildInnerScript() {
+  const model   = val("inModel", "/local/models/Kimi-K3.1-Pro");
+  const draft   = val("inDraft", "/local/models/Kimi-K3.1-Dflash2-Preview");
+  const cache   = val("inCache", "/local/tmp/sgl_cache/k31_b300_agentic");
+  const port    = val("inPort", "30000");
+  const hicache = val("inRam", "64");
+  const maxReq  = val("inMaxReq", String(PROF_META[curProf].defMaxReq));
+  const doPatch = val("inPatch", "1") === "1";
+
+  const lines = [];
+  if (doPatch) {
+    lines.push(
+      `# 1) 통합 11파일 패치 자동 적용 (이미 적용된 커스텀 이미지는 자동 스킵)`,
+      `if ! grep -q "_dsa_unpack_paired_i64_kernel" /sgl-workspace/sglang/python/sglang/srt/layers/attention/dsa/dsa_indexer.py 2>/dev/null; then`,
+      `  git -C /sgl-workspace/sglang checkout -- . 2>/dev/null || true`,
+      `  rm -f /sgl-workspace/sglang/python/sglang/kernels/ops/moe/configs/moe_front/strategy,E=896,topk=16,device_name=NVIDIA_B300_SXM6_AC.json`,
+      `  curl -fsSL ${BASE_URL}/b300_agentic_opt.patch | git -C /sgl-workspace/sglang apply`,
+      `fi`,
+      ``
+    );
+  }
+
+  lines.push(
+    `# 2) 노드 로컬 영속 캐시 (2회차부터 ~2분 기동)`,
+    `CACHE_ROOT="${cache}_$(hostname)"`,
+    `mkdir -p "\${CACHE_ROOT}"/{triton,inductor,sglang/jit,flashinfer/cute_dsl,nv,mscclpp,tvm_ffi,deep_ep,hf_modules}`,
+    `export TRITON_CACHE_DIR="\${CACHE_ROOT}/triton"`,
+    `export TORCHINDUCTOR_CACHE_DIR="\${CACHE_ROOT}/inductor"`,
+    `export SGLANG_CACHE_DIR="\${CACHE_ROOT}/sglang"`,
+    `export SGLANG_JIT_CACHE_DIR="\${CACHE_ROOT}/sglang/jit"`,
+    `export CUDA_CACHE_PATH="\${CACHE_ROOT}/nv"`,
+    `export FLASHINFER_WORKSPACE_BASE="\${CACHE_ROOT}/flashinfer"`,
+    `export CUTE_DSL_CACHE_DIR="\${CACHE_ROOT}/flashinfer/cute_dsl"`,
+    `export MSCCLPP_CACHE_DIR="\${CACHE_ROOT}/mscclpp"`,
+    `export TVM_FFI_CACHE_DIR="\${CACHE_ROOT}/tvm_ffi"`,
+    `export EP_JIT_CACHE_DIR="\${CACHE_ROOT}/deep_ep"`,
+    `export HF_MODULES_CACHE="\${CACHE_ROOT}/hf_modules"`,
+    ``,
+    `# 3) B300 + Agentic Opt Pack 핵심 환경변수`,
+    `export CUDA_CACHE_MAXSIZE=4294967296`,
+    `export CUDA_MODULE_LOADING=EAGER`,
+    `export TORCHINDUCTOR_COMPILE_THREADS=1`,
+    `export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True`,
+    `export NCCL_DEBUG=WARN`,
+    `export NCCL_CUMEM_ENABLE=1`,
+    `export SGLANG_CUSTOM_ALL_REDUCE_V2_MAX_SIZE_KB=32768`,
+    `export SGLANG_DCP_PUSH_COMBINE_MAX_ROWS=1536`,
+    `export SGLANG_TRTLLM_MLA_WORKSPACE_MB=256`,
+    `export SGLANG_DSA_PREWARM_CONCAT_JIT=1`,
+    `export SGLANG_DSA_OVERLAP_CONCAT_Q_FP8=1`,
+    `export SGLANG_DSA_CUTEDSL_MQA_DCP=1`,
+    `export SGLANG_DSA_INDEXER_MIRROR_SPLIT=1`,
+    `export SGLANG_K3_SITU_PERSISTENT_GRID=1`,
+    `export SGLANG_K3_SIDE_STREAM_MAX_TOKENS=512`,
+    `export SGLANG_K3_SP_COLLECTIVE=1`,
+    `export SGLANG_K3_AR_FUSION=0`,
+    `export SGLANG_K3_SP_ATTN_RES=1`,
+    `export SGLANG_K3_ATTN_RES_FUSED_DELTA=1`,
+    `export SGLANG_K3_ONLINE_FP8_ROWWISE="all,routed_up,routed_down,draft_large"`,
+    `export SGLANG_K3_ONLINE_FP8_SGL_KERNEL=1`,
+    `export SGLANG_K3_ONLINE_FP8_SGL_KERNEL_MAX_M=512`,
+    `export SGLANG_K3_ONLINE_FP8_SGL_KERNEL_OUT_MAX_M=64`,
+    `export SGLANG_OPT_DEEPGEMM_MEGA_MOE_NUM_MAX_TOKENS_PER_RANK=3840`,
+    `export SGLANG_OPT_DEEPGEMM_MEGA_MOE_RESERVED_SMS=${curProf === "bulk" ? 24 : 8}`,
+    `export SGLANG_ENABLE_NV_MEGA_RUNTIME_K31_GB_OPTIMIZATION=1`,
+    `export SGLANG_OPT_DFLASH_FULL_EMBED_CACHE=1`,
+    `export SGLANG_DFLASH_AUX_GRAPH_BUCKET=1`,
+    `export SGLANG_DFLASH_DISABLE_DCP=1`,
+    `export SGLANG_OPT_DFLASH_SWA_SKIP_LSE=1`,
+    `export SGLANG_OPT_DFLASH_ASYNC_MAMBA_COMMIT=1`,
+    `export SGLANG_HICACHE_HOST_PARALLEL_ALLOC_THREADS=16`,
+    `export SGLANG_KDA_FOLD_BLOCK_V=32`,
+    `export SGLANG_KDA_FOLD_MAX_CTAS=0`,
+    `export SGLANG_FLASHINFER_AUTOTUNE_EXTEND=1`,
+    `export SGLANG_FLASHINFER_AUTOTUNE_CACHE=1`,
+    `export DG_USE_FP8_COMBINE=0`,
+    `export SGLANG_TIMEOUT_KEEP_ALIVE=1800`,
+    `export TORCH_DISTRIBUTED_DEFAULT_TIMEOUT=1800`
+  );
+
+  if (curProf !== "bulk") {
+    lines.push(
+      `export SGLANG_OPT_MAMBA_SKIP_DECODE_LOCK=1`,
+      `export SGLANG_AGENTIC_PREFILL_COALESCE_MIN_TOKENS=16384`,
+      `export SGLANG_AGENTIC_PREFILL_COALESCE_MAX_PASSES=8`,
+      `export SGLANG_AGENTIC_PREFILL_COALESCE_MAX_PASSES_HIGH=3`,
+      `export SGLANG_AGENTIC_PREFILL_COALESCE_HIGH_RATIO=0.85`,
+      `export SGLANG_AGENTIC_PREFILL_COALESCE_MIN_RUNNING=32`
+    );
+  } else {
+    lines.push(`export SGLANG_AGENTIC_PREFILL_COALESCE_MIN_TOKENS=0`);
+  }
+
+  const args = [
+    `--model-path "${model}"`,
+    `--served-model-name moonshotai/Kimi-K3.1-Pro`,
+    `--trust-remote-code --language-only`,
+    `--host 0.0.0.0 --port ${port}`,
+    `--dist-init-addr 127.0.0.1:20000`,
+    `--tp-size 8 --ep-size 8 --dcp-size 8`,
+    `--moe-a2a-backend megamoe --moe-runner-backend deep_gemm`,
+    `--dsa-prefill-backend ${curProf === "bulk" ? "trtllm" : "prims_ts"} --dsa-decode-backend prims_ts`,
+    `--dsa-paged-mqa-logits-backend cutedsl`,
+    `--kv-cache-dtype fp8_e4m3 --page-size 64`,
+    `--mamba-ssm-dtype ${curProf === "agentic_fp32" ? "float32" : "bfloat16"}`
+  ];
+
+  if (curProf !== "bulk") {
+    const maxMamba = curProf === "agentic_fp32" ? 384 : 576;
+    const reqNum = Math.max(1, parseInt(maxReq, 10) || PROF_META[curProf].defMaxReq);
+    const cgArr = [1, 2, 4, 8, 12, 16, 24, 32, 40, 48, 64, 80, 96, 112, 128, 144, 160, 176, 192, 224, 256, 320].filter(x => x <= reqNum);
+    if (cgArr[cgArr.length - 1] !== reqNum) cgArr.push(reqNum);
+    const cgList = cgArr.join(" ");
+    args.push(
+      `--mamba-max-states-per-path -1`,
+      `--mamba-radix-cache-strategy extra_buffer_lazy --mamba-track-interval 64`,
+      `--max-mamba-cache-size ${maxMamba} --schedule-policy lpm`,
+      `--enable-hierarchical-cache --hicache-size ${hicache} --hicache-write-policy write_back`,
+      `--enable-nccl-nvls`,
+      `--mem-fraction-static 0.905 --max-running-requests ${maxReq}`,
+      `--cuda-graph-max-bs-decode ${maxReq}`,
+      `--cuda-graph-bs-decode ${cgList}`
+    );
+  } else {
+    args.push(
+      `--disable-radix-cache`,
+      `--enable-nccl-nvls`,
+      `--mem-fraction-static 0.88 --max-running-requests ${maxReq}`,
+      `--cuda-graph-max-bs-decode ${maxReq}`
+    );
+  }
+
+  args.push(
+    `--chunked-prefill-size 30720 --max-prefill-tokens 30720`,
+    `--load-format auto --enable-metrics`,
+    `--speculative-algorithm DFLASH --speculative-num-draft-tokens 4`,
+    `--speculative-draft-model-path "${draft}"`,
+    `--speculative-draft-kv-cache-dtype fp8_e4m3`,
+    `--speculative-draft-attention-backend trtllm_mla`,
+    `--speculative-use-block-verification`,
+    `--enable-linear-replayssm-spec --linear-replayssm-cache-len 8`,
+    `--reasoning-parser kimi_k3 --tool-call-parser kimi_k3`,
+    `--watchdog-timeout 3600 --gc-threshold 700 10 100000`
+  );
+
+  lines.push(
+    ``,
+    `exec python3 -m sglang.launch_server \\`,
+    ...args.map((a, i) => `  ${a}${i < args.length - 1 ? " \\" : ""}`)
+  );
+
+  return lines.join("\n");
+}
+
+function renderCmd() {
+  const meta = PROF_META[curProf];
+  const img  = val("inImage", "ghcr.io/lg-ai-exaone-lab/sglang:kimi-k31-pro.261129");
+  const port = val("inPort", "30000");
+
+  document.getElementById("profBadge").textContent = meta.badge;
+  document.getElementById("profNote").innerHTML = meta.note;
+  document.getElementById("cmdTitle").textContent = meta.fname;
+
+  const inner = buildInnerScript();
+  let full = "";
+
+  if (curRt === "bare") {
+    full = `#!/usr/bin/env bash\nset -euo pipefail\nexport PATH="/opt/sglang/bin:/usr/local/cuda/bin:\$PATH"\n\n${inner}`;
+  } else if (curRt === "docker") {
+    full = `#!/usr/bin/env bash
+set -euo pipefail
+docker run --rm --name k31_b300_agentic --gpus all --ipc=host --network=host \\
+  --ulimit memlock=-1 --ulimit stack=67108864 \\
+  -v /local:/local \\
+  "${img}" \\
+  bash -c '
+set -euo pipefail
+export PATH="/opt/sglang/bin:/usr/local/cuda/bin:$PATH"
+
+${inner}
+'`;
+  } else {
+    full = `#!/usr/bin/env bash
+set -euo pipefail
+export ENROOT_ALLOW_SUPERUSER=y
+export ENROOT_MOUNT_HOME=n
+
+srun -N1 --ntasks=1 --gpus-per-node=8 \\
+  --container-image="${img}" \\
+  --container-mounts="/local:/local" \\
+  --no-container-mount-home --container-writable \\
+  bash -c '
+set -euo pipefail
+export PATH="/opt/sglang/bin:/usr/local/cuda/bin:$PATH"
+
+${inner}
+'`;
+  }
+
+  document.getElementById("cmdOutput").textContent = full;
+
+  document.getElementById("verifyCmd").textContent =
+`# 1) 검증 스크립트 다운로드 (외부 패키지 0개 · 표준 python3)
+curl -fsSL -o verify_k31_b300.py ${BASE_URL}/verify_k31_b300.py
+
+# 2) 서버 준비 대기(/health 200) + 단발 추론 + Prometheus 지표 체크
+python3 verify_k31_b300.py --mode smoke --url http://127.0.0.1:${port}
+
+# 3) 멀티턴 4-Turn 회상 정확도 검증 (8세션 × 4턴 = 32/32 PASS 확인)
+python3 verify_k31_b300.py --mode accuracy --url http://127.0.0.1:${port} --sessions 8
+
+# 4) CodingAgent 8-Turn 실측 벤치마크 (c=128 · 목표 ~2,400+ out/s, err=0, retr=0)
+python3 verify_k31_b300.py --mode agent --url http://127.0.0.1:${port} --turns 8 --init-tok 4096 --delta-tok 512 --osl 256 --conc 128`;
+}
+
+function copyText(text, btn) {
+  navigator.clipboard.writeText(text).then(() => {
+    const orig = btn.textContent;
+    btn.textContent = "✓ 복사됨";
+    btn.classList.add("ok");
+    setTimeout(() => { btn.textContent = orig; btn.classList.remove("ok"); }, 1400);
+  });
+}
+function copyCode(btn) {
+  copyText(btn.closest(".codebox").querySelector("pre").textContent, btn);
+}
+function copyById(id, btn) {
+  copyText(document.getElementById(id).textContent, btn);
+}
+function downloadLaunch() {
+  const blob = new Blob([document.getElementById("cmdOutput").textContent + "\n"], { type: "text/plain;charset=utf-8" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = PROF_META[curProf].fname;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+function toggleTheme() {
+  const root = document.documentElement;
+  const cur = root.getAttribute("data-theme");
+  const isDark = cur ? cur === "dark" : window.matchMedia("(prefers-color-scheme: dark)").matches;
+  root.setAttribute("data-theme", isDark ? "light" : "dark");
+}
+
+renderCmd();
+</script>
+</body>
+</html>
