@@ -1,0 +1,3192 @@
+diff --git a/python/sglang/kernels/ops/communication/configs/sp_collective/world=8,H=7168,device_name=NVIDIA_B300_SXM6_AC.json b/python/sglang/kernels/ops/communication/configs/sp_collective/world=8,H=7168,device_name=NVIDIA_B300_SXM6_AC.json
+index a3a9d24..de42067 100644
+--- a/python/sglang/kernels/ops/communication/configs/sp_collective/world=8,H=7168,device_name=NVIDIA_B300_SXM6_AC.json
++++ b/python/sglang/kernels/ops/communication/configs/sp_collective/world=8,H=7168,device_name=NVIDIA_B300_SXM6_AC.json
+@@ -1,4 +1,11 @@
+ {
++  "source": {
++    "device": "NVIDIA B300 SXM6 AC",
++    "arch": "sm_103a",
++    "nodes": 1,
++    "gpus_per_node": 8,
++    "note": "Phase B B300 SXM6 AC full table: restores reduce_scatter_attn_res (T=8..512) and attn_res_all_gather (T=8..4096) shadowed by the v8 stub, keeps verified optimal T=512 direct(4,512), and upgrades T=1024..16384 from NCCL to measured NVLS pull/direct."
++  },
+   "configs": {
+     "reduce_scatter": {
+       "8": {
+@@ -21,8 +28,40 @@
+         "num_blocks": 128,
+         "block_size": 512
+       },
+-      "1025": {
+-        "strategy": "nccl"
++      "1024": {
++        "strategy": "pull",
++        "num_blocks": 64,
++        "block_size": 1024
++      },
++      "2048": {
++        "strategy": "pull",
++        "num_blocks": 64,
++        "block_size": 1024
++      },
++      "4096": {
++        "strategy": "pull",
++        "num_blocks": 64,
++        "block_size": 1024
++      },
++      "8192": {
++        "strategy": "pull",
++        "num_blocks": 64,
++        "block_size": 1024
++      },
++      "16384": {
++        "strategy": "pull",
++        "num_blocks": 96,
++        "block_size": 1024
++      },
++      "24576": {
++        "strategy": "pull",
++        "num_blocks": 96,
++        "block_size": 1024
++      },
++      "30720": {
++        "strategy": "pull",
++        "num_blocks": 96,
++        "block_size": 1024
+       }
+     },
+     "all_gather": {
+@@ -46,13 +85,95 @@
+         "num_blocks": 4,
+         "block_size": 512
+       },
+-      "1025": {
+-        "strategy": "nccl"
++      "1024": {
++        "strategy": "push",
++        "num_blocks": 128,
++        "block_size": 512
++      },
++      "2048": {
++        "strategy": "direct",
++        "num_blocks": 4,
++        "block_size": 512
++      },
++      "4096": {
++        "strategy": "direct",
++        "num_blocks": 4,
++        "block_size": 512
++      },
++      "8192": {
++        "strategy": "direct",
++        "num_blocks": 64,
++        "block_size": 1024
++      },
++      "16384": {
++        "strategy": "direct",
++        "num_blocks": 64,
++        "block_size": 1024
++      },
++      "24576": {
++        "strategy": "direct",
++        "num_blocks": 64,
++        "block_size": 512
++      },
++      "30720": {
++        "strategy": "direct",
++        "num_blocks": 64,
++        "block_size": 512
+       }
+     },
+-    "attn_res_all_gather": {
+-      "1": {
++    "reduce_scatter_attn_res": {
++      "8": {
++        "strategy": "fused_pull",
++        "max_blocks": 64
++      },
++      "16": {
++        "strategy": "fused_pull",
++        "max_blocks": 64
++      },
++      "32": {
++        "strategy": "fused_pull",
++        "max_blocks": 64
++      },
++      "64": {
++        "strategy": "fused_pull",
++        "max_blocks": 64
++      },
++      "128": {
++        "strategy": "fused_pull",
++        "max_blocks": 64
++      },
++      "256": {
++        "strategy": "fused_pull",
++        "max_blocks": 64
++      },
++      "512": {
++        "strategy": "fused_pull",
++        "max_blocks": 64
++      },
++      "1024": {
+         "strategy": "separate"
++      }
++    },
++    "attn_res_all_gather": {
++      "8": {
++        "strategy": "fused_direct",
++        "max_blocks": 64
++      },
++      "16": {
++        "strategy": "fused_direct",
++        "max_blocks": 64
++      },
++      "32": {
++        "strategy": "fused_direct",
++        "max_blocks": 64
++      },
++      "64": {
++        "strategy": "fused_direct",
++        "max_blocks": 64
++      },
++      "128": {
++        "strategy": "fused_direct",
++        "max_blocks": 64
+       },
+       "256": {
+         "strategy": "fused_direct",
+@@ -62,7 +183,19 @@
+         "strategy": "fused_direct",
+         "max_blocks": 64
+       },
+-      "1025": {
++      "1024": {
++        "strategy": "fused_direct",
++        "max_blocks": 64
++      },
++      "2048": {
++        "strategy": "fused_direct",
++        "max_blocks": 64
++      },
++      "4096": {
++        "strategy": "fused_direct",
++        "max_blocks": 64
++      },
++      "8192": {
+         "strategy": "separate"
+       }
+     }
+diff --git a/python/sglang/kernels/ops/mamba/causal_conv1d_triton.py b/python/sglang/kernels/ops/mamba/causal_conv1d_triton.py
+index ce8c4f1..41f8476 100644
+--- a/python/sglang/kernels/ops/mamba/causal_conv1d_triton.py
++++ b/python/sglang/kernels/ops/mamba/causal_conv1d_triton.py
+@@ -45,7 +45,7 @@ def _causal_conv1d_fwd_kernel(  # continuous batching
+     stride_istate_seq: tl.constexpr,
+     stride_istate_dim: tl.constexpr,
+     stride_istate_token: tl.constexpr,
+-    stride_o_seq: tl.constexpr,
++    stride_o_seq: tl.int64,
+     stride_o_dim: tl.constexpr,
+     stride_o_token: tl.constexpr,
+     # others
+@@ -62,6 +62,7 @@ def _causal_conv1d_fwd_kernel(  # continuous batching
+     BLOCK_M: tl.constexpr,
+     BLOCK_N: tl.constexpr,
+     USE_BLOCK_TABLE: tl.constexpr = False,
++    SPLIT_DIM: tl.constexpr = 0,
+ ):
+     conv_states_ptr = initial_states_ptr
+     conv_state_indices_ptr = cache_indices_ptr
+@@ -207,7 +208,6 @@ def _causal_conv1d_fwd_kernel(  # continuous batching
+                 & (idx_tokens_last < seqlen)[:, None]
+                 & (idx_feats < dim)[None, :]
+             )  # token-index  # token-index  # feature-index
+-            loaded_x = tl.load(x_ptrs, mask_x, 0.0)
+             new_conv_state = tl.load(x_ptrs, mask_x, 0.0)
+             idx_tokens_conv = tl.arange(0, NP2_STATELEN)  # [BLOCK_M]
+             conv_states_ptrs_target = (
+@@ -346,6 +346,21 @@ def _causal_conv1d_fwd_kernel(  # continuous batching
+     if KERNEL_WIDTH >= 4:
+         w_ptrs = w_base + (3 * stride_w_width)  # [BLOCK_N] tensor
+         w_col3 = tl.load(w_ptrs, mask_w, other=0.0)
++    if SPLIT_DIM > 0:
++        o_split_idx = (tl.program_id(2) * BLOCK_N) // SPLIT_DIM
++        o_feat_idx = (tl.program_id(2) * BLOCK_N) % SPLIT_DIM + tl.arange(0, BLOCK_N)
++        o_base_1d = (
++            o_ptr
++            + o_split_idx.to(tl.int64) * stride_o_seq
++            + (sequence_start_index + token_offset).to(tl.int64) * stride_o_token
++            + (o_feat_idx * stride_o_dim)
++        )
++    else:
++        o_base_1d = (
++            o_ptr
++            + (sequence_start_index + token_offset).to(tl.int64) * stride_o_token
++            + (idx_feats * stride_o_dim)
++        )
+     mask_x_1d = idx_feats < dim
+     for idx_token in range(segment_len):
+         acc = acc_preload
+@@ -392,17 +407,9 @@ def _causal_conv1d_fwd_kernel(  # continuous batching
+ 
+         if SILU_ACTIVATION:
+             acc = acc / (1 + tl.exp(-acc))
+-        mask_1d = (idx_token < segment_len) & (
+-            idx_feats < dim
+-        )  # token-index  # feature-index
+-        o_ptrs = (
+-            o_ptr
+-            + (sequence_start_index + token_offset + idx_token).to(tl.int64)
+-            * stride_o_token
+-            + (idx_feats * stride_o_dim)
+-        )
++        o_ptrs = o_base_1d + idx_token.to(tl.int64) * stride_o_token
+ 
+-        tl.store(o_ptrs, acc, mask=mask_1d)
++        tl.store(o_ptrs, acc, mask=mask_x_1d)
+ 
+ 
+ def causal_conv1d_fn(
+@@ -418,6 +425,7 @@ def causal_conv1d_fn(
+     pad_slot_id: int = PAD_SLOT_ID,
+     validate_data=False,
+     block_table: Optional[torch.Tensor] = None,
++    split_dim: Optional[int] = None,
+     **kwargs,
+ ):
+     """support varlen + continuous batching when x is 2D tensor
+@@ -467,14 +475,40 @@ def causal_conv1d_fn(
+     if isinstance(activation, bool) and activation:
+         activation = "silu"
+ 
+-    out = torch.empty_like(x)
+-
+     is_channel_last = (x.stride(0) == 1) & (x.stride(1) > 1)
+     dim, cu_seqlen = x.shape
+     _, width = weight.shape
+     state_len = width - 1
+     np2_statelen = triton.next_power_of_2(state_len)
+ 
++    if split_dim is not None:
++        assert split_dim > 0, f"split_dim must be positive, got {split_dim}"
++        block_n = 512 if (split_dim % 512 == 0 and dim % 512 == 0) else 256
++        assert dim % split_dim == 0 and split_dim % block_n == 0, (
++            f"split_dim={split_dim} must divide dim={dim} and be divisible by block_n={block_n}"
++        )
++        out = torch.empty(
++            (dim // split_dim, cu_seqlen, split_dim),
++            dtype=x.dtype,
++            device=x.device,
++        )
++        stride_o_seq = out.stride(0)
++        stride_o_token = out.stride(1)
++        stride_o_dim = out.stride(2)
++        split_dim_meta = split_dim
++    else:
++        block_n = 256
++        out = torch.empty_like(x)
++        split_dim_meta = 0
++        if out.dim() == 2:
++            stride_o_seq = 0
++            stride_o_dim = out.stride(0)
++            stride_o_token = out.stride(1)
++        else:
++            stride_o_seq = out.stride(0)
++            stride_o_dim = out.stride(1)
++            stride_o_token = out.stride(2)
++
+     stride_x_seq = 0
+     stride_x_dim = x.stride(0)
+     stride_x_token = x.stride(1)
+@@ -500,14 +534,6 @@ def causal_conv1d_fn(
+         stride_istate_dim = conv_states.stride(1)
+         stride_istate_token = conv_states.stride(2)
+         # assert stride_istate_dim == 1
+-    if out.dim() == 2:
+-        stride_o_seq = 0
+-        stride_o_dim = out.stride(0)
+-        stride_o_token = out.stride(1)
+-    else:
+-        stride_o_seq = out.stride(0)
+-        stride_o_dim = out.stride(1)
+-        stride_o_token = out.stride(2)
+ 
+     if validate_data:
+         assert x.dim() == 2
+@@ -541,6 +567,15 @@ def causal_conv1d_fn(
+             triton.cdiv(dim, META["BLOCK_N"]),
+         )
+ 
++    max_seq_len_cpu = 0
++    if block_table is None and seq_lens_cpu is not None:
++        if isinstance(seq_lens_cpu, torch.Tensor):
++            if seq_lens_cpu.numel() > 0:
++                max_seq_len_cpu = int(seq_lens_cpu.max().item())
++        elif len(seq_lens_cpu) > 0:
++            max_seq_len_cpu = int(max(seq_lens_cpu))
++    block_m = 32 if max_seq_len_cpu >= 32 else CAUSAL_CONV1D_FWD_BLOCK_M
++
+     _causal_conv1d_fwd_kernel[grid](
+         # Pointers to matrices
+         x,
+@@ -580,9 +615,10 @@ def causal_conv1d_fn(
+         USE_PAD_SLOT=pad_slot_id is not None,
+         NP2_STATELEN=np2_statelen,
+         # launch_cooperative_grid=True
+-        BLOCK_M=CAUSAL_CONV1D_FWD_BLOCK_M,
+-        BLOCK_N=256,
++        BLOCK_M=block_m,
++        BLOCK_N=block_n,
+         USE_BLOCK_TABLE=block_table is not None,
++        SPLIT_DIM=split_dim_meta,
+         num_stages=2,
+     )
+     return out
+diff --git a/python/sglang/kernels/ops/moe/configs/moe_front/strategy,E=896,topk=16,device_name=NVIDIA_B300_SXM6_AC.json b/python/sglang/kernels/ops/moe/configs/moe_front/strategy,E=896,topk=16,device_name=NVIDIA_B300_SXM6_AC.json
+new file mode 100644
+index 0000000..ee41b07
+--- /dev/null
++++ b/python/sglang/kernels/ops/moe/configs/moe_front/strategy,E=896,topk=16,device_name=NVIDIA_B300_SXM6_AC.json
+@@ -0,0 +1,16 @@
++{
++  "meta": {
++    "device": "NVIDIA B300 SXM6 AC",
++    "hidden": 7168,
++    "experts": 896,
++    "latent": 3584,
++    "topk": 16,
++    "routing_dtype": "fp32",
++    "selection": "Measured on B300 SXM6 AC: keep overlap at 1536/2048 where overlap wins by 6-13us; drop 3840 overlap where unfused wins (190.3us vs 195.0us)"
++  },
++  "configs": {
++    "768": "overlap",
++    "1536": "overlap",
++    "2048": "overlap"
++  }
++}
+diff --git a/python/sglang/srt/arg_groups/speculative_hook.py b/python/sglang/srt/arg_groups/speculative_hook.py
+index 8d4a24b..c2e33c7 100644
+--- a/python/sglang/srt/arg_groups/speculative_hook.py
++++ b/python/sglang/srt/arg_groups/speculative_hook.py
+@@ -252,11 +252,11 @@ def handle_speculative_decoding(server_args: ServerArgs) -> None:
+ 
+     if envs.SGLANG_ENABLE_DP_SPEC_PREFILL_COORDINATION.get():
+         if (
+-            cfg.speculative_algorithm not in ("EAGLE", "EAGLE3", "DSPARK")
++            cfg.speculative_algorithm not in ("EAGLE", "EAGLE3", "DSPARK", "DFLASH")
+             or cfg.enable_multi_layer_eagle
+         ):
+             raise ValueError(
+-                "DP spec/prefill coordination requires single-layer EAGLE, EAGLE3 or DSPARK"
++                "DP spec/prefill coordination requires single-layer EAGLE, EAGLE3, DSPARK, or DFLASH"
+             )
+ 
+     if cfg.speculative_adaptive:
+@@ -312,10 +312,14 @@ def _handle_dflash(server_args: ServerArgs) -> None:
+                 "DFLASH with dp attention does not support context parallel."
+             )
+         if envs.SGLANG_ENABLE_DP_SPEC_PREFILL_COORDINATION.get():
+-            raise ValueError(
+-                "DFLASH with dp attention requires "
+-                "SGLANG_ENABLE_DP_SPEC_PREFILL_COORDINATION=0."
+-            )
++            if cfg.speculative_adaptive:
++                raise ValueError(
++                    "DFLASH DP spec/prefill coordination requires speculative_adaptive=False."
++                )
++            if cfg.pp_size != 1:
++                raise ValueError(
++                    "DFLASH DP spec/prefill coordination requires pp_size == 1."
++                )
+ 
+     if cfg.pp_size != 1 and cfg.disaggregation_mode != "prefill":
+         # A pipelined PD prefill keeps the draft on its last stage, which
+diff --git a/python/sglang/srt/constrained/reasoner_grammar_backend.py b/python/sglang/srt/constrained/reasoner_grammar_backend.py
+index f2f5511..3900fd6 100644
+--- a/python/sglang/srt/constrained/reasoner_grammar_backend.py
++++ b/python/sglang/srt/constrained/reasoner_grammar_backend.py
+@@ -512,6 +512,7 @@ class ReasonerGrammarBackend(BaseGrammarBackend):
+     def reset(self):
+         super().reset()
+         self._budget_variant_keys.clear()
++        self.grammar_backend.reset()
+ 
+     def _init_value_dispatch(
+         self, key: Tuple[str, str], reasoning: bool
+diff --git a/python/sglang/srt/constrained/xgrammar_backend.py b/python/sglang/srt/constrained/xgrammar_backend.py
+index 1645eca..4712846 100644
+--- a/python/sglang/srt/constrained/xgrammar_backend.py
++++ b/python/sglang/srt/constrained/xgrammar_backend.py
+@@ -110,7 +110,8 @@ class XGrammarGrammar(BaseGrammarObject):
+ 
+     def rollback(self, k: int):
+         self.matcher.rollback(k)
+-        self.accepted_tokens = self.accepted_tokens[:-k]
++        if k > 0:
++            del self.accepted_tokens[-k:]
+ 
+     def is_terminated(self):
+         return self.matcher.is_terminated()
+diff --git a/python/sglang/srt/environ.py b/python/sglang/srt/environ.py
+index fabac6e..83446b4 100644
+--- a/python/sglang/srt/environ.py
++++ b/python/sglang/srt/environ.py
+@@ -1480,6 +1480,11 @@ class Envs:
+     SGLANG_DEEPEP_V2_NUM_MAX_DISPATCH_TOKENS_PER_RANK = EnvInt(128)
+     # 0 lets ElasticBuffer select its theoretical communication SM/QP counts.
+     SGLANG_DEEPEP_V2_NUM_SMS = EnvInt(0)
++    # Optional override for prefill/extend (non-masked) DeepEP v2 dispatch &
++    # combine. 0 inherits SGLANG_DEEPEP_V2_NUM_SMS; -1 delegates to
++    # ElasticBuffer.get_theoretical_num_sms (e.g. 64 on SM100) while keeping
++    # masked decode on low-latency SGLANG_DEEPEP_V2_NUM_SMS (e.g. 8).
++    SGLANG_DEEPEP_V2_PREFILL_NUM_SMS = EnvInt(0)
+     # Opt-in RDMA QP cap for DeepEP v2 dispatch/combine (0 = upstream
+     # ElasticBuffer.get_theoretical_num_qps(num_sms) behavior). When > 0,
+     # validated against DeepEP C++ QP invariants and clamped to
+diff --git a/python/sglang/srt/layers/attention/dsa/dsa_indexer.py b/python/sglang/srt/layers/attention/dsa/dsa_indexer.py
+index dda34ac..a5976b2 100644
+--- a/python/sglang/srt/layers/attention/dsa/dsa_indexer.py
++++ b/python/sglang/srt/layers/attention/dsa/dsa_indexer.py
+@@ -2,11 +2,36 @@ from __future__ import annotations
+ 
+ import contextlib
+ import logging
++import os
+ from typing import TYPE_CHECKING, Any, Dict, List, Optional, Tuple, Union
+ 
+ import torch
++import triton
++import triton.language as tl
+ from einops import rearrange
+ 
++
++@triton.jit
++def _dsa_unpack_paired_i64_kernel(
++    src_ptr,
++    dst_ptr,
++    inv_perm_ptr,
++    half_elems,
++    total_elems,
++    BLOCK: tl.constexpr,
++):
++    pid_blk = tl.program_id(0)
++    pid_sub = tl.program_id(1)
++    src_sub = tl.load(inv_perm_ptr + pid_sub)
++    half_elems_i64 = half_elems.to(tl.int64)
++    total_elems_i64 = total_elems.to(tl.int64)
++    offs = (pid_blk * BLOCK + tl.arange(0, BLOCK)).to(tl.int64)
++    dst_idx = pid_sub.to(tl.int64) * half_elems_i64 + offs
++    mask = (offs < half_elems_i64) & (dst_idx < total_elems_i64)
++    src_base = src_sub.to(tl.int64) * half_elems_i64
++    vals = tl.load(src_ptr + src_base + offs, mask=mask)
++    tl.store(dst_ptr + dst_idx, vals, mask=mask)
++
+ from sglang.kernels.fused_op import BaseFusedOp
+ from sglang.kernels.ops.attention.dsa.fp8_fused_writer_hip import (
+     aiter_fused_fp8_qk_write,
+@@ -1757,11 +1782,25 @@ class Indexer(DSANPUIndexerMixin, BaseFusedOp):
+         token_to_batch_idx = metadata.get_token_to_batch_idx()
+         q_offset = ks.shape[0]
+         k_offset = k_fp8.shape[0]
+-        # TP row split: this rank computes rows [row_lo, row_hi) only.
++        # TP row split: this rank computes either one contiguous range [row_lo, row_hi)
++        # or a balanced 2-subchunk pair for uniform ncclAllGather with ~1.0x KV skew.
+         tp_split = self._indexer_tp_split(
+             forward_batch=forward_batch, q_offset=q_offset
+         )
+-        row_lo, row_hi = (0, q_offset) if tp_split is None else tp_split[1:3]
++        paired_split = (
++            tp_split is not None and len(tp_split) == 5 and tp_split[0] == "paired"
++        )
++        if paired_split:
++            _, group, paired_half, paired_perm, paired_inv_perm = tp_split
++            rank = group.rank_in_group
++            s0 = paired_perm[2 * rank]
++            s1 = paired_perm[2 * rank + 1]
++            lo0, hi0 = s0 * paired_half, min((s0 + 1) * paired_half, q_offset)
++            lo1, hi1 = s1 * paired_half, min((s1 + 1) * paired_half, q_offset)
++            seg_max_rows = max(hi0 - lo0, hi1 - lo1, 1)
++            row_lo, row_hi = 0, seg_max_rows
++        else:
++            row_lo, row_hi = (0, q_offset) if tp_split is None else tp_split[1:3]
+         need_chunk, logits_budget_bytes = mqa_logits_should_chunk(
+             num_rows=row_hi - row_lo,
+             num_cols=k_offset,
+@@ -1835,19 +1874,58 @@ class Indexer(DSANPUIndexerMixin, BaseFusedOp):
+                 f"topk_indices_offset too short: {global_topk_offset.shape[0]} < {q_offset}"
+             )
+ 
+-        dst, dst_base = topk_result, 0
+-        if tp_split is not None:
++        dst = topk_result
++        padded_chunk = 0
++        if paired_split:
+             if not need_chunk:
+-                max_rows = row_hi - row_lo
+-            # Per-row outputs, so the local rows go to a buffer gathered below.
++                max_rows = max(hi0 - lo0, hi1 - lo1, 1)
+             dst = torch.empty(
+-                (row_hi - row_lo, self.index_topk), device=device, dtype=torch.int32
++                (2 * paired_half, self.index_topk),
++                device=device,
++                dtype=torch.int32,
+             )
+-            dst_base = row_lo
++            if hi0 - lo0 < paired_half:
++                dst[hi0 - lo0 : paired_half].fill_(-1)
++            if hi1 - lo1 < paired_half:
++                dst[paired_half + (hi1 - lo1) : 2 * paired_half].fill_(-1)
++            intervals = [(lo0, hi0, 0), (lo1, hi1, paired_half)]
++        elif tp_split is not None:
++            group, _, _, sizes = tp_split
++            if not need_chunk:
++                max_rows = row_hi - row_lo
++            # When all ranks except the last share an equal chunk size and the
++            # last rank has slightly fewer rows (q_offset % tp != 0), pad the
++            # local buffer to `chunk0` rows so all_gatherv dispatches uniform
++            # ncclAllGather instead of world_size x ncclBroadcast (RING_LL).
++            tp = group.world_size
++            chunk0 = sizes[0]
++            if (
++                sizes[-1] < chunk0
++                and all(s == chunk0 for s in sizes[:-1])
++                and chunk0 * tp - q_offset < tp
++            ):
++                padded_chunk = chunk0
++                dst = torch.empty(
++                    (padded_chunk, self.index_topk),
++                    device=device,
++                    dtype=torch.int32,
++                )
++                valid_rows = row_hi - row_lo
++                if valid_rows < padded_chunk:
++                    dst[valid_rows:padded_chunk].fill_(-1)
++            else:
++                # Per-row outputs, so the local rows go to a buffer gathered below.
++                dst = torch.empty(
++                    (row_hi - row_lo, self.index_topk), device=device, dtype=torch.int32
++                )
++            intervals = [(row_lo, row_hi, 0)]
++        else:
++            intervals = [(0, q_offset, 0)]
+ 
+-        start = row_lo
+-        while start < row_hi:
+-            end = min(start + max_rows, row_hi)
++        for seg_lo, seg_hi, seg_dst_offset in intervals:
++          start = seg_lo
++          while start < seg_hi:
++            end = min(start + max_rows, seg_hi)
+ 
+             with self._with_real_sm_count():
+                 if _is_hip:
+@@ -1910,17 +1988,170 @@ class Indexer(DSANPUIndexerMixin, BaseFusedOp):
+                 batch_idx_list=batch_idx_chunk,
+                 topk_indices_offset_override=topk_offset_chunk,
+             )
+-            dst[start - dst_base : end - dst_base] = raw_topk_chunk
++            dst[
++                seg_dst_offset + (start - seg_lo) : seg_dst_offset + (end - seg_lo)
++            ] = raw_topk_chunk
+             # Release scratch before allocating the next chunk or gathering top-k.
+             del logits_chunk
+             start = end
+ 
+-        if tp_split is not None:
++        if paired_split:
++            tp = group.world_size
++            n_sub = 2 * tp
++            padded_total = n_sub * paired_half
++            gathered = self._try_direct_all_gather_topk(
++                group, dst, padded_total
++            )
++            used_symm = gathered is not None
++            if not used_symm:
++                gathered = torch.empty(
++                    (padded_total, self.index_topk),
++                    device=device,
++                    dtype=torch.int32,
++                )
++                self._uniform_all_gather_topk(group, dst, gathered)
++            inv_idx_cache = getattr(forward_batch, "_dsa_indexer_inv_idx_cache", None)
++            if inv_idx_cache is None:
++                inv_idx_cache = {}
++                forward_batch._dsa_indexer_inv_idx_cache = inv_idx_cache
++            inv_key = (q_offset, device)
++            inv_idx = inv_idx_cache.get(inv_key)
++            if inv_idx is None:
++                inv_idx = torch.tensor(paired_inv_perm, device=device, dtype=torch.int64)
++                inv_idx_cache[inv_key] = inv_idx
++            if (
++                self.index_topk % 2 == 0
++                and gathered.is_cuda
++                and topk_result.is_contiguous()
++            ):
++                k_i64 = self.index_topk // 2
++                half_elems = paired_half * k_i64
++                total_elems = q_offset * k_i64
++                grid = (triton.cdiv(half_elems, 1024), n_sub)
++                _dsa_unpack_paired_i64_kernel[grid](
++                    gathered.view(torch.int64),
++                    topk_result[:q_offset].view(torch.int64),
++                    inv_idx,
++                    half_elems=half_elems,
++                    total_elems=total_elems,
++                    BLOCK=1024,
++                    num_warps=8,
++                )
++            else:
++                gathered_3d = gathered.view(n_sub, paired_half, self.index_topk)
++                if topk_result.shape[0] >= padded_total:
++                    torch.index_select(
++                        gathered_3d,
++                        0,
++                        inv_idx,
++                        out=topk_result[:padded_total].view(
++                            n_sub, paired_half, self.index_topk
++                        ),
++                    )
++                else:
++                    unpacked = torch.index_select(gathered_3d, 0, inv_idx).reshape(
++                        padded_total, self.index_topk
++                    )
++                    topk_result[:q_offset].copy_(unpacked[:q_offset])
++                    del unpacked
++            if not used_symm:
++                del gathered
++        elif tp_split is not None:
+             # Rank order == row order, so the gather rebuilds rows [0, q_offset).
+             group, _, _, sizes = tp_split
+-            group.all_gatherv(dst, sizes=sizes, output=topk_result[:q_offset])
++            if padded_chunk > 0:
++                padded_total = padded_chunk * group.world_size
++                direct_gathered = self._try_direct_all_gather_topk(
++                    group, dst, padded_total
++                )
++                if direct_gathered is not None:
++                    topk_result[:q_offset].copy_(direct_gathered[:q_offset])
++                elif topk_result.shape[0] >= padded_total:
++                    self._uniform_all_gather_topk(
++                        group, dst, topk_result[:padded_total]
++                    )
++                else:
++                    gathered = torch.empty(
++                        (padded_total, self.index_topk),
++                        device=device,
++                        dtype=torch.int32,
++                    )
++                    self._uniform_all_gather_topk(group, dst, gathered)
++                    topk_result[:q_offset].copy_(gathered[:q_offset])
++            else:
++                # Uniform equal chunks (sizes all identical) can also use direct AG.
++                if len(sizes) == group.world_size and all(s == sizes[0] for s in sizes):
++                    direct_gathered = self._try_direct_all_gather_topk(
++                        group, dst, q_offset
++                    )
++                    if direct_gathered is not None:
++                        topk_result[:q_offset].copy_(direct_gathered[:q_offset])
++                    else:
++                        self._uniform_all_gather_topk(
++                            group, dst, topk_result[:q_offset]
++                        )
++                else:
++                    group.all_gatherv(dst, sizes=sizes, output=topk_result[:q_offset])
+         return topk_result
+ 
++    @staticmethod
++    def _uniform_all_gather_topk(
++        group, dst: torch.Tensor, output: torch.Tensor
++    ) -> None:
++        if group.pynccl_comm is not None and group.pynccl_comm.available:
++            group.all_gatherv(dst, sizes=None, output=output)
++        else:
++            group.all_gather_into_tensor(output, dst)
++
++    @staticmethod
++    def _try_direct_all_gather_topk(
++        group, dst: torch.Tensor, padded_total: int
++    ) -> Optional[torch.Tensor]:
++        """Use NVLink multicast sp_collective.all_gather_direct when safe."""
++        if (
++            os.environ.get("SGLANG_DSA_INDEXER_DIRECT_AG", "1") == "0"
++            or not dst.is_cuda
++            or not dst.is_contiguous()
++            or dst.dtype != torch.int32
++            or torch.cuda.is_current_stream_capturing()
++            or (dst.shape[0] * dst.shape[1]) % 4 != 0
++            or group is not get_parallel().attn_tp_group
++        ):
++            return None
++        from sglang.srt.layers.communication import k3_ar_fusion, k3_sp_collective
++
++        if not k3_sp_collective.enabled():
++            return None
++        max_rows = k3_ar_fusion._max_buffer_rows()
++        width_bf16 = dst.shape[1] * 2
++        if (
++            max_rows <= 0
++            or padded_total > max_rows
++            or width_bf16 != k3_sp_collective._DSA_TOPK_BF16_WIDTH
++        ):
++            return None
++        from sglang.kernels.ops.communication import sp_collective
++
++        out_bf16 = k3_ar_fusion.symm_buffer(
++            k3_sp_collective._DSA_TOPK_AG,
++            padded_total,
++            width_bf16,
++            torch.bfloat16,
++            group_name=group.cpu_group.group_name,
++        )
++        sp_collective.all_gather_direct(
++            group.world_size,
++            dst.view(torch.bfloat16),
++            out_bf16,
++            output_mc_ptr=k3_ar_fusion.get_mc_ptr(out_bf16),
++            tuning=sp_collective.Tuning(num_blocks=64, block_size=512),
++        )
++        print_info_once(
++            f"DSA indexer: NVLink multicast sp_collective.all_gather_direct active "
++            f"(tp={group.world_size}, max_rows={max_rows})"
++        )
++        return out_bf16.view(torch.int32)
++
+     @staticmethod
+     def _dcp_gather_index_k(
+         layer_id: int,
+@@ -1965,27 +2196,134 @@ class Indexer(DSANPUIndexerMixin, BaseFusedOp):
+         group = get_parallel().attn_tp_group
+         tp = group.world_size
+         min_rows = max(tp, self.tp_split_min_rows)
+-        if (
+-            tp <= 1
+-            or q_offset < min_rows
+-            # the top-k gather is all_gatherv, which runs on PyNCCL only
+-            or group.pynccl_comm is None
+-            or not group.pynccl_comm.available
++        if tp <= 1 or q_offset < min_rows:
++            return None
++        has_pynccl = group.pynccl_comm is not None and group.pynccl_comm.available
++        cache = getattr(forward_batch, "_dsa_indexer_tp_split_cache", None)
++        if cache is not None and q_offset in cache:
++            return cache[q_offset]
++        mirror_enabled = os.environ.get("SGLANG_DSA_INDEXER_MIRROR_SPLIT", "1") != "0"
++        result = None
++        if mirror_enabled:
++            paired_plan = self._indexer_tp_paired_plan(
++                seq_lens_cpu=forward_batch.seq_lens_cpu,
++                extend_lens=forward_batch.extend_seq_lens_cpu,
++                q_offset=q_offset,
++                tp=tp,
++            )
++            if paired_plan is not None:
++                paired_half, paired_perm, paired_inv_perm = paired_plan
++                print_info_once(
++                    "DSA indexer: balanced 2-subchunk uniform AllGather active "
++                    f"(tp={tp}) for skewed extends"
++                )
++                result = ("paired", group, paired_half, paired_perm, paired_inv_perm)
++        if result is None:
++            bounds = self._indexer_tp_split_bounds(
++                seq_lens_cpu=forward_batch.seq_lens_cpu,
++                extend_lens=forward_batch.extend_seq_lens_cpu,
++                q_offset=q_offset,
++                tp=tp,
++            )
++            rank = group.rank_in_group
++            sizes = [hi - lo for lo, hi in zip(bounds[:-1], bounds[1:])]
++            uniform_or_tail_pad = (
++                len(sizes) == tp
++                and all(s == sizes[0] for s in sizes[:-1])
++                and sizes[-1] <= sizes[0]
++                and sizes[0] * tp - q_offset < tp
++            )
++            if not has_pynccl and not uniform_or_tail_pad:
++                # Without pynccl_comm (e.g. DP2 split attn_tp_group), variable-size
++                # all_gatherv is unavailable; fall back to replicated indexer.
++                result = None
++            else:
++                print_info_once(
++                    "DSA indexer: prefill logits/top-k rows split across attn-TP "
++                    f"(tp={tp}) for extends of at least {min_rows} rows"
++                )
++                result = (group, bounds[rank], bounds[rank + 1], sizes)
++        if cache is None:
++            cache = {}
++            forward_batch._dsa_indexer_tp_split_cache = cache
++        cache[q_offset] = result
++        return result
++
++    @staticmethod
++    def _indexer_tp_paired_plan(
++        seq_lens_cpu: torch.Tensor, extend_lens: List[int], q_offset: int, tp: int
++    ) -> Optional[Tuple[int, List[int], List[int]]]:
++        """Return (half, perm, inv_perm) for balanced 2-subchunk uniform AllGather
++        whenever contiguous equal-chunk KV-work skew exceeds 1.08x.
++
++        Splits [0, q_offset) into 2*tp subchunks of `half = ceil(q_offset / (2*tp))`
++        rows and pairs heaviest + lightest subchunks onto each rank so every rank
++        runs uniform ncclAllGather (zero AllGatherV_RING_LL) with ~1.0x KV balance.
++        """
++        n_sub = 2 * tp
++        if q_offset < max(256, n_sub):
++            return None
++        half = (q_offset + n_sub - 1) // n_sub
++        if (n_sub - 1) * half >= q_offset:
++            return None
++        seq = seq_lens_cpu.to(torch.int64)
++        if not (
++            len(extend_lens) == seq.numel()
++            and sum(extend_lens) == q_offset
++            and min(extend_lens) >= 0
+         ):
+             return None
+-        bounds = self._indexer_tp_split_bounds(
+-            seq_lens_cpu=forward_batch.seq_lens_cpu,
+-            extend_lens=forward_batch.extend_seq_lens_cpu,
+-            q_offset=q_offset,
+-            tp=tp,
+-        )
+-        rank = group.rank_in_group
+-        print_info_once(
+-            "DSA indexer: prefill logits/top-k rows split across attn-TP "
+-            f"(tp={tp}) for extends of at least {min_rows} rows"
++        ext = torch.tensor(extend_lens, dtype=torch.int64)
++        row_req_start = torch.repeat_interleave(torch.cumsum(ext, 0) - ext, ext)
++        row_pos = torch.arange(q_offset, dtype=torch.int64) - row_req_start
++        row_kv = torch.repeat_interleave(seq - ext, ext) + row_pos + 1
++        cum = torch.cumsum(row_kv.clamp_(min=1), 0)
++        total_work = int(cum[-1])
++
++        # Fast path: if contiguous equal chunks are already well-balanced (<=1.08x),
++        # keep the zero-unpack contiguous uniform AllGather path.
++        chunk = (q_offset + tp - 1) // tp
++        eq_max = total_work
++        if (tp - 1) * chunk < q_offset:
++            eq_ends = torch.tensor(
++                [r * chunk - 1 for r in range(1, tp)] + [q_offset - 1],
++                dtype=torch.int64,
++            )
++            eq_work = torch.diff(
++                cum[eq_ends], prepend=torch.zeros(1, dtype=torch.int64)
++            )
++            eq_max = int(eq_work.max())
++            if eq_max * tp * 25 <= total_work * 27:
++                return None
++
++        sub_ends = torch.tensor(
++            [s * half - 1 for s in range(1, n_sub)] + [q_offset - 1],
++            dtype=torch.int64,
+         )
+-        sizes = [hi - lo for lo, hi in zip(bounds[:-1], bounds[1:])]
+-        return group, bounds[rank], bounds[rank + 1], sizes
++        sub_work = torch.diff(
++            cum[sub_ends], prepend=torch.zeros(1, dtype=torch.int64)
++        ).tolist()
++        order = sorted(range(n_sub), key=lambda s: (-sub_work[s], s))
++        perm = [0] * n_sub
++        pair_max = 0
++        for r in range(tp):
++            s0 = order[r]
++            s1 = order[n_sub - 1 - r]
++            a, b = (s0, s1) if s0 < s1 else (s1, s0)
++            perm[2 * r] = a
++            perm[2 * r + 1] = b
++            w = sub_work[a] + sub_work[b]
++            if w > pair_max:
++                pair_max = w
++
++        # Use paired uniform AllGather if it improves balance OR avoids AllGatherV (>1.60x).
++        if pair_max >= eq_max and eq_max * tp * 5 <= total_work * 8:
++            return None
++
++        inv_perm = [0] * n_sub
++        for slot, sub_idx in enumerate(perm):
++            inv_perm[sub_idx] = slot
++        return half, perm, inv_perm
+ 
+     @staticmethod
+     def _indexer_tp_split_bounds(
+@@ -2004,6 +2342,21 @@ class Indexer(DSANPUIndexerMixin, BaseFusedOp):
+             row_pos = torch.arange(q_offset, dtype=torch.int64) - row_req_start
+             row_kv = torch.repeat_interleave(seq - ext, ext) + row_pos + 1
+             cum = torch.cumsum(row_kv.clamp_(min=1), 0)
++            if q_offset >= tp:
++                chunk = (q_offset + tp - 1) // tp
++                if (tp - 1) * chunk < q_offset:
++                    eq_ends = torch.tensor(
++                        [r * chunk - 1 for r in range(1, tp)] + [q_offset - 1],
++                        dtype=torch.int64,
++                    )
++                    eq_work = torch.diff(
++                        cum[eq_ends], prepend=torch.zeros(1, dtype=torch.int64)
++                    )
++                    # Equal-stride per-rank row chunks let _get_topk_ragged use
++                    # uniform ncclAllGather (~1.74x faster than 8x ncclBroadcast
++                    # RING_LL on NVLink) whenever KV-work skew is modest (<=1.60x).
++                    if int(eq_work.max()) * tp * 5 <= int(cum[-1]) * 8:
++                        return [r * chunk for r in range(tp)] + [q_offset]
+             targets = cum[-1] * torch.arange(1, tp, dtype=torch.int64) // tp
+             cuts = torch.searchsorted(cum, targets, right=True).tolist()
+         else:
+diff --git a/python/sglang/srt/layers/attention/hybrid_linear_attn_backend.py b/python/sglang/srt/layers/attention/hybrid_linear_attn_backend.py
+index 66d262e..82c470a 100644
+--- a/python/sglang/srt/layers/attention/hybrid_linear_attn_backend.py
++++ b/python/sglang/srt/layers/attention/hybrid_linear_attn_backend.py
+@@ -1069,6 +1069,7 @@ class MambaAttnBackendBase(AttentionBackend):
+         track_states: Optional[torch.Tensor] = None,
+         *,
+         h_track_buf: Optional[torch.Tensor] = None,
++        skip_h_track: bool = False,
+     ):
+         """Copy extend SSM state at the last chunk boundary to track slots (source
+         depends on chunk alignment; see `_init_track_ssm_indices`).
+@@ -1082,7 +1083,7 @@ class MambaAttnBackendBase(AttentionBackend):
+         if forward_metadata.has_mamba_track_mask:
+             # Triton always returns h; FlashInfer returns it only when checkpoints
+             # were requested. Aligned-only tracking reads the final state below.
+-            if forward_metadata.track_ssm_h_src.numel() > 0:
++            if not skip_h_track and forward_metadata.track_ssm_h_src.numel() > 0:
+                 if h_track_buf is not None:
+                     ssm_states[forward_metadata.track_ssm_h_dst] = h_track_buf[
+                         forward_metadata.track_ssm_h_batch_src
+diff --git a/python/sglang/srt/layers/attention/linear/kda_backend.py b/python/sglang/srt/layers/attention/linear/kda_backend.py
+index 306a2c3..1d3d1fe 100644
+--- a/python/sglang/srt/layers/attention/linear/kda_backend.py
++++ b/python/sglang/srt/layers/attention/linear/kda_backend.py
+@@ -1132,10 +1132,14 @@ class KDAAttnBackend(MambaAttnBackendBase):
+         mixed_qkv: torch.Tensor,
+         conv_states: torch.Tensor,
+         cache_indices: torch.Tensor,
++        split_dim: Optional[int] = None,
+     ) -> torch.Tensor:
+         # Depthwise conv is channel-independent, so one packed call over the
+         # full qkv width matches the decode path and saves two kernel launches.
+-        return causal_conv1d_fn(
++        # When split_dim is given (equal q/k/v widths divisible by 256), the
++        # kernel writes directly into a contiguous (3, T, split_dim) buffer,
++        # eliminating 3x downstream .contiguous() clones per layer.
++        out = causal_conv1d_fn(
+             mixed_qkv.transpose(0, 1),
+             layer.conv_weights,
+             layer.bias,
+@@ -1145,7 +1149,9 @@ class KDAAttnBackend(MambaAttnBackendBase):
+             cache_indices=cache_indices,
+             query_start_loc=self.forward_metadata.query_start_loc,
+             seq_lens_cpu=forward_batch.extend_seq_lens_cpu,
+-        ).transpose(0, 1)
++            split_dim=split_dim,
++        )
++        return out if split_dim is not None else out.transpose(0, 1)
+ 
+     def forward_extend(
+         self,
+@@ -1229,10 +1235,25 @@ class KDAAttnBackend(MambaAttnBackendBase):
+                 self.forward_metadata.conv_states_mask_indices
+             ] = mixed_qkv[self.forward_metadata.track_conv_indices]
+ 
+-        qkv = self._convolve_prefill(
+-            layer, forward_batch, mixed_qkv, conv_states, cache_indices
+-        )
+-        q, k, v = qkv.split([layer.q_dim, layer.k_dim, layer.v_dim], dim=-1)
++        if (
++            layer.q_dim == layer.k_dim == layer.v_dim
++            and layer.q_dim % 256 == 0
++            and mixed_qkv.shape[-1] == 3 * layer.q_dim
++        ):
++            qkv = self._convolve_prefill(
++                layer,
++                forward_batch,
++                mixed_qkv,
++                conv_states,
++                cache_indices,
++                split_dim=layer.q_dim,
++            )
++            q, k, v = qkv[0], qkv[1], qkv[2]
++        else:
++            qkv = self._convolve_prefill(
++                layer, forward_batch, mixed_qkv, conv_states, cache_indices
++            )
++            q, k, v = qkv.split([layer.q_dim, layer.k_dim, layer.v_dim], dim=-1)
+ 
+         q = q.unflatten(-1, (-1, layer.head_q_dim)).unsqueeze(0)  # n (h d) -> 1 n h d
+         k = k.unflatten(-1, (-1, layer.head_k_dim)).unsqueeze(0)  # n (h d) -> 1 n h d
+@@ -1244,16 +1265,13 @@ class KDAAttnBackend(MambaAttnBackendBase):
+         track_ssm = self.forward_metadata.has_mamba_track_mask
+         track_chunk_idx = self.forward_metadata.track_chunk_idx
+         h_track_buf = None
++        direct_checkpoint_dst = None
+         if (
+             track_ssm
+             and track_chunk_idx is not None
+             # Same rows as track_ssm_h_batch_src, but known without a GPU sync.
+             and self.forward_metadata.track_ssm_h_src.numel() > 0
+         ):
+-            # fp32 scratch the kernel snapshots the tracked chunk-boundary
+-            # states into (rows follow the batch; untracked rows stay unread).
+-            # A kernel that does not declare support would leave the buffer
+-            # unwritten and corrupt prefix-cache restores — fail loudly here.
+             # Check the kernel the dispatcher will actually run (safe-gate
+             # reroute included), not just the configured one.
+             extend_kernel = self.kernel_dispatcher.effective_extend_kernel(
+@@ -1265,11 +1283,24 @@ class KDAAttnBackend(MambaAttnBackendBase):
+                 f"--linear-attn-prefill-backend triton or "
+                 f"--mamba-radix-cache-strategy no_buffer"
+             )
+-            h_track_buf = torch.empty(
+-                (track_chunk_idx.shape[0], *ssm_states.shape[1:]),
+-                dtype=torch.float32,
+-                device=ssm_states.device,
++            if extend_kernel.uses_state_checkpoints:
++                # FlashInfer writes checkpoints directly in ssm_states.dtype;
++                # scatter straight into track_ssm_h_dst and skip the fp32 round-trip.
++                direct_checkpoint_dst = self.forward_metadata.track_ssm_h_dst
++            else:
++                h_track_buf = torch.empty(
++                    (track_chunk_idx.shape[0], *ssm_states.shape[1:]),
++                    dtype=torch.float32,
++                    device=ssm_states.device,
++                )
++        cache_indices_i32 = getattr(self.forward_metadata, "_kda_cache_indices_i32", None)
++        if cache_indices_i32 is None:
++            cache_indices_i32 = (
++                cache_indices
++                if cache_indices.dtype == torch.int32
++                else cache_indices.to(torch.int32)
+             )
++            self.forward_metadata._kda_cache_indices_i32 = cache_indices_i32
+         core_attn_out = self.kernel_dispatcher.extend(
+             q=q,
+             k=k,
+@@ -1277,7 +1308,7 @@ class KDAAttnBackend(MambaAttnBackendBase):
+             g=a,
+             beta=b,
+             ssm_states=ssm_states,
+-            cache_indices=cache_indices,
++            cache_indices=cache_indices_i32,
+             query_start_loc=query_start_loc,
+             query_start_loc_i64=self.forward_metadata.query_start_loc_i64,
+             A_log=layer.A_log,
+@@ -1306,6 +1337,7 @@ class KDAAttnBackend(MambaAttnBackendBase):
+             ),
+             state_checkpoint_indices=self.forward_metadata.state_checkpoint_indices,
+             track_ssm_h_batch_src=self.forward_metadata.track_ssm_h_batch_src,
++            track_ssm_h_dst=direct_checkpoint_dst,
+         )
+         if track_ssm:
+             # Snapshot the SSM state at the last track-aligned chunk boundary
+@@ -1318,6 +1350,7 @@ class KDAAttnBackend(MambaAttnBackendBase):
+                 ssm_states,
+                 self.forward_metadata,
+                 h_track_buf=h_track_buf,
++                skip_h_track=(direct_checkpoint_dst is not None),
+             )
+ 
+         if logical_num_tokens < physical_num_tokens:
+@@ -1335,7 +1368,14 @@ class KDAAttnBackend(MambaAttnBackendBase):
+             # committed state; copy it into scratch slot 0 and reset the accept
+             # length to 1 so the first verify reads slot 0. Runs once per KDA
+             # layer (the nat write is idempotent; the scratch copy is per-layer).
+-            slots = cache_indices.to(torch.int64)
++            slots = getattr(self.forward_metadata, "_kda_cache_indices_i64", None)
++            if slots is None:
++                slots = (
++                    cache_indices
++                    if cache_indices.dtype == torch.int64
++                    else cache_indices.to(torch.int64)
++                )
++                self.forward_metadata._kda_cache_indices_i64 = slots
+             intermediate_ssm = mamba_cache_params.intermediate_ssm
+             intermediate_ssm[slots, 0] = ssm_states[slots].to(intermediate_ssm.dtype)
+             self.accept_lens_pool[slots] = 1
+diff --git a/python/sglang/srt/layers/attention/linear/kernels/kda_flashinfer_prefill.py b/python/sglang/srt/layers/attention/linear/kernels/kda_flashinfer_prefill.py
+index 68ca5bf..b8feae3 100644
+--- a/python/sglang/srt/layers/attention/linear/kernels/kda_flashinfer_prefill.py
++++ b/python/sglang/srt/layers/attention/linear/kernels/kda_flashinfer_prefill.py
+@@ -112,10 +112,11 @@ class FlashInferKDAPrefillKernel(LinearAttnKernelBase):
+         state_checkpoint_every_n_tokens: int = 0,
+         state_checkpoint_indices: Optional[torch.Tensor] = None,
+         track_ssm_h_batch_src: Optional[torch.Tensor] = None,
++        track_ssm_h_dst: Optional[torch.Tensor] = None,
+         **kwargs,
+     ) -> tuple[torch.Tensor, Optional[torch.Tensor]]:
+-        needs_checkpoint = (
+-            return_intermediate_states and kwargs.get("track_state") is not None
++        needs_checkpoint = return_intermediate_states and (
++            track_ssm_h_dst is not None or kwargs.get("track_state") is not None
+         )
+         checkpoints = (
+             ssm_states.new_empty((num_state_checkpoints, *ssm_states.shape[1:]))
+@@ -140,7 +141,11 @@ class FlashInferKDAPrefillKernel(LinearAttnKernelBase):
+             cu_seqlens=(
+                 query_start_loc if query_start_loc_i64 is None else query_start_loc_i64
+             ),
+-            ssm_state_indices=cache_indices.to(torch.int32),
++            ssm_state_indices=(
++                cache_indices
++                if cache_indices.dtype == torch.int32
++                else cache_indices.to(torch.int32)
++            ),
+             beta_is_logit=True,
+             state_checkpoints=checkpoints,
+             checkpoint_cu_starts=(
+@@ -155,6 +160,9 @@ class FlashInferKDAPrefillKernel(LinearAttnKernelBase):
+             backend="cute-dsl",
+         )
+         if needs_checkpoint:
+-            kwargs["track_state"][track_ssm_h_batch_src] = checkpoints.float()
++            if track_ssm_h_dst is not None:
++                ssm_states[track_ssm_h_dst] = checkpoints
++            else:
++                kwargs["track_state"][track_ssm_h_batch_src] = checkpoints.float()
+         output = result[0]
+         return (output, None) if return_intermediate_states else output
+diff --git a/python/sglang/srt/layers/communication/k3_sp_collective.py b/python/sglang/srt/layers/communication/k3_sp_collective.py
+index f0f056c..3654522 100644
+--- a/python/sglang/srt/layers/communication/k3_sp_collective.py
++++ b/python/sglang/srt/layers/communication/k3_sp_collective.py
+@@ -55,6 +55,10 @@ class SharedSpOverlapBudget(NamedTuple):
+ _O_PROJ = "sp_o_proj"  # TP-partial o_proj output, read by the pull RS
+ _ALL_GATHER = "sp_all_gather"  # full-batch output of the direct AG
+ _ATTN_RES_AG = "sp_attn_res_ag"  # ... and of its attention-residual fusion
++_DSA_TOPK_AG = "dsa_topk_ag"  # DSA prefill indexer top-k direct AG (2*2048 bf16 = 2048 int32)
++_DSA_TOPK_BF16_WIDTH = 4096
++_SP_AG_FP8 = "sp_ag_fp8"  # SharedTP8 prefill FP8-compressed direct AG (3584 bf16 = 7168 fp8)
++_SP_AG_FP8_BF16_WIDTH = _HIDDEN_SIZE // 2
+ 
+ 
+ class _State:
+@@ -155,11 +159,17 @@ def _init_state() -> Optional[_State]:
+ 
+ 
+ def _create_sp_symm_buffers(state: _State) -> None:
++    import os
++
+     names = [_O_PROJ, _ALL_GATHER]
+     if envs.SGLANG_K3_SP_ATTN_RES.get():
+         names.append(_ATTN_RES_AG)
+     for name in names:
+         _symm_buffer(state, name, 1, _HIDDEN_SIZE, torch.bfloat16)
++    if os.environ.get("SGLANG_DSA_INDEXER_DIRECT_AG", "1") != "0":
++        _symm_buffer(state, _DSA_TOPK_AG, 1, _DSA_TOPK_BF16_WIDTH, torch.bfloat16)
++    if os.environ.get("SGLANG_K3_SHARED_TP8_FP8_AG", "1") != "0":
++        _symm_buffer(state, _SP_AG_FP8, 1, _SP_AG_FP8_BF16_WIDTH, torch.bfloat16)
+ 
+ 
+ def enabled() -> bool:
+@@ -182,6 +192,9 @@ def requires_symmetric_rs(
+     state = _init_state()
+     if state is None:
+         return False
++    max_rows = k3_ar_fusion._max_buffer_rows()
++    if max_rows <= 0 or num_tokens > max_rows:
++        return False
+     from sglang.kernels.ops.communication import sp_collective
+ 
+     dispatch = sp_collective.get_dispatch(
+@@ -312,10 +325,14 @@ def _active_a2a_sms(
+     EP all-to-all backend, or None if unknown (which disables overlap)."""
+     if a2a_backend == "deepep_v2":
+         v2_sms = int(envs.SGLANG_DEEPEP_V2_NUM_SMS.get())
++        prefill_sms = int(envs.SGLANG_DEEPEP_V2_PREFILL_NUM_SMS.get())
++        candidates = []
+         if v2_sms > 0:
+-            active = v2_sms
+-        else:
+-            active = _DEEPEP_V2_DEFAULT_SMS
++            candidates.append(v2_sms)
++        if prefill_sms > 0:
++            candidates.append(prefill_sms)
++        if v2_sms == 0 or prefill_sms < 0:
++            theo_bound = _DEEPEP_V2_DEFAULT_SMS
+             if (
+                 num_experts is not None
+                 and num_topk is not None
+@@ -335,9 +352,11 @@ def _active_a2a_sms(
+                             )
+                         )
+                         if theo > 0:
+-                            active = max(active, theo)
++                            theo_bound = max(theo_bound, theo)
+                 except Exception:
+                     pass
++            candidates.append(theo_bound)
++        active = max(candidates) if candidates else _DEEPEP_V2_DEFAULT_SMS
+         return min(active, sm_count)
+     if a2a_backend == "deepep":
+         active = _DEEPEP_V1_CONSERVATIVE_SMS
+@@ -674,6 +693,9 @@ def all_gather(
+             tuning=tuning,
+         )
+     if dispatch.strategy == "direct":
++        max_rows = k3_ar_fusion._max_buffer_rows()
++        if max_rows <= 0 or global_tokens > max_rows:
++            return None
+         output = _symm_buffer(
+             state, _ALL_GATHER, global_tokens, tensor.shape[1], tensor.dtype
+         )
+@@ -687,6 +709,45 @@ def all_gather(
+     raise AssertionError(f"unknown K3 all-gather strategy: {dispatch.strategy}")
+ 
+ 
++def all_gather_fp8_direct(x_fp8: torch.Tensor) -> Optional[torch.Tensor]:
++    """NVLink multicast direct AllGather of ``[M_local, 7168]`` FP8 activations.
++
++    Cuts SharedTP8 prefill AllGather traffic in half (112 MB vs 224 MB at 16K
++    tokens) while remaining bit-exact with BF16 AG + rowwise FP8 quantization.
++    Only used on non-capturing non-overlapped prefill paths (no SM contention).
++    """
++    state = _init_state()
++    if state is None:
++        return None
++    if (
++        x_fp8.dtype != torch.float8_e4m3fn
++        or not x_fp8.is_contiguous()
++        or x_fp8.ndim != 2
++        or x_fp8.shape[1] != _HIDDEN_SIZE
++        or x_fp8.shape[0] <= 0
++        or torch.cuda.is_current_stream_capturing()
++    ):
++        return None
++    global_tokens = x_fp8.shape[0] * state.group.world_size
++    max_rows = k3_ar_fusion._max_buffer_rows()
++    if max_rows <= 0 or global_tokens > max_rows:
++        return None
++    from sglang.kernels.ops.communication import sp_collective
++
++    in_bf16 = x_fp8.view(torch.bfloat16)
++    output_bf16 = _symm_buffer(
++        state, _SP_AG_FP8, global_tokens, _SP_AG_FP8_BF16_WIDTH, torch.bfloat16
++    )
++    sp_collective.all_gather_direct(
++        state.group.world_size,
++        in_bf16,
++        output_bf16,
++        output_mc_ptr=k3_ar_fusion.get_mc_ptr(output_bf16),
++        tuning=sp_collective.Tuning(num_blocks=64, block_size=512),
++    )
++    return output_bf16.view(torch.float8_e4m3fn)
++
++
+ def _tensors_overlap(a: torch.Tensor, b: torch.Tensor) -> bool:
+     if a.device != b.device:
+         return False
+@@ -799,6 +860,9 @@ def attn_res_all_gather(
+     )
+     if dispatch is None or dispatch.strategy != "fused_direct":
+         return None
++    max_rows = k3_ar_fusion._max_buffer_rows()
++    if max_rows <= 0 or global_tokens > max_rows:
++        return None
+     output = _symm_buffer(
+         state, _ATTN_RES_AG, global_tokens, prefix.shape[1], prefix.dtype
+     )
+diff --git a/python/sglang/srt/layers/moe/token_dispatcher/deepep_v2.py b/python/sglang/srt/layers/moe/token_dispatcher/deepep_v2.py
+index 783d67c..b2e2440 100644
+--- a/python/sglang/srt/layers/moe/token_dispatcher/deepep_v2.py
++++ b/python/sglang/srt/layers/moe/token_dispatcher/deepep_v2.py
+@@ -9,6 +9,7 @@ import torch.distributed as dist
+ 
+ from sglang.srt.environ import envs
+ from sglang.srt.layers.dp_attention import get_is_extend_in_batch
++from sglang.srt.utils.common import require_gathered_buffer
+ from sglang.srt.layers.moe.token_dispatcher.base import (
+     BaseDispatcher,
+     CombineInput,
+@@ -44,6 +45,7 @@ _deepep_v2_import_error: Optional[BaseException] = None
+ _fp8_quant_import_error: Optional[BaseException] = None
+ sglang_per_token_group_quant_fp8 = None
+ _num_qps_clamp_logged = False
++_prefill_num_sms_logged = False
+ 
+ 
+ def _resolve_deepep_v2_num_qps(requested_qps: int, buffer) -> int:
+@@ -397,9 +399,19 @@ class _DeepEPv2Impl:
+         if bounds is None:
+             return self.num_max_dispatch_tokens_per_rank
+         _, per_dp_tokens = bounds
++        # Under attention-TP sequence sharding (SP), each rank in attn_tp_group
++        # dispatches ceil(per_dp_tokens / attn_tp_size) tokens rather than the
++        # full per-DP decode batch (avoids 8x over-allocation on DP2*ATTN-TP8).
++        parallel = get_parallel()
++        if parallel.attn_tp_size > 1 and require_gathered_buffer():
++            per_rank_tokens = (
++                per_dp_tokens + parallel.attn_tp_size - 1
++            ) // parallel.attn_tp_size
++        else:
++            per_rank_tokens = per_dp_tokens
+         # Strictly cluster-uniform (independent of rank-local batch) and
+         # 64-aligned so ElasticBuffer decode receive capacity stays compact.
+-        aligned = ((per_dp_tokens + 63) // 64) * 64
++        aligned = ((per_rank_tokens + 63) // 64) * 64
+         return min(self.num_max_dispatch_tokens_per_rank, aligned)
+ 
+     def _masked_token_capacity(self, local_tokens: int, ep_group_size: int) -> int:
+@@ -529,6 +541,24 @@ class _DeepEPv2Impl:
+             envs.SGLANG_DEEPEP_V2_NUM_QPS.get(), buffer
+         )
+         qps_kwargs = {"num_qps": num_qps} if num_qps > 0 else {}
++        decode_num_sms = int(envs.SGLANG_DEEPEP_V2_NUM_SMS.get())
++        prefill_num_sms_cfg = int(envs.SGLANG_DEEPEP_V2_PREFILL_NUM_SMS.get())
++        if not use_masked and prefill_num_sms_cfg != 0:
++            # Strictly cluster-uniform (use_masked == not is_extend_in_batch).
++            # Negative value delegates to ElasticBuffer.get_theoretical_num_sms.
++            dispatch_num_sms = 0 if prefill_num_sms_cfg < 0 else prefill_num_sms_cfg
++            global _prefill_num_sms_logged
++            if not _prefill_num_sms_logged:
++                _prefill_num_sms_logged = True
++                logger.info(
++                    "DeepEP v2 phase-split SM allocation active: "
++                    "prefill_num_sms=%d (cfg=%d) vs decode_num_sms=%d",
++                    dispatch_num_sms,
++                    prefill_num_sms_cfg,
++                    decode_num_sms,
++                )
++        else:
++            dispatch_num_sms = decode_num_sms
+         recv_x, recv_topk_idx, recv_topk_weights, handle, event = buffer.dispatch(
+             dispatch_x,
+             topk_idx=topk_ids,
+@@ -536,7 +566,7 @@ class _DeepEPv2Impl:
+             num_experts=self.num_experts,
+             num_max_tokens_per_rank=num_max_tokens,
+             expert_alignment=_EXPERT_ALIGNMENT,
+-            num_sms=envs.SGLANG_DEEPEP_V2_NUM_SMS.get(),
++            num_sms=dispatch_num_sms,
+             use_tma_aligned_col_major_sf=use_tma_aligned_col_major_sf,
+             do_cpu_sync=do_cpu_sync_val,
+             do_expand=use_expand_layout,
+diff --git a/python/sglang/srt/layers/quantization/kimi_k3_fused_fp8_quant.py b/python/sglang/srt/layers/quantization/kimi_k3_fused_fp8_quant.py
+new file mode 100644
+index 0000000..df2529d
+--- /dev/null
++++ b/python/sglang/srt/layers/quantization/kimi_k3_fused_fp8_quant.py
+@@ -0,0 +1,277 @@
++"""Fused Triton activation/RMSNorm + rowwise FP8 (E4M3) quantization kernels for Kimi-K3.1.
++
++Eliminates intermediate BF16 HBM round-trips and separate per-token FP8 quant kernel
++launches on:
++  1. KimiK3MoE.routed_expert_norm (RMSNorm) -> routed_expert_up_proj (92 layers, critical path)
++  2. KimiK3MLP.act_fn (SituAndMul / SiluAndMul) -> down_proj (92 shared_experts + 1 dense MLP)
++  3. DFlashMLP.act_fn (SiluAndMul) -> down_proj (5 draft layers)
++
++All kernels are 100% CUDA Graph capture-safe (zero host syncs, deterministic 1-CTA-per-row
++grid, single register pass for D <= 8192).
++"""
++
++from __future__ import annotations
++
++import os
++from typing import Optional, Tuple
++
++import torch
++import triton
++import triton.language as tl
++
++try:
++    from triton.language.extra.cuda import libdevice as _libdevice
++except Exception:
++    try:
++        from triton.language.extra import libdevice as _libdevice
++    except Exception:
++        _libdevice = None
++
++FP8_E4M3_MAX: tl.constexpr = 448.0
++ROWWISE_SCALE_MIN: tl.constexpr = 1e-12
++_MAX_FUSED_DIM = 8192
++
++
++def is_fused_fp8_quant_enabled() -> bool:
++    return os.environ.get("SGLANG_K3_FUSED_FP8_QUANT", "1") != "0"
++
++
++@triton.jit
++def _situ_and_mul_rowwise_fp8_kernel(
++    x_ptr,
++    out_q_ptr,
++    out_s_ptr,
++    stride_x_m,
++    stride_q_m,
++    D: tl.constexpr,
++    BLOCK_D: tl.constexpr,
++    BETA,
++    LINEAR_BETA,
++    HAS_LINEAR_BETA: tl.constexpr,
++    HAS_LIBDEVICE_TANH: tl.constexpr,
++):
++    row = tl.program_id(0).to(tl.int64)
++    offs = tl.arange(0, BLOCK_D)
++    mask = offs < D
++
++    x_row = x_ptr + row * stride_x_m
++    gate = tl.load(x_row + offs, mask=mask, other=0.0).to(tl.float32)
++    up = tl.load(x_row + D + offs, mask=mask, other=0.0).to(tl.float32)
++
++    inv_beta = 1.0 / BETA
++    g_arg = gate * inv_beta
++    if HAS_LIBDEVICE_TANH:
++        g_tanh = _libdevice.tanh(g_arg)
++    else:
++        # Fallback numerically stable tanh: 2*sigmoid(2*z) - 1
++        g_tanh = 2.0 * tl.sigmoid(2.0 * g_arg) - 1.0
++    gate_act = BETA * g_tanh * tl.sigmoid(gate)
++
++    if HAS_LINEAR_BETA:
++        u_arg = up / LINEAR_BETA
++        if HAS_LIBDEVICE_TANH:
++            u_tanh = _libdevice.tanh(u_arg)
++        else:
++            u_tanh = 2.0 * tl.sigmoid(2.0 * u_arg) - 1.0
++        up_act = LINEAR_BETA * u_tanh
++    else:
++        up_act = up
++
++    val = tl.where(mask, gate_act * up_act, 0.0)
++    amax = tl.max(tl.abs(val), axis=0)
++    scale = tl.maximum(amax / 448.0, 1e-12)
++    scale_inv = 1.0 / scale
++    q = tl.clamp(val * scale_inv, -448.0, 448.0).to(tl.float8e4nv)
++
++    tl.store(out_q_ptr + row * stride_q_m + offs, q, mask=mask)
++    tl.store(out_s_ptr + row, scale)
++
++
++@triton.jit
++def _silu_and_mul_rowwise_fp8_kernel(
++    x_ptr,
++    out_q_ptr,
++    out_s_ptr,
++    stride_x_m,
++    stride_q_m,
++    D: tl.constexpr,
++    BLOCK_D: tl.constexpr,
++):
++    row = tl.program_id(0).to(tl.int64)
++    offs = tl.arange(0, BLOCK_D)
++    mask = offs < D
++
++    x_row = x_ptr + row * stride_x_m
++    gate = tl.load(x_row + offs, mask=mask, other=0.0).to(tl.float32)
++    up = tl.load(x_row + D + offs, mask=mask, other=0.0).to(tl.float32)
++
++    val = tl.where(mask, gate * tl.sigmoid(gate) * up, 0.0)
++    amax = tl.max(tl.abs(val), axis=0)
++    scale = tl.maximum(amax / 448.0, 1e-12)
++    scale_inv = 1.0 / scale
++    q = tl.clamp(val * scale_inv, -448.0, 448.0).to(tl.float8e4nv)
++
++    tl.store(out_q_ptr + row * stride_q_m + offs, q, mask=mask)
++    tl.store(out_s_ptr + row, scale)
++
++
++@triton.jit
++def _rmsnorm_rowwise_fp8_kernel(
++    x_ptr,
++    w_ptr,
++    out_q_ptr,
++    out_s_ptr,
++    stride_x_m,
++    stride_q_m,
++    D: tl.constexpr,
++    BLOCK_D: tl.constexpr,
++    EPS,
++):
++    row = tl.program_id(0).to(tl.int64)
++    offs = tl.arange(0, BLOCK_D)
++    mask = offs < D
++
++    x = tl.load(x_ptr + row * stride_x_m + offs, mask=mask, other=0.0).to(tl.float32)
++    w = tl.load(w_ptr + offs, mask=mask, other=0.0).to(tl.float32)
++
++    mean_sq = tl.sum(x * x, axis=0) * (1.0 / D)
++    rstd = tl.rsqrt(mean_sq + EPS)
++    val = tl.where(mask, x * rstd * w, 0.0)
++
++    amax = tl.max(tl.abs(val), axis=0)
++    scale = tl.maximum(amax / 448.0, 1e-12)
++    scale_inv = 1.0 / scale
++    q = tl.clamp(val * scale_inv, -448.0, 448.0).to(tl.float8e4nv)
++
++    tl.store(out_q_ptr + row * stride_q_m + offs, q, mask=mask)
++    tl.store(out_s_ptr + row, scale)
++
++
++def _select_num_warps(block_d: int) -> int:
++    if block_d <= 512:
++        return 4
++    if block_d <= 2048:
++        return 8
++    return 8
++
++
++def situ_and_mul_rowwise_fp8_quant(
++    x: torch.Tensor,
++    beta: float = 1.0,
++    linear_beta: Optional[float] = None,
++) -> Optional[Tuple[torch.Tensor, torch.Tensor]]:
++    """Fused SituAndMul + rowwise FP8 E4M3 quantization.
++
++    Returns ``(x_fp8 [M, D], x_scale [M, 1])`` or ``None`` if ineligible.
++    """
++    if (
++        not is_fused_fp8_quant_enabled()
++        or not x.is_cuda
++        or x.dim() != 2
++        or x.shape[0] <= 0
++        or x.shape[1] % 2 != 0
++        or not x.is_contiguous()
++    ):
++        return None
++    m, two_d = int(x.shape[0]), int(x.shape[1])
++    d = two_d // 2
++    if d <= 0 or d > _MAX_FUSED_DIM or d % 16 != 0:
++        return None
++
++    block_d = triton.next_power_of_2(d)
++    out_q = torch.empty((m, d), dtype=torch.float8_e4m3fn, device=x.device)
++    out_s = torch.empty((m, 1), dtype=torch.float32, device=x.device)
++    has_linear_beta = linear_beta is not None
++    _situ_and_mul_rowwise_fp8_kernel[(m,)](
++        x,
++        out_q,
++        out_s,
++        x.stride(0),
++        out_q.stride(0),
++        D=d,
++        BLOCK_D=block_d,
++        BETA=float(beta),
++        LINEAR_BETA=float(linear_beta) if has_linear_beta else 1.0,
++        HAS_LINEAR_BETA=has_linear_beta,
++        HAS_LIBDEVICE_TANH=_libdevice is not None,
++        num_warps=_select_num_warps(block_d),
++    )
++    return out_q, out_s
++
++
++def silu_and_mul_rowwise_fp8_quant(
++    x: torch.Tensor,
++) -> Optional[Tuple[torch.Tensor, torch.Tensor]]:
++    """Fused SiluAndMul + rowwise FP8 E4M3 quantization.
++
++    Returns ``(x_fp8 [M, D], x_scale [M, 1])`` or ``None`` if ineligible.
++    """
++    if (
++        not is_fused_fp8_quant_enabled()
++        or not x.is_cuda
++        or x.dim() != 2
++        or x.shape[0] <= 0
++        or x.shape[1] % 2 != 0
++        or not x.is_contiguous()
++    ):
++        return None
++    m, two_d = int(x.shape[0]), int(x.shape[1])
++    d = two_d // 2
++    if d <= 0 or d > _MAX_FUSED_DIM or d % 16 != 0:
++        return None
++
++    block_d = triton.next_power_of_2(d)
++    out_q = torch.empty((m, d), dtype=torch.float8_e4m3fn, device=x.device)
++    out_s = torch.empty((m, 1), dtype=torch.float32, device=x.device)
++    _silu_and_mul_rowwise_fp8_kernel[(m,)](
++        x,
++        out_q,
++        out_s,
++        x.stride(0),
++        out_q.stride(0),
++        D=d,
++        BLOCK_D=block_d,
++        num_warps=_select_num_warps(block_d),
++    )
++    return out_q, out_s
++
++
++def rmsnorm_rowwise_fp8_quant(
++    x: torch.Tensor,
++    weight: torch.Tensor,
++    eps: float,
++) -> Optional[Tuple[torch.Tensor, torch.Tensor]]:
++    """Fused RMSNorm + rowwise FP8 E4M3 quantization.
++
++    Returns ``(x_fp8 [M, D], x_scale [M, 1])`` or ``None`` if ineligible.
++    """
++    if (
++        not is_fused_fp8_quant_enabled()
++        or not x.is_cuda
++        or not weight.is_cuda
++        or x.dim() != 2
++        or x.shape[0] <= 0
++        or not x.is_contiguous()
++        or not weight.is_contiguous()
++    ):
++        return None
++    m, d = int(x.shape[0]), int(x.shape[1])
++    if d <= 0 or d > _MAX_FUSED_DIM or d % 16 != 0 or weight.numel() != d:
++        return None
++
++    block_d = triton.next_power_of_2(d)
++    out_q = torch.empty((m, d), dtype=torch.float8_e4m3fn, device=x.device)
++    out_s = torch.empty((m, 1), dtype=torch.float32, device=x.device)
++    _rmsnorm_rowwise_fp8_kernel[(m,)](
++        x,
++        weight,
++        out_q,
++        out_s,
++        x.stride(0),
++        out_q.stride(0),
++        D=d,
++        BLOCK_D=block_d,
++        EPS=float(eps),
++        num_warps=_select_num_warps(block_d),
++    )
++    return out_q, out_s
+diff --git a/python/sglang/srt/layers/quantization/kimi_k3_online_fp8_rowwise.py b/python/sglang/srt/layers/quantization/kimi_k3_online_fp8_rowwise.py
+index fc16607..3bf4278 100644
+--- a/python/sglang/srt/layers/quantization/kimi_k3_online_fp8_rowwise.py
++++ b/python/sglang/srt/layers/quantization/kimi_k3_online_fp8_rowwise.py
+@@ -48,6 +48,7 @@ Environment switch (default OFF):
+ from __future__ import annotations
+ 
+ import logging
++import os
+ from dataclasses import dataclass, field
+ from typing import Any, Callable, Iterable, Optional
+ 
+@@ -65,7 +66,7 @@ ROWWISE_SCALE_MIN: float = 1e-12
+ SCALED_MM_ALIGNMENT: int = 16
+ 
+ VALID_TARGETS: frozenset[str] = frozenset(
+-    {"kda_qkvg", "kda_o", "shared", "dsa_qb", "dsa_go"}
++    {"kda_qkvg", "kda_o", "shared", "dsa_qb", "dsa_go", "routed_up", "routed_down"}
+ )
+ DRAFT_TARGETS: frozenset[str] = frozenset({"draft_large"})
+ PLAIN_TP8_TARGETS: frozenset[str] = frozenset({"kda_qkvg", "dsa_go"})
+@@ -74,6 +75,7 @@ _OFF_TOKENS: frozenset[str] = frozenset({"", "0", "false", "off", "none"})
+ 
+ _UNSET = object()
+ _SGL_PER_TOKEN_QUANT_FP8: Any = _UNSET
++_SGL_FP8_SCALED_MM: Any = _UNSET
+ _ONLINE_UPDATE_ERROR: str = (
+     "Online weight updates are not supported while SGLANG_K3_ONLINE_FP8_ROWWISE "
+     "is active: original BF16 weights were quantized to rowwise FP8 and freed. "
+@@ -89,6 +91,8 @@ class OnlineFp8RowwiseSummary:
+     converted_kda_o: int = 0
+     converted_shared_gate_up: int = 0
+     converted_shared_down: int = 0
++    converted_routed_up: int = 0
++    converted_routed_down: int = 0
+     converted_dsa_qb: int = 0
+     converted_dsa_g: int = 0
+     converted_dsa_o: int = 0
+@@ -103,6 +107,8 @@ class OnlineFp8RowwiseSummary:
+             + self.converted_kda_o
+             + self.converted_shared_gate_up
+             + self.converted_shared_down
++            + self.converted_routed_up
++            + self.converted_routed_down
+             + self.converted_dsa_qb
+             + self.converted_dsa_g
+             + self.converted_dsa_o
+@@ -125,7 +131,11 @@ def parse_online_fp8_rowwise_targets(spec: Optional[str]) -> frozenset[str]:
+         elif tok == "plain_tp8":
+             targets.update(PLAIN_TP8_TARGETS)
+         elif tok == "all":
+-            targets.update(VALID_TARGETS)
++            targets.update({"kda_qkvg", "kda_o", "shared", "dsa_qb", "dsa_go"})
++        elif tok in ("routed_up", "routed_expert_up", "routed_expert_up_proj"):
++            targets.add("routed_up")
++        elif tok in ("routed_down", "routed_expert_down", "routed_expert_down_proj"):
++            targets.add("routed_down")
+         elif tok in ("kda_qkvg", "fused_qkvg", "fused_qkvg_proj"):
+             targets.add("kda_qkvg")
+         elif tok in ("kda_o", "kda_o_proj"):
+@@ -266,6 +276,21 @@ def _get_sgl_per_token_quant_fp8() -> Optional[
+     return _SGL_PER_TOKEN_QUANT_FP8
+ 
+ 
++def _get_sgl_fp8_scaled_mm() -> Optional[Callable[..., torch.Tensor]]:
++    global _SGL_FP8_SCALED_MM
++    if _SGL_FP8_SCALED_MM is _UNSET:
++        if os.environ.get("SGLANG_K3_ONLINE_FP8_SGL_KERNEL", "1") == "0":
++            _SGL_FP8_SCALED_MM = None
++        else:
++            try:
++                from sgl_kernel import fp8_scaled_mm
++
++                _SGL_FP8_SCALED_MM = fp8_scaled_mm
++            except Exception:
++                _SGL_FP8_SCALED_MM = None
++    return _SGL_FP8_SCALED_MM
++
++
+ def _is_cuda_rowwise_fp8_available(device: torch.device) -> bool:
+     if device.type != "cuda" or torch.version.hip is not None:
+         return False
+@@ -333,6 +358,7 @@ class OnlineFp8RowwiseLinearMethod(LinearMethodBase):
+             Callable[[torch.Tensor, torch.Tensor, torch.Tensor], None]
+         ] = None,
+         scaled_mm_fn: Optional[Callable[..., torch.Tensor]] = None,
++        allow_sgl_fp8: bool = True,
+     ) -> None:
+         ok, reason = validate_rowwise_fp8_shape(n_valid, k)
+         if not ok:
+@@ -352,8 +378,20 @@ class OnlineFp8RowwiseLinearMethod(LinearMethodBase):
+         self._scaled_mm_fn = (
+             scaled_mm_fn if scaled_mm_fn is not None else torch._scaled_mm
+         )
++        self._sgl_fp8_mm = (
++            _get_sgl_fp8_scaled_mm()
++            if (allow_sgl_fp8 and self._scaled_mm_fn is torch._scaled_mm)
++            else None
++        )
++        self._sgl_fp8_max_m = int(
++            os.environ.get("SGLANG_K3_ONLINE_FP8_SGL_KERNEL_MAX_M", "512")
++        )
++        self._sgl_fp8_out_max_m = int(
++            os.environ.get("SGLANG_K3_ONLINE_FP8_SGL_KERNEL_OUT_MAX_M", "64")
++        )
+         self._cached_w_src: Optional[torch.Tensor] = w_fp8_src
+         self._cached_w_t: Optional[torch.Tensor] = w_fp8_t
++        self._prequant: Optional[tuple[int, torch.Tensor, torch.Tensor]] = None
+ 
+     def create_weights(self, *args, **kwargs):
+         raise RuntimeError(
+@@ -372,26 +410,59 @@ class OnlineFp8RowwiseLinearMethod(LinearMethodBase):
+         self._cached_w_t = w_t
+         return w_t
+ 
+-    def _run_2d(
+-        self,
+-        layer: nn.Module,
+-        x_2d: torch.Tensor,
+-        out: Optional[torch.Tensor] = None,
+-    ) -> torch.Tensor:
++    def quantize_2d(
++        self, x_2d: torch.Tensor
++    ) -> tuple[torch.Tensor, torch.Tensor]:
+         if x_2d.dtype != torch.bfloat16:
+             x_2d = x_2d.to(torch.bfloat16)
+         if not x_2d.is_contiguous():
+             x_2d = x_2d.contiguous()
+-
+         m = x_2d.shape[0]
+         k = x_2d.shape[1]
+         x_fp8 = torch.empty((m, k), dtype=torch.float8_e4m3fn, device=x_2d.device)
+         x_scale = torch.empty((m, 1), dtype=torch.float32, device=x_2d.device)
+         self._quant_fn(x_2d, x_fp8, x_scale)
++        return x_fp8, x_scale
++
++    def _run_2d(
++        self,
++        layer: nn.Module,
++        x_2d: torch.Tensor,
++        out: Optional[torch.Tensor] = None,
++    ) -> torch.Tensor:
++        pre = self._prequant
++        self._prequant = None
++        if (
++            pre is not None
++            and pre[0] == x_2d.data_ptr()
++            and pre[1].shape == (x_2d.shape[0], x_2d.shape[1])
++            and x_2d.is_contiguous()
++        ):
++            x_fp8, x_scale = pre[1], pre[2]
++            m = x_fp8.shape[0]
++        else:
++            if x_2d.dtype != torch.bfloat16:
++                x_2d = x_2d.to(torch.bfloat16)
++            if not x_2d.is_contiguous():
++                x_2d = x_2d.contiguous()
++            m = x_2d.shape[0]
++            k = x_2d.shape[1]
++            x_fp8 = torch.empty((m, k), dtype=torch.float8_e4m3fn, device=x_2d.device)
++            x_scale = torch.empty((m, 1), dtype=torch.float32, device=x_2d.device)
++            self._quant_fn(x_2d, x_fp8, x_scale)
+ 
+         w_fp8_t = self._get_weight_t(layer)
+         w_scale_t = layer.fp8_weight_scale_t
++        sgl_mm = self._sgl_fp8_mm
+         if out is not None:
++            if (
++                sgl_mm is not None
++                and m <= self._sgl_fp8_out_max_m
++                and x_fp8.is_cuda
++            ):
++                res = sgl_mm(x_fp8, w_fp8_t, x_scale, w_scale_t, torch.bfloat16)
++                out.copy_(res)
++                return out
+             return self._scaled_mm_fn(
+                 x_fp8,
+                 w_fp8_t,
+@@ -400,6 +471,53 @@ class OnlineFp8RowwiseLinearMethod(LinearMethodBase):
+                 out_dtype=torch.bfloat16,
+                 out=out,
+             )
++        if sgl_mm is not None and m <= self._sgl_fp8_max_m and x_fp8.is_cuda:
++            return sgl_mm(x_fp8, w_fp8_t, x_scale, w_scale_t, torch.bfloat16)
++        return self._scaled_mm_fn(
++            x_fp8,
++            w_fp8_t,
++            scale_a=x_scale,
++            scale_b=w_scale_t,
++            out_dtype=torch.bfloat16,
++        )
++
++    def apply_prequantized(
++        self,
++        layer: nn.Module,
++        x_fp8: torch.Tensor,
++        x_scale: torch.Tensor,
++        out: Optional[torch.Tensor] = None,
++    ) -> torch.Tensor:
++        """Execute rowwise FP8 GEMM directly on pre-quantized ``(x_fp8, x_scale)``."""
++        m = x_fp8.shape[0]
++        if m == 0:
++            if out is not None:
++                return out
++            return torch.empty(
++                (0, self.n_valid), dtype=torch.bfloat16, device=x_fp8.device
++            )
++        w_fp8_t = self._get_weight_t(layer)
++        w_scale_t = layer.fp8_weight_scale_t
++        sgl_mm = self._sgl_fp8_mm
++        if out is not None:
++            if (
++                sgl_mm is not None
++                and m <= self._sgl_fp8_out_max_m
++                and x_fp8.is_cuda
++            ):
++                res = sgl_mm(x_fp8, w_fp8_t, x_scale, w_scale_t, torch.bfloat16)
++                out.copy_(res)
++                return out
++            return self._scaled_mm_fn(
++                x_fp8,
++                w_fp8_t,
++                scale_a=x_scale,
++                scale_b=w_scale_t,
++                out_dtype=torch.bfloat16,
++                out=out,
++            )
++        if sgl_mm is not None and m <= self._sgl_fp8_max_m and x_fp8.is_cuda:
++            return sgl_mm(x_fp8, w_fp8_t, x_scale, w_scale_t, torch.bfloat16)
+         return self._scaled_mm_fn(
+             x_fp8,
+             w_fp8_t,
+@@ -481,6 +599,7 @@ def convert_linear_to_online_fp8_rowwise(
+         Callable[[torch.Tensor, torch.Tensor, torch.Tensor], None]
+     ] = None,
+     scaled_mm_fn: Optional[Callable[..., torch.Tensor]] = None,
++    allow_sgl_fp8: bool = True,
+ ) -> tuple[bool, int, str]:
+     """Convert one bias-free unquantized BF16 linear module in-place to rowwise FP8.
+ 
+@@ -524,6 +643,7 @@ def convert_linear_to_online_fp8_rowwise(
+         w_fp8_t=w_fp8_t,
+         quant_fn=quant_fn,
+         scaled_mm_fn=scaled_mm_fn,
++        allow_sgl_fp8=allow_sgl_fp8,
+     )
+ 
+     new_bytes = (
+@@ -931,12 +1051,20 @@ def maybe_quantize_k3_projections_online_rowwise(
+                     if gu_proj is None:
+                         summary.skipped += 1
+                     else:
++                        # shared_experts overlaps MegaMoE on alt_stream (140-SM cooperative grid sync);
++                        # keep torch._scaled_mm by default so a persistent 2-CTA grid cannot starve MegaMoE.
++                        # On DeepEP v2 (e.g. 2-node B200), opt in via SGLANG_K3_ONLINE_FP8_SGL_KERNEL_SHARED=1.
++                        _allow_shared_sgl = (
++                            os.environ.get("SGLANG_K3_ONLINE_FP8_SGL_KERNEL_SHARED", "0")
++                            == "1"
++                        )
+                         ok_gu, saved_gu, status_gu = (
+                             convert_linear_to_online_fp8_rowwise(
+                                 gu_proj,
+                                 allow_non_cuda=allow_non_cuda,
+                                 quant_fn=quant_fn,
+                                 scaled_mm_fn=scaled_mm_fn,
++                                allow_sgl_fp8=_allow_shared_sgl,
+                             )
+                         )
+                         if _record_result(
+@@ -955,12 +1083,17 @@ def maybe_quantize_k3_projections_online_rowwise(
+                     if down_proj is None:
+                         summary.skipped += 1
+                     else:
++                        _allow_shared_sgl = (
++                            os.environ.get("SGLANG_K3_ONLINE_FP8_SGL_KERNEL_SHARED", "0")
++                            == "1"
++                        )
+                         ok_dn, saved_dn, status_dn = (
+                             convert_linear_to_online_fp8_rowwise(
+                                 down_proj,
+                                 allow_non_cuda=allow_non_cuda,
+                                 quant_fn=quant_fn,
+                                 scaled_mm_fn=scaled_mm_fn,
++                                allow_sgl_fp8=_allow_shared_sgl,
+                             )
+                         )
+                         if (
+@@ -976,6 +1109,72 @@ def maybe_quantize_k3_projections_online_rowwise(
+                         ) and not detached_front:
+                             _detach_merged_moe_front_for_online_fp8(mlp)
+ 
++        # --- MoE routed_expert_up_proj target (92L ReplicatedLinear [7168, 3584]) ---
++        if "routed_up" in targets and isinstance(mlp, KimiK3MoE):
++            up_proj = getattr(mlp, "routed_expert_up_proj", None)
++            if up_proj is not None:
++                if getattr(mlp, "_fi_latent_moe", None) is not None:
++                    summary.skipped += 1
++                else:
++                    ok_up, saved_up, status_up = convert_linear_to_online_fp8_rowwise(
++                        up_proj,
++                        allow_non_cuda=allow_non_cuda,
++                        quant_fn=quant_fn,
++                        scaled_mm_fn=scaled_mm_fn,
++                    )
++                    if (
++                        _record_result(
++                            summary,
++                            ok_up,
++                            saved_up,
++                            status_up,
++                            "converted_routed_up",
++                            f"layer {layer_idx} mlp.routed_expert_up_proj",
++                        )
++                        or status_up == "already_converted"
++                    ):
++                        # Guard against k3_ar_fusion gemm_ag reading deleted BF16 weight.
++                        mlp._gemm_ag_up_eligible = False
++
++        # --- MoE routed_expert_down_proj target (92L ReplicatedLinear [3584, 7168]) ---
++        if "routed_down" in targets and isinstance(mlp, KimiK3MoE):
++            down_proj = getattr(mlp, "routed_expert_down_proj", None)
++            if down_proj is not None:
++                if getattr(mlp, "_fi_latent_moe", None) is not None:
++                    summary.skipped += 1
++                else:
++                    # Detach 2-way EP merged front [gate | routed_expert_down_proj] so
++                    # freeing down_proj.weight actually releases 4.73 GiB/GPU of BF16 HBM
++                    # while keeping gate.weight intact in BF16 (zero routing drift).
++                    if getattr(mlp, "_front_w", None) is not None:
++                        gate_mod = getattr(mlp, "gate", None)
++                        gate_w = getattr(gate_mod, "weight", None)
++                        if isinstance(gate_w, torch.Tensor):
++                            gate_w.data = gate_w.detach().clone().contiguous()
++                        mlp._front_w = None
++                        mlp._front_sizes = None
++                        if hasattr(mlp, "_front_block_w"):
++                            mlp._front_block_w = None
++                        mlp._front_is_ep_pair = False
++                        mlp.__dict__.pop("_ep_front_eligible", None)
++                        if hasattr(mlp, "_derived_weight_cache_error"):
++                            mlp._derived_weight_cache_error = None
++                    ok_rd, saved_rd, status_rd = convert_linear_to_online_fp8_rowwise(
++                        down_proj,
++                        allow_non_cuda=allow_non_cuda,
++                        quant_fn=quant_fn,
++                        scaled_mm_fn=scaled_mm_fn,
++                        allow_sgl_fp8=True,
++                    )
++                    _record_result(
++                        summary,
++                        ok_rd,
++                        saved_rd,
++                        status_rd,
++                        "converted_routed_down",
++                        f"layer {layer_idx} mlp.routed_expert_down_proj",
++                    )
++
+         # --- DSA / MLA attention targets ---
+         if isinstance(self_attn, KimiK3MLAAttention):
+             if "dsa_qb" in targets:
+@@ -1067,13 +1266,15 @@ def maybe_quantize_k3_projections_online_rowwise(
+ 
+     logger.info(
+         "Online FP8 Rowwise conversion complete: targets=%s "
+-        "converted(kda_qkvg=%d, kda_o=%d, shared_gu=%d, shared_down=%d, "
++        "converted(kda_qkvg=%d, kda_o=%d, shared_gu=%d, shared_down=%d, routed_up=%d, routed_down=%d, "
+         "dsa_qb=%d, dsa_g=%d, dsa_o=%d) already=%d skipped=%d saved=%.2f GiB/rank",
+         sorted(summary.targets),
+         summary.converted_kda_qkvg,
+         summary.converted_kda_o,
+         summary.converted_shared_gate_up,
+         summary.converted_shared_down,
++        summary.converted_routed_up,
++        summary.converted_routed_down,
+         summary.converted_dsa_qb,
+         summary.converted_dsa_g,
+         summary.converted_dsa_o,
+diff --git a/python/sglang/srt/managers/scheduler.py b/python/sglang/srt/managers/scheduler.py
+index a535516..ea8e6cb 100644
+--- a/python/sglang/srt/managers/scheduler.py
++++ b/python/sglang/srt/managers/scheduler.py
+@@ -230,7 +230,10 @@ from sglang.srt.managers.schedule_policy import (
+ from sglang.srt.managers.scheduler_components.batch_result_processor import (
+     SchedulerBatchResultProcessor,
+ )
+-from sglang.srt.managers.scheduler_components.dp_attn import SchedulerDPAttnAdapter
++from sglang.srt.managers.scheduler_components.dp_attn import (
++    SchedulerDPAttnAdapter,
++    exchange_sync_rows,
++)
+ from sglang.srt.managers.scheduler_components.dynamic_chunk_sizer import (
+     DynamicChunkSizer,
+ )
+@@ -444,6 +447,74 @@ def _accumulate_decode_moment(
+     totals[5] += g
+ 
+ 
++def _decide_dp_agentic_coalesce(
++    dp_states: list[tuple[int, int, int, int, int, int, int]],
++    *,
++    prev_delay_passes: int,
++    min_tokens: int,
++    max_passes: int,
++    max_passes_high: int,
++    high_ratio: float,
++    min_running: int,
++    max_running_per_dp: int,
++    chunk_size: int,
++    mixed_max_passes: int = 0,
++) -> tuple[bool, int]:
++    """Deterministic cluster-wide prefill coalescing decision across DP ranks.
++
++    Each element of ``dp_states`` is ``(can_admit, has_chunked, has_retracted,
++    fills_slots, uncached_tokens, running_bs, delay_timeout)`` for one DP rank.
++
++    Returns ``(allow_prefill, next_delay_passes)``.
++    Every DP rank observes identical ``dp_states`` and computes the identical
++    boolean decision, preventing unsynchronized single-DP prefills that force
++    peer DP ranks into IDLE steps under speculative decoding + DP attention.
++    """
++    any_chunked = any(s[1] > 0 for s in dp_states)
++    any_admit = any(s[0] > 0 for s in dp_states)
++    if not any_chunked and not any_admit:
++        return True, 0
++    if any_chunked or any(s[2] > 0 for s in dp_states):
++        return True, 0
++    if any(s[6] > 0 for s in dp_states):
++        return True, 0
++    # Bypass coalescing when any admitting DP rank is under low running load
++    # (cold start, c=1, or drain tail), without letting an idle peer bypass a
++    # busy DP rank's coalescing.
++    if any(s[0] > 0 and s[5] < min_running for s in dp_states):
++        return True, 0
++
++    all_ready = all(s[0] > 0 for s in dp_states)
++    if all_ready and all(s[3] > 0 for s in dp_states):
++        return True, 0
++
++    max_running_bs = max(s[5] for s in dp_states)
++    high_occ = (
++        max_running_per_dp > 0
++        and max_running_bs >= int(max_running_per_dp * high_ratio)
++    )
++    eff_max_passes = max_passes_high if high_occ else max_passes
++    max_uncached = max(s[4] for s in dp_states)
++
++    if all_ready:
++        if (
++            max_uncached >= min_tokens
++            or (chunk_size > 0 and max_uncached >= chunk_size)
++            or prev_delay_passes >= eff_max_passes
++        ):
++            return True, 0
++        return False, prev_delay_passes + 1
++
++    eff_mixed = mixed_max_passes if mixed_max_passes > 0 else eff_max_passes
++    if high_occ:
++        eff_mixed = min(eff_mixed, max_passes_high)
++    if chunk_size > 0 and max_uncached >= chunk_size:
++        eff_mixed = min(eff_mixed, max_passes_high)
++    if prev_delay_passes >= eff_mixed:
++        return True, 0
++    return False, prev_delay_passes + 1
++
++
+ _is_npu = is_npu()
+ _is_hip = is_hip()
+ 
+@@ -1245,6 +1316,34 @@ class Scheduler(
+             self.min_free_slots_delayer = MinFreeSlotsDelayer(
+                 min_free_slots=min_free_slots
+             )
++        self._agentic_prefill_coalesce_min_tokens = int(
++            os.environ.get("SGLANG_AGENTIC_PREFILL_COALESCE_MIN_TOKENS", "0")
++        )
++        self._agentic_prefill_coalesce_max_passes = int(
++            os.environ.get("SGLANG_AGENTIC_PREFILL_COALESCE_MAX_PASSES", "8")
++        )
++        self._agentic_prefill_coalesce_max_passes_high = int(
++            os.environ.get("SGLANG_AGENTIC_PREFILL_COALESCE_MAX_PASSES_HIGH", "3")
++        )
++        self._agentic_prefill_coalesce_mixed_max_passes = int(
++            os.environ.get("SGLANG_AGENTIC_PREFILL_COALESCE_MIXED_MAX_PASSES", "0")
++        )
++        self._agentic_prefill_coalesce_high_ratio = float(
++            os.environ.get("SGLANG_AGENTIC_PREFILL_COALESCE_HIGH_RATIO", "0.85")
++        )
++        self._agentic_prefill_coalesce_min_running = int(
++            os.environ.get("SGLANG_AGENTIC_PREFILL_COALESCE_MIN_RUNNING", "32")
++        )
++        self._agentic_prefill_coalesce_max_delay_ms = float(
++            os.environ.get("SGLANG_AGENTIC_PREFILL_COALESCE_MAX_DELAY_MS", "0")
++        )
++        self._agentic_prefill_delay_passes = 0
++        self._agentic_prefill_delay_start_time = 0.0
++        self._agentic_coalesce_all_none = False
++        self._agentic_prefill_coalesce_dp_sync = False
++        self._agentic_coalesce_gather_group = None
++        self._agentic_coalesce_gather_device = "cpu"
++        self._agentic_coalesce_global_buf = None
+         if not get_parallel().pp_max_micro_batch_size:
+             get_context().override(
+                 "scheduler.pp_max_micro_batch_size_default",
+@@ -1631,6 +1730,49 @@ class Scheduler(
+             and not get_schedule().disable_priority_preemption
+         )
+ 
++        parallel = get_parallel()
++        self._agentic_prefill_coalesce_dp_sync = (
++            os.environ.get("SGLANG_AGENTIC_PREFILL_COALESCE_DP_SYNC", "1") != "0"
++            and self._agentic_prefill_coalesce_min_tokens > 0
++            and self.prefill_delayer is None
++            and parallel.attn_dp_enabled
++            and parallel.num_dp_ranks > 1
++            and parallel.dwdp_size <= 1
++            and not self.enable_priority_preemption
++            and (self.prefill_decode_interval or 0) == 0
++            and get_disagg().disaggregation_mode != "decode"
++            and self.dllm_config is None
++        )
++        if self._agentic_prefill_coalesce_dp_sync:
++            use_nccl = (
++                get_schedule().disable_overlap_schedule
++                or envs.SGLANG_NCCL_ALL_GATHER_IN_OVERLAP_SCHEDULER_SYNC_BATCH.get()
++            )
++            if use_nccl:
++                self._agentic_coalesce_gather_group = self.tp_group.device_group
++                self._agentic_coalesce_gather_device = self.tp_group.device
++            else:
++                self._agentic_coalesce_gather_group = self.tp_group.cpu_group
++                self._agentic_coalesce_gather_device = "cpu"
++            self._agentic_coalesce_global_buf = torch.empty(
++                (parallel.num_dp_ranks, parallel.attn_cp_size * parallel.attn_tp_size, 7),
++                dtype=torch.int64,
++                device=self._agentic_coalesce_gather_device,
++            )
++            if parallel.tp_rank == 0:
++                logger.info(
++                    "DP-synchronized agentic prefill coalescer enabled "
++                    "(dp=%d, min_tokens=%d, max_passes=%d, max_passes_high=%d, "
++                    "mixed_max_passes=%d, min_running=%d, high_ratio=%.2f)",
++                    parallel.num_dp_ranks,
++                    self._agentic_prefill_coalesce_min_tokens,
++                    self._agentic_prefill_coalesce_max_passes,
++                    self._agentic_prefill_coalesce_max_passes_high,
++                    self._agentic_prefill_coalesce_mixed_max_passes,
++                    self._agentic_prefill_coalesce_min_running,
++                    self._agentic_prefill_coalesce_high_ratio,
++                )
++
+         self.new_token_ratio_tracker = NewTokenRatioTracker.from_config()
+ 
+     def init_soft_watchdog(self):
+@@ -4198,6 +4340,7 @@ class Scheduler(
+         if running_batch.batch_size() < running_bs:
+             running_batch.batch_is_full = False
+ 
++        self._agentic_coalesce_all_none = False
+         if self.dllm_config is not None:
+             new_batch = self.get_new_batch_dllm(running_batch)
+         elif self._should_defer_prefill(running_batch):
+@@ -4212,6 +4355,7 @@ class Scheduler(
+             need_mlp_sync
+             and not self.spec_algorithm.is_none()
+             and not envs.SGLANG_ENABLE_DP_SPEC_PREFILL_COORDINATION.get()
++            and not self._agentic_coalesce_all_none
+         ):
+             # NOTE: This branch makes sure prefill and decode batches will not be mixed when spec and dp-attn is enabled.
+             # Before merging the new batch into running batch:
+@@ -4326,21 +4470,132 @@ class Scheduler(
+             # request clears the flag elsewhere, so admission would stay shut.
+             running_batch.batch_is_full = False
+ 
++        running_bs = len(running_batch.reqs)
++        priority_calculated = False
++        dp_peer_prefilling = False
++        blocked_by_min_free = False
++
++        if self._agentic_prefill_coalesce_dp_sync:
++            has_chunked = self.chunked_req is not None
++            allocatable = self.get_num_allocatable_reqs(
++                running_bs, running_batch=running_batch
++            )
++            blocked_by_min_free = (
++                self.min_free_slots_delayer is not None
++                and not has_chunked
++                and self.min_free_slots_delayer.should_delay(
++                    running_bs=running_bs,
++                    num_allocatable_reqs=allocatable,
++                )
++            )
++            local_has_work = (
++                not running_batch.batch_is_full
++                and len(self.waiting_queue) > 0
++                and allocatable > 0
++            )
++            local_can_admit = local_has_work and not blocked_by_min_free
++            local_uncached = 0
++            local_has_retracted = False
++            local_fills_slots = False
++            if local_can_admit:
++                self.policy.calc_priority(
++                    self.waiting_queue,
++                    running_batch,
++                    processed_tokens=self.processed_tokens_counter,
++                    bootstrap_queue=(
++                        self.disagg_prefill_bootstrap_queue.queue
++                        if self.disagg_prefill_bootstrap_queue is not None
++                        else []
++                    ),
++                )
++                priority_calculated = True
++                local_uncached = sum(
++                    SchedulePolicy._shortest_prefill_work(r)
++                    for r in self.waiting_queue
++                )
++                local_has_retracted = any(
++                    getattr(r, "is_retracted", False) for r in self.waiting_queue
++                )
++                local_fills_slots = len(self.waiting_queue) >= allocatable
++
++            local_delay_timeout = (
++                self._agentic_prefill_coalesce_max_delay_ms > 0.0
++                and self._agentic_prefill_delay_passes > 0
++                and (time.perf_counter() - self._agentic_prefill_delay_start_time) * 1000.0
++                >= self._agentic_prefill_coalesce_max_delay_ms
++            )
++            local_info = torch.tensor(
++                [
++                    int(local_can_admit),
++                    int(has_chunked),
++                    int(local_has_retracted),
++                    int(local_fills_slots),
++                    int(local_uncached),
++                    int(running_bs),
++                    int(local_delay_timeout),
++                ],
++                dtype=torch.int64,
++                device=self._agentic_coalesce_gather_device,
++            )
++            exchange_sync_rows(
++                self._agentic_coalesce_global_buf.flatten(),
++                local_info,
++                group=self._agentic_coalesce_gather_group,
++            )
++            tp0_info = self._agentic_coalesce_global_buf[:, 0, :].cpu().tolist()
++            dp_states = [tuple(int(x) for x in row) for row in tp0_info]
++            chunk_cap = (
++                self.chunked_prefill_size
++                if self.chunked_prefill_size is not None
++                and self.chunked_prefill_size > 0
++                else (self.max_prefill_tokens or 0)
++            )
++            prev_passes = self._agentic_prefill_delay_passes
++            allow_prefill, self._agentic_prefill_delay_passes = (
++                _decide_dp_agentic_coalesce(
++                    dp_states,
++                    prev_delay_passes=prev_passes,
++                    min_tokens=self._agentic_prefill_coalesce_min_tokens,
++                    max_passes=self._agentic_prefill_coalesce_max_passes,
++                    max_passes_high=self._agentic_prefill_coalesce_max_passes_high,
++                    high_ratio=self._agentic_prefill_coalesce_high_ratio,
++                    min_running=self._agentic_prefill_coalesce_min_running,
++                    max_running_per_dp=self.max_running_requests,
++                    chunk_size=chunk_cap,
++                    mixed_max_passes=self._agentic_prefill_coalesce_mixed_max_passes,
++                )
++            )
++            if not allow_prefill:
++                if prev_passes == 0:
++                    self._agentic_prefill_delay_start_time = time.perf_counter()
++                self._agentic_coalesce_all_none = True
++                return None, running_batch
++            self._agentic_prefill_delay_start_time = 0.0
++            dp_peer_prefilling = any(s[0] > 0 or s[1] > 0 for s in dp_states)
++            if not dp_peer_prefilling:
++                self._agentic_coalesce_all_none = True
++
+         if (
+             running_batch.batch_is_full or len(self.waiting_queue) == 0
+         ) and self.chunked_req is None:
++            if not self._agentic_prefill_coalesce_dp_sync:
++                self._agentic_prefill_delay_passes = 0
+             return None, running_batch
+ 
+-        running_bs = len(running_batch.reqs)
+         # Skipped during a chunked prefill: that pass must proceed regardless.
+         if (
+             self.min_free_slots_delayer is not None
+             and self.chunked_req is None
+-            and self.min_free_slots_delayer.should_delay(
+-                running_bs=running_bs,
+-                num_allocatable_reqs=self.get_num_allocatable_reqs(
+-                    running_bs, running_batch=running_batch
+-                ),
++            and not dp_peer_prefilling
++            and (
++                blocked_by_min_free
++                if self._agentic_prefill_coalesce_dp_sync
++                else self.min_free_slots_delayer.should_delay(
++                    running_bs=running_bs,
++                    num_allocatable_reqs=self.get_num_allocatable_reqs(
++                        running_bs, running_batch=running_batch
++                    ),
++                )
+             )
+         ):
+             return None, running_batch
+@@ -4357,16 +4612,71 @@ class Scheduler(
+             return None, running_batch
+ 
+         # Get priority queue
+-        self.policy.calc_priority(
+-            self.waiting_queue,
+-            running_batch,
+-            processed_tokens=self.processed_tokens_counter,
+-            bootstrap_queue=(
+-                self.disagg_prefill_bootstrap_queue.queue
+-                if self.disagg_prefill_bootstrap_queue is not None
+-                else []
+-            ),
+-        )
++        if not priority_calculated:
++            self.policy.calc_priority(
++                self.waiting_queue,
++                running_batch,
++                processed_tokens=self.processed_tokens_counter,
++                bootstrap_queue=(
++                    self.disagg_prefill_bootstrap_queue.queue
++                    if self.disagg_prefill_bootstrap_queue is not None
++                    else []
++                ),
++            )
++
++        # Token-aware agentic prefill coalescer (single-DP fallback when DP sync is off):
++        # while many requests are already decoding, briefly hold tiny multi-turn delta
++        # prefills (for up to a few decode steps) so arriving deltas coalesce into a
++        # compute-efficient batch.
++        if (
++            not self._agentic_prefill_coalesce_dp_sync
++            and self._agentic_prefill_coalesce_min_tokens > 0
++            and self.chunked_req is None
++            and running_bs >= self._agentic_prefill_coalesce_min_running
++            and not self.enable_priority_preemption
++            and self.waiting_queue
++            and not any(getattr(r, "is_retracted", False) for r in self.waiting_queue)
++        ):
++            allocatable = self.get_num_allocatable_reqs(
++                running_bs, running_batch=running_batch
++            )
++            if len(self.waiting_queue) < allocatable:
++                waiting_uncached = sum(
++                    SchedulePolicy._shortest_prefill_work(r)
++                    for r in self.waiting_queue
++                )
++                high_occ = (
++                    self.max_running_requests > 0
++                    and running_bs
++                    >= int(
++                        self.max_running_requests
++                        * self._agentic_prefill_coalesce_high_ratio
++                    )
++                )
++                eff_max_passes = (
++                    self._agentic_prefill_coalesce_max_passes_high
++                    if high_occ
++                    else self._agentic_prefill_coalesce_max_passes
++                )
++                delay_timed_out = (
++                    self._agentic_prefill_coalesce_max_delay_ms > 0.0
++                    and self._agentic_prefill_delay_passes > 0
++                    and (time.perf_counter() - self._agentic_prefill_delay_start_time)
++                    * 1000.0
++                    >= self._agentic_prefill_coalesce_max_delay_ms
++                )
++                if (
++                    not delay_timed_out
++                    and waiting_uncached < self._agentic_prefill_coalesce_min_tokens
++                    and self._agentic_prefill_delay_passes < eff_max_passes
++                ):
++                    if self._agentic_prefill_delay_passes == 0:
++                        self._agentic_prefill_delay_start_time = time.perf_counter()
++                    self._agentic_prefill_delay_passes += 1
++                    return None, running_batch
++        if not self._agentic_prefill_coalesce_dp_sync:
++            self._agentic_prefill_delay_passes = 0
++            self._agentic_prefill_delay_start_time = 0.0
+ 
+         if TEST_RETRACT and running_bs > TEST_RETRACT_NO_PREFILL_BS:
+             # If we are testing retraction and the running batch size exceeds
+diff --git a/python/sglang/srt/models/kimi_k3.py b/python/sglang/srt/models/kimi_k3.py
+index 66ac452..8941439 100644
+--- a/python/sglang/srt/models/kimi_k3.py
++++ b/python/sglang/srt/models/kimi_k3.py
+@@ -215,6 +215,9 @@ _K31_GB300_TGV_M_RANGES = {
+     (7168, 1536): ((72, 84, 24),),
+     # TP-sharded latent-up slice (k3_ar_fusion.slice_gemm)
+     (896, 3584): ((84, 156, 21),),
++    # B300 SM103 measured routed latent projections (cold-L2 CUDA graph sweep)
++    (7168, 3584): ((48, 48, 23),),
++    (3584, 7168): ((16, 32, 18), (48, 64, 21), (192, 256, 24)),
+ }
+ 
+ # GB300 TP8 KDA [f_a | b] (144 x 7168) on the attention side stream only: a
+@@ -642,12 +645,43 @@ class KimiK3MLP(nn.Module):
+         else:
+             raise ValueError(f"Unsupported activation: {hidden_act}")
+ 
+-    def forward(self, hidden_states: torch.Tensor) -> torch.Tensor:
+-        gate_up, _ = self.gate_up_proj(hidden_states)
++    def _forward_after_gate_up(self, gate_up: torch.Tensor) -> torch.Tensor:
++        down_qm = getattr(self.down_proj, "quant_method", None)
++        if (
++            gate_up.is_cuda
++            and gate_up.dim() == 2
++            and 0 < gate_up.shape[0] <= 512
++            and isinstance(self.act_fn, SituAndMul)
++            and hasattr(down_qm, "apply_prequantized")
++            and not self.down_proj.reduce_results
++            and self.down_proj.input_is_parallel
++            and self.down_proj.bias is None
++        ):
++            from sglang.srt.layers.quantization.kimi_k3_fused_fp8_quant import (
++                situ_and_mul_rowwise_fp8_quant,
++            )
++
++            fused = situ_and_mul_rowwise_fp8_quant(
++                gate_up, self.act_fn.beta, self.act_fn.linear_beta
++            )
++            if fused is not None:
++                return down_qm.apply_prequantized(self.down_proj, fused[0], fused[1])
+         hidden_states = self.act_fn(gate_up)
+         hidden_states, _ = self.down_proj(hidden_states)
+         return hidden_states
+ 
++    def forward(self, hidden_states: torch.Tensor) -> torch.Tensor:
++        gate_up, _ = self.gate_up_proj(hidden_states)
++        return self._forward_after_gate_up(gate_up)
++
++    def forward_prequantized(
++        self, x_fp8: torch.Tensor, x_scale: torch.Tensor
++    ) -> torch.Tensor:
++        gate_up = self.gate_up_proj.quant_method.apply_prequantized(
++            self.gate_up_proj, x_fp8, x_scale
++        )
++        return self._forward_after_gate_up(gate_up)
++
+ 
+ def _add3(
+     a: torch.Tensor,
+@@ -674,6 +708,8 @@ def _add3(
+ _EP_FRONT_LOGGED = False
+ # One-shot log guard: proves SharedTP8 k3_sp_collective (overlapped/sequential) is live.
+ _SHARED_TP8_SP_LOGGED = False
++# One-shot log guard: proves SharedTP8 FP8-compressed prefill AllGather is live.
++_SHARED_TP8_FP8_AG_LOGGED = False
+ 
+ 
+ def _o_proj_takes_output(o_proj: RowParallelLinear) -> bool:
+@@ -1489,9 +1525,16 @@ class KimiK3MoE(nn.Module):
+             return None
+ 
+         num_token_non_padded, dispatch_info = self.topk.routing_inputs()
++        from sglang.srt.state_capturer.routed_experts import (
++            get_global_experts_capturer,
++        )
++
+         clean_postprocess = (
+             dispatch_info is None
+-            and not getattr(cfg, "allow_routed_experts_capture", False)
++            and not (
++                getattr(cfg, "allow_routed_experts_capture", False)
++                and get_global_experts_capturer() is not None
++            )
+         )
+         if clean_postprocess:
+             from sglang.srt.eplb.expert_distribution import (
+@@ -1571,19 +1614,42 @@ class KimiK3MoE(nn.Module):
+         The side stream is joined before returning. It is then free for the
+         existing shared-expert overlap, which is deliberately issued later.
+         """
++        overlap_eligible = self._ep_front_eligible or (
++            envs.SGLANG_K3_FUSED_FRONT.get()
++            and self.use_latent_moe
++            and self.routed_expert_down_proj is not None
++            and self._routing_contract_ok
++        )
+         if (
+-            not self._ep_front_eligible
++            not overlap_eligible
+             or self.alt_stream is None
+             or hidden_states.shape[0] == 0
+         ):
+             return None
+         from sglang.kernels.ops.moe import moe_front
+ 
+-        if (
+-            moe_front.get_front_strategy(hidden_states.shape[0], hidden_states.device)
+-            != "overlap"
+-        ):
+-            return None
++        # When _ep_front_eligible is True, honor the exact BF16 merged-vs-overlap
++        # strategy table. When _front_w is detached (e.g. online FP8 routed_down),
++        # merged is unavailable so the alternative is serial gate+topk+down_proj;
++        # overlapping gate+topk+int64 cast on alt_stream always beats serial for
++        # M <= 2048 (covers all decode graph buckets including M=12,20,24,40,48,64
++        # and DP2 SP prefill chunks up to 16384/8=2048).
++        if self._ep_front_eligible:
++            if (
++                moe_front.get_front_strategy(
++                    hidden_states.shape[0], hidden_states.device
++                )
++                != "overlap"
++            ):
++                return None
++        elif hidden_states.shape[0] > 2048:
++            if (
++                moe_front.get_front_strategy(
++                    hidden_states.shape[0], hidden_states.device
++                )
++                != "overlap"
++            ):
++                return None
+ 
+         precast_int64 = self._should_precast_deepep_v2_topk_ids()
+         current_stream = torch.cuda.current_stream()
+@@ -1745,6 +1811,42 @@ class KimiK3MoE(nn.Module):
+         self._shared_experts_tp_group.reduce_scatter_tensor(output, shared_output)
+         return output
+ 
++    def _gather_shared_expert_inputs_fp8(
++        self, x_fp8_local: torch.Tensor, x_scale_local: torch.Tensor
++    ) -> tuple[torch.Tensor, torch.Tensor]:
++        """Gather pre-quantized FP8 activations + scales across SharedTP8 (50% NVLink traffic)."""
++        group = self._shared_experts_tp_group
++        global_tokens = x_fp8_local.shape[0] * group.world_size
++        shared_x_fp8 = None
++        if self._can_use_shared_tp8_sp_collective():
++            shared_x_fp8 = k3_sp_collective.all_gather_fp8_direct(x_fp8_local)
++        if shared_x_fp8 is None:
++            shared_x_fp8 = torch.empty(
++                (global_tokens, x_fp8_local.shape[1]),
++                dtype=x_fp8_local.dtype,
++                device=x_fp8_local.device,
++            )
++            group.all_gather_into_tensor(
++                shared_x_fp8.view(torch.uint8), x_fp8_local.view(torch.uint8)
++            )
++        shared_x_scale = torch.empty(
++            (global_tokens, 1),
++            dtype=x_scale_local.dtype,
++            device=x_scale_local.device,
++        )
++        group.all_gather_into_tensor(shared_x_scale, x_scale_local)
++        global _SHARED_TP8_FP8_AG_LOGGED
++        if not _SHARED_TP8_FP8_AG_LOGGED:
++            _SHARED_TP8_FP8_AG_LOGGED = True
++            logger.info(
++                "K3 SharedTP8 FP8-compressed AllGather active (layer %d, "
++                "local_tokens=%d, global_tokens=%d)",
++                self.layer_idx,
++                x_fp8_local.shape[0],
++                global_tokens,
++            )
++        return shared_x_fp8, shared_x_scale
++
+     def _forward_shared_experts(self, hidden_states: torch.Tensor) -> torch.Tensor:
+         """Run TP-sharded shared experts while DeepEP tokens stay scattered."""
+         if not self._shared_experts_tp_comm:
+@@ -1839,6 +1941,9 @@ class KimiK3MoE(nn.Module):
+         shared_alt_output = None
+         shared_sp_rs_done = False
+ 
++        shared_fp8_local = None
++        shared_scale_local = None
++
+         def issue_shared():
+             nonlocal shared_input, shared_partial, shared_output, shared_event, shared_sp_rs_done
+             if self.shared_experts is None or hidden_states.shape[0] == 0:
+@@ -1886,15 +1991,39 @@ class KimiK3MoE(nn.Module):
+                 return
+             if self._sbo_shared_overlap:
+                 current_stream = torch.cuda.current_stream()
+-                # Keep HCCL collectives on the current stream. The alternate
+-                # stream only executes the shared-expert MLP.
+-                shared_input = hidden_states
+-                if self._shared_experts_tp_comm:
+-                    shared_input = self._gather_shared_expert_inputs(hidden_states)
+-                self.alt_stream.wait_stream(current_stream)
+-                with torch.cuda.stream(self.alt_stream):
+-                    shared_output = self.shared_experts(shared_input)
+-                    shared_event = self.alt_stream.record_event()
++                if shared_fp8_local is not None:
++                    sx_fp8, sx_scale = self._gather_shared_expert_inputs_fp8(
++                        shared_fp8_local, shared_scale_local
++                    )
++                    self.alt_stream.wait_stream(current_stream)
++                    sx_scale.record_stream(self.alt_stream)
++                    if not k3_ar_fusion.find_mc_ptr(sx_fp8):
++                        sx_fp8.record_stream(self.alt_stream)
++                    with torch.cuda.stream(self.alt_stream):
++                        shared_output = self.shared_experts.forward_prequantized(
++                            sx_fp8, sx_scale
++                        )
++                        shared_event = self.alt_stream.record_event()
++                else:
++                    # Keep HCCL collectives on the current stream. The alternate
++                    # stream only executes the shared-expert MLP.
++                    shared_input = hidden_states
++                    if self._shared_experts_tp_comm:
++                        shared_input = self._gather_shared_expert_inputs(hidden_states)
++                    self.alt_stream.wait_stream(current_stream)
++                    with torch.cuda.stream(self.alt_stream):
++                        shared_output = self.shared_experts(shared_input)
++                        shared_event = self.alt_stream.record_event()
++            elif shared_fp8_local is not None:
++                sx_fp8, sx_scale = self._gather_shared_expert_inputs_fp8(
++                    shared_fp8_local, shared_scale_local
++                )
++                gathered_shared_output = self.shared_experts.forward_prequantized(
++                    sx_fp8, sx_scale
++                )
++                shared_output = self._reduce_scatter_shared_experts(
++                    gathered_shared_output, hidden_states
++                )
+             else:
+                 shared_output = self._forward_shared_experts(hidden_states)
+ 
+@@ -1982,6 +2111,62 @@ class KimiK3MoE(nn.Module):
+                 shared_alt_output = None
+                 shared_partial = None
+ 
++        # Reuse a single rowwise FP8 quantization of hidden_states across both
++        # routed_expert_down_proj and shared_experts.gate_up_proj (both consume
++        # the exact same [M, 7168] BF16 tensor). Bit-exact & CUDA Graph safe.
++        _rd_qm = (
++            getattr(self.routed_expert_down_proj, "quant_method", None)
++            if self.use_latent_moe and self.routed_expert_down_proj is not None
++            else None
++        )
++        _gu_qm = (
++            getattr(self.shared_experts.gate_up_proj, "quant_method", None)
++            if self.shared_experts is not None
++            and getattr(self.shared_experts, "gate_up_proj", None) is not None
++            else None
++        )
++        if (
++            hidden_states.dim() == 2
++            and hidden_states.shape[0] > 0
++            and hidden_states.dtype == torch.bfloat16
++            and hidden_states.is_contiguous()
++            and hasattr(_rd_qm, "quantize_2d")
++            and hasattr(_gu_qm, "quantize_2d")
++            and not self._ep_front_eligible
++        ):
++            if not self._shared_experts_tp_comm:
++                _x_fp8, _x_scale = _rd_qm.quantize_2d(hidden_states)
++                if (
++                    (self._sbo_shared_overlap or shared_sp_overlap)
++                    and shared_stream is not None
++                    and not torch.cuda.is_current_stream_capturing()
++                ):
++                    _x_fp8.record_stream(shared_stream)
++                    _x_scale.record_stream(shared_stream)
++                _hs_ptr = hidden_states.data_ptr()
++                _rd_qm._prequant = (_hs_ptr, _x_fp8, _x_scale)
++                _gu_qm._prequant = (_hs_ptr, _x_fp8, _x_scale)
++            elif (
++                not shared_sp_overlap
++                and not fine_grained_overlap
++                and hasattr(_gu_qm, "apply_prequantized")
++                and not self.shared_experts.gate_up_proj.gather_output
++                and self.shared_experts.gate_up_proj.bias is None
++                and not torch.cuda.is_current_stream_capturing()
++                and os.environ.get("SGLANG_K3_SHARED_TP8_FP8_AG", "1") != "0"
++            ):
++                # DP2 SharedTP8 prefill: quantize local hidden_states ONCE, share
++                # with routed_expert_down_proj, and AllGather FP8 (50% NVLink bytes
++                # + eliminates 8x redundant quantization across 92 MoE layers).
++                shared_fp8_local, shared_scale_local = _rd_qm.quantize_2d(
++                    hidden_states
++                )
++                _rd_qm._prequant = (
++                    hidden_states.data_ptr(),
++                    shared_fp8_local,
++                    shared_scale_local,
++                )
++
+         # Give the NPU shared-expert branch (or CUDA SharedTP8 SP overlap on
+         # alt_streams[1]) a head start. At this point hidden_states is the
+         # decoder layer's post-attention RMSNorm output.
+@@ -2041,9 +2226,34 @@ class KimiK3MoE(nn.Module):
+             # launches; the collective itself has already completed above.
+             out = hidden_states.new_empty((0, hidden_states.shape[1]))
+         else:
+-            latent = self._reduce_latent(expert_output)
+-            # up_proj is replicated, so the routed output is now fully reduced.
+-            out, _ = self.routed_expert_up_proj(latent)
++            _up_qm = getattr(self.routed_expert_up_proj, "quant_method", None)
++            _fused_latent = None
++            if (
++                not self._routed_needs_reduce
++                and isinstance(self.routed_expert_norm, RMSNorm)
++                and hasattr(_up_qm, "apply_prequantized")
++                and self.routed_expert_up_proj.bias is None
++                and expert_output.is_cuda
++                and expert_output.dim() == 2
++                and 0 < expert_output.shape[0] <= 2048
++            ):
++                from sglang.srt.layers.quantization.kimi_k3_fused_fp8_quant import (
++                    rmsnorm_rowwise_fp8_quant,
++                )
++
++                _fused_latent = rmsnorm_rowwise_fp8_quant(
++                    expert_output,
++                    self.routed_expert_norm.weight.data,
++                    self.routed_expert_norm.variance_epsilon,
++                )
++            if _fused_latent is not None:
++                out = _up_qm.apply_prequantized(
++                    self.routed_expert_up_proj, _fused_latent[0], _fused_latent[1]
++                )
++            else:
++                latent = self._reduce_latent(expert_output)
++                # up_proj is replicated, so the routed output is now fully reduced.
++                out, _ = self.routed_expert_up_proj(latent)
+         wait_and_finalize_shared_experts()
+         if shared_output is not None:
+             # tp1 shared experts (SP-MoE) are complete per-rank; TP-sharded
+diff --git a/python/sglang/srt/speculative/dflash_worker_v2.py b/python/sglang/srt/speculative/dflash_worker_v2.py
+index 84d505e..aa5c536 100644
+--- a/python/sglang/srt/speculative/dflash_worker_v2.py
++++ b/python/sglang/srt/speculative/dflash_worker_v2.py
+@@ -119,6 +119,9 @@ from sglang.srt.speculative.domino_utils import (
+     domino_greedy_rollout,
+     validate_domino_runtime,
+ )
++from sglang.srt.speculative.dp_spec_prefill_coordination import (
++    DPSpecPrefillCoordinationPlan,
++)
+ from sglang.srt.speculative.draft_parallel import (
+     model_draft_parallel_spec,
+     resolve_draft_parallel_layout,
+@@ -776,6 +779,16 @@ class DFlashWorkerV2(BaseSpecWorker):
+             )
+         )
+         self._adaptive_block_states: dict[int, DFlashBlockRuntimeState] = {}
++        self.enable_dp_spec_prefill_coordination = (
++            envs.SGLANG_ENABLE_DP_SPEC_PREFILL_COORDINATION.get()
++            and self._adaptive_block_policy is None
++        )
++        if self.enable_dp_spec_prefill_coordination and get_parallel().tp_rank == 0:
++            logger.info(
++                "DFLASH DP spec/prefill coordination enabled (block_size=%d, "
++                "heterogeneous extend+verify steps allowed without peer IDLE bubble).",
++                int(self.block_size),
++            )
+         if self._is_domino and self.block_size <= 1:
+             raise ValueError(
+                 "DFLASH Domino requires speculative_num_draft_tokens > 1, "
+@@ -3261,13 +3274,60 @@ class DFlashWorkerV2(BaseSpecWorker):
+             with torch.inference_mode(), draft_tp_context(self.draft_parallel_layout):
+                 target_hidden = self.draft_model.project_target_hidden(target_hidden)
+ 
+-        key = (tuple(target_hidden.shape), tuple(cache_loc_2d.shape))
++        raw_bs = int(cache_loc_2d.shape[0])
++        block_size = int(cache_loc_2d.shape[1])
++        use_bucket = (
++            self.lilicorr is None
++            and commit_lens is not None
++            and os.environ.get("SGLANG_DFLASH_AUX_GRAPH_BUCKET", "1") != "0"
++        )
++        if use_bucket:
++            if raw_bs <= 4:
++                padded_bs = raw_bs
++            elif raw_bs <= 16:
++                padded_bs = ((raw_bs + 3) // 4) * 4
++            elif raw_bs <= 32:
++                padded_bs = ((raw_bs + 7) // 8) * 8
++            elif raw_bs <= 64:
++                padded_bs = ((raw_bs + 15) // 16) * 16
++            else:
++                padded_bs = ((raw_bs + 31) // 32) * 32
++        else:
++            padded_bs = raw_bs
++
++        raw_rows = int(target_hidden.shape[0])
++        padded_rows = padded_bs * block_size
++        key = (
++            (padded_rows, int(target_hidden.shape[1])),
++            (padded_bs, block_size),
++        )
+         entry = self._aux_graphs.get(key)
+         inputs = (target_hidden, cache_loc, positions, commit_lens)
+         if entry is None:
+-            static = tuple(torch.empty_like(t) for t in inputs)
+-            for dst, src in zip(static, inputs):
+-                dst.copy_(src)
++            if padded_bs == raw_bs:
++                static = tuple(torch.empty_like(t) for t in inputs)
++                for dst, src in zip(static, inputs):
++                    dst.copy_(src)
++            else:
++                hidden_buf = torch.zeros(
++                    (padded_rows, int(target_hidden.shape[1])),
++                    dtype=target_hidden.dtype,
++                    device=target_hidden.device,
++                )
++                loc_buf = torch.zeros(
++                    (padded_rows,), dtype=cache_loc.dtype, device=cache_loc.device
++                )
++                pos_buf = torch.zeros(
++                    (padded_rows,), dtype=positions.dtype, device=positions.device
++                )
++                commit_buf = torch.zeros(
++                    (padded_bs,), dtype=commit_lens.dtype, device=commit_lens.device
++                )
++                hidden_buf[:raw_rows].copy_(target_hidden)
++                loc_buf[:raw_rows].copy_(cache_loc)
++                pos_buf[:raw_rows].copy_(positions)
++                commit_buf[:raw_bs].copy_(commit_lens)
++                static = (hidden_buf, loc_buf, pos_buf, commit_buf)
+             hidden_buf, loc_buf, pos_buf, commit_buf = static
+ 
+             def append():
+@@ -3275,11 +3335,12 @@ class DFlashWorkerV2(BaseSpecWorker):
+                     target_hidden=hidden_buf,
+                     cache_loc=loc_buf,
+                     positions=pos_buf,
+-                    cache_loc_2d=loc_buf.view(cache_loc_2d.shape),
++                    cache_loc_2d=loc_buf.view(padded_bs, block_size),
+                     commit_lens=commit_buf,
+                     projected=projected,
+                 )
+ 
++            self._join_aux()
+             self._join_mamba_commit()
+             stream = torch.cuda.Stream(device=target_hidden.device)
+             current = torch.cuda.current_stream(target_hidden.device)
+@@ -3290,22 +3351,39 @@ class DFlashWorkerV2(BaseSpecWorker):
+                 append()
+             current.wait_stream(stream)
+             graph = torch.cuda.CUDAGraph()
+-            with torch.cuda.graph(graph, stream=stream):
++            aux_pool = self.__dict__.get("_aux_graph_pool")
++            if aux_pool is None:
++                aux_pool = torch.cuda.graph_pool_handle()
++                self._aux_graph_pool = aux_pool
++            with torch.cuda.graph(graph, pool=aux_pool, stream=stream):
+                 append()
+             current.wait_stream(stream)
+             entry = (static, graph)
+             self._aux_graphs[key] = entry
+-            logger.info("DFLASH aux CUDA graph captured rows=%d", target_hidden.shape[0])
++            logger.info(
++                "DFLASH aux CUDA graph captured rows=%d (raw_bs=%d padded_bs=%d)",
++                padded_rows,
++                raw_bs,
++                padded_bs,
++            )
+         else:
+             # Defensive join before mutating static aux graph input buffers.
+             self._join_aux()
+-            if self._batched_small_copy and try_small_copy(
+-                list(entry[0][1:]), list(inputs[1:])
+-            ):
+-                entry[0][0].copy_(inputs[0])
++            if padded_bs == raw_bs:
++                if self._batched_small_copy and try_small_copy(
++                    list(entry[0][1:]), list(inputs[1:])
++                ):
++                    entry[0][0].copy_(inputs[0])
++                else:
++                    for dst, src in zip(entry[0], inputs):
++                        dst.copy_(src)
+             else:
+-                for dst, src in zip(entry[0], inputs):
+-                    dst.copy_(src)
++                hidden_buf, loc_buf, pos_buf, commit_buf = entry[0]
++                hidden_buf[:raw_rows].copy_(target_hidden)
++                loc_buf[:raw_rows].copy_(cache_loc)
++                pos_buf[:raw_rows].copy_(positions)
++                commit_buf[:raw_bs].copy_(commit_lens)
++                commit_buf[raw_bs:].zero_()
+         if self._aux_overlap:
+             self._replay_aux_overlapped(entry[1])
+             if after_input_copy is not None:
+@@ -4414,9 +4492,32 @@ class DFlashWorkerV2(BaseSpecWorker):
+                 on_publish(batch_output.new_seq_lens)
+             return batch_output
+         self._validate_phase1_sampling_support(batch)
++        coord_plan = None
++        if (
++            batch.is_extend_in_batch
++            and self.enable_dp_spec_prefill_coordination
++            and batch.dp_spec_prefill_coordination_metadata is not None
++        ):
++            candidate_plan = DPSpecPrefillCoordinationPlan(
++                *batch.dp_spec_prefill_coordination_metadata,
++                draft_width=int(self.block_size),
++                verify_width=int(self.block_size),
++            )
++            if candidate_plan.heterogeneous:
++                coord_plan = candidate_plan
++                if not getattr(self, "_dp_coord_het_logged", False) and get_parallel().attn_tp_rank == 0:
++                    self._dp_coord_het_logged = True
++                    logger.info(
++                        "DFLASH DP spec/prefill coordination: heterogeneous step active "
++                        "(dp=%d mode=%s counts=%s)",
++                        get_parallel().attn_dp_rank,
++                        batch.forward_mode.name,
++                        candidate_plan.counts,
++                    )
++
+         if (
+             batch.forward_mode.is_extend()
+-            or batch.is_extend_in_batch
++            or (batch.is_extend_in_batch and coord_plan is None)
+             or batch.forward_mode.is_idle()
+             or not batch.reqs
+         ):
+@@ -4426,7 +4527,15 @@ class DFlashWorkerV2(BaseSpecWorker):
+             self._join_aux()
+             self._join_mamba_commit()
+ 
+-        if batch.forward_mode.is_extend() or batch.is_extend_in_batch:
++        if batch.forward_mode.is_extend() or (
++            batch.is_extend_in_batch and coord_plan is None
++        ):
++            if coord_plan is not None:
++                rank = get_parallel().attn_dp_rank
++                target_local_only = len(batch.global_num_tokens) == 1
++                coord_plan.apply(
++                    batch, "target", rank, local_only=target_local_only
++                )
+             self._activate_adaptive_block(self.__dict__.get("max_block_size", self.block_size))
+             self._wait_for_fused_hicache_load(batch)
+             # Target prefill: capture DFlash aux hidden states for prompt tokens.
+@@ -4528,6 +4637,12 @@ class DFlashWorkerV2(BaseSpecWorker):
+ 
+         if batch.forward_mode.is_idle():
+             self._activate_adaptive_block_for_batch(0, batch=batch)
++            if coord_plan is not None:
++                rank = get_parallel().attn_dp_rank
++                target_local_only = len(batch.global_num_tokens) == 1
++                coord_plan.apply(
++                    batch, "target", rank, local_only=target_local_only
++                )
+             # Under dp attention an idle DP rank must still run the target
+             # verify forward (IDLE mode) so its cross-DP collectives stay in
+             # lockstep with the active DP group; the draft block's
+@@ -4737,6 +4852,14 @@ class DFlashWorkerV2(BaseSpecWorker):
+                     seq_lens_cpu[i] = req.kv.kv_allocated_len
+                 draft_seq_lens_sum = int(seq_lens_cpu.sum())
+ 
++        # Under DP spec/prefill coordination, the draft forward is DP-local
++        # (attn_tp only) so an active decoding DP rank can still replay its
++        # local draft CUDA graph while a peer DP rank prepares an extend step.
++        draft_can_run_cg = (
++            bool(batch.can_run_dp_draft_cuda_graph)
++            if coord_plan is not None
++            else batch.can_run_decode_cuda_graph
++        )
+         forward_batch = ForwardBatch(
+             forward_mode=ForwardMode.TARGET_VERIFY,
+             batch_size=bs,
+@@ -4757,11 +4880,11 @@ class DFlashWorkerV2(BaseSpecWorker):
+                 else None
+             ),
+             global_num_token_non_padded_cpu=bs * block_size,
+-            can_run_decode_cuda_graph=batch.can_run_decode_cuda_graph,
++            can_run_decode_cuda_graph=draft_can_run_cg,
+         )
+         # Graph eligibility follows the target batch (the scheduler's DP vote),
+         # as for the DSpark draft; the draft keys its graph by local batch size.
+-        forward_batch.can_run_decode_cuda_graph = batch.can_run_decode_cuda_graph
++        forward_batch.can_run_decode_cuda_graph = draft_can_run_cg
+         # The draft block writes the whole window. A compact draft reads its
+         # own `req_to_token` rows over its own lengths.
+         draft_translator = self.draft_model_runner.kv_index_translator
+@@ -4987,6 +5110,12 @@ class DFlashWorkerV2(BaseSpecWorker):
+         # and BEFORE prepare_for_verify / target_worker.forward_batch_generation
+         # mutates mamba_cache_indices or reads committed SSM/conv state.
+         self._join_mamba_commit()
++        if coord_plan is not None:
++            rank = get_parallel().attn_dp_rank
++            target_local_only = len(batch.global_num_tokens) == 1
++            coord_plan.apply(
++                batch, "target", rank, local_only=target_local_only
++            )
+         verify_forward_batch, _ = verify_input.prepare_for_verify(
+             batch,
+             self.target_worker,
+diff --git a/python/sglang/srt/speculative/spec_utils.py b/python/sglang/srt/speculative/spec_utils.py
+index 71a5385..0fb59b2 100644
+--- a/python/sglang/srt/speculative/spec_utils.py
++++ b/python/sglang/srt/speculative/spec_utils.py
+@@ -625,6 +625,69 @@ def generate_simulated_accept_index_device(
+     return sim_accept_index
+ 
+ 
++def _traverse_tree_dfs(
++    curr: int,
++    retrieve_next_token: torch.Tensor,
++    retrieve_next_sibling: torch.Tensor,
++    parent_pos: int,
++    draft_tokens: torch.Tensor,
++    grammar: BaseGrammarObject,
++    allocate_token_bitmask: torch.Tensor,
++    vocab_size: Optional[int],
++):
++    if curr == 0:
++        # the first token generated by the target model, and thus it is always
++        # accepted from the previous iteration
++        is_accepted = True
++    else:
++        parent_bitmask = allocate_token_bitmask[parent_pos]
++        current_token = draft_tokens[curr]
++        if vocab_size and current_token >= vocab_size:
++            is_accepted = False
++        else:
++            # 32 boolean bitmask values are packed into 32-bit integers
++            is_accepted = (
++                parent_bitmask[current_token // 32] & (1 << (current_token % 32))
++            ) != 0
++
++    if is_accepted:
++        if curr != 0:
++            # Accept the current token
++            grammar.accept_token(int(draft_tokens[curr]))
++        if not grammar.is_terminated():
++            # Generate the bitmask for the current token
++            grammar.fill_vocab_mask(allocate_token_bitmask, curr)
++            if retrieve_next_token[curr] != -1:
++                # Visit the child node
++                _traverse_tree_dfs(
++                    int(retrieve_next_token[curr]),
++                    retrieve_next_token,
++                    retrieve_next_sibling,
++                    curr,
++                    draft_tokens,
++                    grammar,
++                    allocate_token_bitmask,
++                    vocab_size,
++                )
++
++        if curr != 0:
++            # Rollback the current token
++            grammar.rollback(1)
++
++    if retrieve_next_sibling[curr] != -1:
++        # Visit the sibling node
++        _traverse_tree_dfs(
++            int(retrieve_next_sibling[curr]),
++            retrieve_next_token,
++            retrieve_next_sibling,
++            parent_pos,
++            draft_tokens,
++            grammar,
++            allocate_token_bitmask,
++            vocab_size,
++        )
++
++
+ def traverse_tree(
+     retrieve_next_token: torch.Tensor,
+     retrieve_next_sibling: torch.Tensor,
+@@ -639,58 +702,16 @@ def traverse_tree(
+     assert (
+         retrieve_next_token.shape == retrieve_next_sibling.shape == draft_tokens.shape
+     )
+-
+-    def dfs(
+-        curr: int,
+-        retrieve_next_token: torch.Tensor,
+-        retrieve_next_sibling: torch.Tensor,
+-        parent_pos: int,
+-    ):
+-        if curr == 0:
+-            # the first token generated by the target model, and thus it is always
+-            # accepted from the previous iteration
+-            is_accepted = True
+-        else:
+-            parent_bitmask = allocate_token_bitmask[parent_pos]
+-            current_token = draft_tokens[curr]
+-            if vocab_size and current_token >= vocab_size:
+-                is_accepted = False
+-            else:
+-                # 32 boolean bitmask values are packed into 32-bit integers
+-                is_accepted = (
+-                    parent_bitmask[current_token // 32] & (1 << (current_token % 32))
+-                ) != 0
+-
+-        if is_accepted:
+-            if curr != 0:
+-                # Accept the current token
+-                grammar.accept_token(int(draft_tokens[curr]))
+-            if not grammar.is_terminated():
+-                # Generate the bitmask for the current token
+-                grammar.fill_vocab_mask(allocate_token_bitmask, curr)
+-                if retrieve_next_token[curr] != -1:
+-                    # Visit the child node
+-                    dfs(
+-                        int(retrieve_next_token[curr]),
+-                        retrieve_next_token,
+-                        retrieve_next_sibling,
+-                        curr,
+-                    )
+-
+-            if curr != 0:
+-                # Rollback the current token
+-                grammar.rollback(1)
+-
+-        if retrieve_next_sibling[curr] != -1:
+-            # Visit the sibling node
+-            dfs(
+-                int(retrieve_next_sibling[curr]),
+-                retrieve_next_token,
+-                retrieve_next_sibling,
+-                parent_pos,
+-            )
+-
+-    dfs(0, retrieve_next_token, retrieve_next_sibling, -1)
++    _traverse_tree_dfs(
++        0,
++        retrieve_next_token,
++        retrieve_next_sibling,
++        -1,
++        draft_tokens,
++        grammar,
++        allocate_token_bitmask,
++        vocab_size,
++    )
+ 
+ 
+ def generate_token_bitmask(
+@@ -714,7 +735,11 @@ def generate_token_bitmask(
+     assert len(reqs) == retrieve_next_token_cpu.shape[0]
+     grammar = None
+     for i, req in enumerate(reqs):
+-        if req.grammar is not None:
++        if (
++            req.grammar is not None
++            and not req.grammar.finished
++            and not req.grammar.is_terminated()
++        ):
+             if allocate_token_bitmask is None:
+                 allocate_token_bitmask = req.grammar.allocate_vocab_mask(
+                     vocab_size=vocab_size,

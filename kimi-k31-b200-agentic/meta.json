@@ -1,0 +1,9 @@
+{
+  "slug": "kimi-k31-b200-agentic",
+  "title": "Kimi-K3.1-Pro (2.8T) · 2-Node 16× HGX B200 Agentic 최적화 v9 실행 가이드",
+  "summary": "2노드 16×B200 (DP2·ATTN-TP8·EP16·DCP8 + DeepEP v2) 완전 독립 런북 · 통합 19파일 패치 1줄 적용 · 기존 B200 DP2 기준선 대비 CodingAgent +81~207% (최대 3.07×) · TTFT p50 40s→1.6s · :30000 투명 cache_aware 라우터 · GSM8K 97.50% / 32/32+16/16 30K 통과",
+  "source": "local",
+  "category": "Serving / B200",
+  "date": "2026-12-08",
+  "icon": "⚡"
+}

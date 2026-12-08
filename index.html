@@ -131,6 +131,7 @@
     <input id="q" class="search" type="search" placeholder="제목, 슬러그, 설명, 날짜 검색..." aria-label="아티팩트 검색" />
     <select id="cat" class="select" aria-label="카테고리 필터">
         <option value="all">모든 카테고리</option>
+        <option value="Serving / B200">Serving / B200</option>
         <option value="Serving / B300">Serving / B300</option>
     </select>
   </div>
@@ -140,9 +141,18 @@
       <button type="button" class="pill" data-filter-source="local">Local HTML</button>
   </div>
 
-  <p class="count" id="count">총 2개 아티팩트</p>
+  <p class="count" id="count">총 3개 아티팩트</p>
 
   <section class="list" id="list">
+  <article class="card" data-source="local" data-category="Serving / B200" data-search="kimi-k31-b200-agentic kimi-k3.1-pro (2.8t) · 2-node 16× hgx b200 agentic 최적화 v9 실행 가이드 2노드 16×b200 (dp2·attn-tp8·ep16·dcp8 + deepep v2) 완전 독립 런북 · 통합 19파일 패치 1줄 적용 · 기존 b200 dp2 기준선 대비 codingagent +81~207% (최대 3.07×) · ttft p50 40s→1.6s · :30000 투명 cache_aware 라우터 · gsm8k 97.50% / 32/32+16/16 30k 통과 local html serving / b200 2026-12-08">
+    <div class="card-top">
+      <span class="badge badge-local">Local HTML</span>
+      <span class="badge badge-cat">Serving / B200</span>
+      <span class="date">2026-12-08</span>
+    </div>
+    <a class="card-title" href="./kimi-k31-b200-agentic/">⚡ Kimi-K3.1-Pro (2.8T) · 2-Node 16× HGX B200 Agentic 최적화 v9 실행 가이드</a>
+    <p class="card-summary">2노드 16×B200 (DP2·ATTN-TP8·EP16·DCP8 + DeepEP v2) 완전 독립 런북 · 통합 19파일 패치 1줄 적용 · 기존 B200 DP2 기준선 대비 CodingAgent +81~207% (최대 3.07×) · TTFT p50 40s→1.6s · :30000 투명 cache_aware 라우터 · GSM8K 97.50% / 32/32+16/16 30K 통과</p>
+  </article>
   <article class="card" data-source="local" data-category="Serving / B300" data-search="kimi-k31-b300-agentic kimi-k3.1-pro (2.8t) · hgx b300 agentic 최적화 v2 실행 가이드 kimi-k31-b300 후속 런북 · 통합 11파일 패치 1줄 적용 · 기본값 보수적 고효율 fp8(all_tp8,routed_up,routed_down · dsa_qb/kda_o/gate bf16 보존) · codingagent 8t +62.7% · gpu kv ~+38~44% · 104/104 정확도 local html serving / b300 2026-12-08">
     <div class="card-top">
       <span class="badge badge-local">Local HTML</span>
