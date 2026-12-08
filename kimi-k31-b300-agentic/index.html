@@ -198,8 +198,8 @@ footer a{color:var(--accent);text-decoration:none}
       </div>
       <div class="kpi">
         <div class="k-lbl">GPU HBM KV 캐시 용량</div>
-        <div class="k-val ok">1,065,408 tok/GPU</div>
-        <div class="k-sub">+44.0% (+19.82 GiB/GPU · 총 8.52M)</div>
+        <div class="k-val ok">~1.02M ~ 1.07M /GPU</div>
+        <div class="k-sub">기본 +38%(+4.4G) · 최대 +44%(8.52M)</div>
       </div>
       <div class="kpi">
         <div class="k-lbl">32K 4-Turn TTFT p50</div>
@@ -237,7 +237,8 @@ footer a{color:var(--accent);text-decoration:none}
     <div class="sec-head"><span class="step-num red">30초 기동</span><h2>이미 <code>v8</code> 이미지와 모델이 있는 B300 서버라면 — 바로 실행</h2></div>
     <div class="card">
       <p style="margin-top:0">
-        아래 명령은 <b>GitHub 로그인 없이</b> 정적 에셋에서 통합 패치와 챔피언 런처를 받아 <code>v8</code> 원본에 자동 적용한 뒤 <code>Exp5_Champ</code> 서버를 포트 <code>30000</code>으로 기동합니다. (Host RAM 2 TiB 노드는 자동으로 <code>HICACHE_SIZE=64</code>(512 GiB), 3.5+ TiB 노드는 <code>128</code>(1 TiB) 선택)
+        아래 명령은 <b>GitHub 로그인 없이</b> 정적 에셋에서 통합 패치와 챔피언 런처를 받아 <code>v8</code> 원본에 자동 적용한 뒤 포트 <code>30000</code>으로 기동합니다.
+        기본값은 장문 에이전트 안전성과 KV 효율을 모두 잡은 <b>보수적 고효율 FP8 (<code>all_tp8,routed_up,routed_down,draft_large</code> — 라우터 <code>gate</code> · MLA <code>dsa_qb</code> · KDA <code>kda_o</code> BF16 보존)</b>이며, Host RAM 2 TiB 노드는 자동으로 <code>HICACHE_SIZE=64</code>(512 GiB), 3.5+ TiB 노드는 <code>128</code>(1 TiB)이 선택됩니다.
       </p>
       <div class="codebox">
         <div class="codebar"><span>방법 1) 호스트에서 Docker 1커맨드 즉시 기동 (v8 원본 이미지 자동 패치 포함)</span><div class="codebar-actions"><button class="btn-mini" onclick="copyCode(this)">복사</button></div></div>
@@ -350,8 +351,8 @@ docker build -f Dockerfile.b300-agentic -t sglang:kimi-k31-pro.b300-agentic-v2 .
 
       <div class="tabs" id="profTabs">
         <button class="tab active" data-prof="agentic_champ" onclick="selectProf('agentic_champ')">
-          <div class="t-title"><span>① Agentic Champion</span><span class="pill pill-red">Exp5 · 1순위</span></div>
-          <div class="t-desc"><code>bf16 SSM</code> + HiCache + 7대 최적화 · CodingAgent <code>2,483 out/s</code> · KV <code>+44%</code></div>
+          <div class="t-title"><span>① Agentic Champion</span><span class="pill pill-red">기본 추천</span></div>
+          <div class="t-desc"><code>bf16 SSM</code> + 보수적 FP8(<code>routed_up/down</code>) + HiCache + Coalescer · KV <code>~+38~44%</code></div>
         </button>
         <button class="tab" data-prof="agentic_fp32" onclick="selectProf('agentic_fp32')">
           <div class="t-title"><span>② Strict fp32 Multi-Turn</span><span class="pill pill-blue">엄격 fp32</span></div>
@@ -369,7 +370,7 @@ docker build -f Dockerfile.b300-agentic -t sglang:kimi-k31-pro.b300-agentic-v2 .
           <button data-rt="enroot" onclick="selectRt('enroot')">Enroot + Slurm (srun)</button>
           <button data-rt="bare" onclick="selectRt('bare')">컨테이너 내부 (Bare)</button>
         </div>
-        <span id="profBadge" class="pill pill-blue">TP8 · EP8 · DCP8 · MegaMoE W4A8 · FP8 558L · DFLASH B=4</span>
+        <span id="profBadge" class="pill pill-blue">TP8 · EP8 · DCP8 · MegaMoE W4A8 · FP8 485L (gate/dsa_qb/kda_o BF16) · DFLASH B=4</span>
       </div>
 
       <div class="form-grid">
@@ -407,6 +408,14 @@ docker build -f Dockerfile.b300-agentic -t sglang:kimi-k31-pro.b300-agentic-v2 .
             </select>
           </div>
         </div>
+        <div class="field" style="grid-column:1 / -1">
+          <label>ONLINE FP8 ROWWISE 범위 (라우터 gate는 전 모드 BF16 보존)</label>
+          <select id="inFp8" onchange="renderCmd()">
+            <option value="all_tp8,routed_up,routed_down,draft_large" selected>★ 보수적 고효율 기본값: all_tp8,routed_up,routed_down,draft_large (dsa_qb·kda_o BF16 보존 · 추가 KV +4.40 GiB/GPU ≈ +38%)</option>
+            <option value="all,routed_up,routed_down,draft_large">최대 KV 풀셋 (Exp5 실측): all,routed_up,routed_down,draft_large (+kda_o·dsa_qb · 추가 KV +5.15 GiB/GPU = +44%)</option>
+            <option value="all_tp8,draft_large">v1 동일 FP8 (비트-정확 최적화만): all_tp8,draft_large (Coalescer·DSA Triton·sgl_kernel만 적용, KV 변화 0)</option>
+          </select>
+        </div>
       </div>
 
       <div id="profNote" class="callout ok" style="margin-top:4px"></div>
@@ -423,7 +432,7 @@ docker build -f Dockerfile.b300-agentic -t sglang:kimi-k31-pro.b300-agentic-v2 .
       </div>
 
       <div class="callout info" style="margin-bottom:0">
-        <b>부팅 시간 &amp; 메모리 참고:</b> 첫 실행 시 <code>sm_103a</code> JIT/autotune + 558개 레이어 Online FP8 변환으로 <b>약 5~8분</b> 소요되며, <code>CACHE_DIR</code>를 로컬 NVMe에 유지하면 2회차부터 <b>~2분</b> 내 <code>HTTP 200</code> 준비됩니다. 기동 로그에서 <code>KV Cache is allocated. #tokens: 1065408</code> (기존 <code>739712</code> 대비 <code>+44%</code>)가 찍히면 패치와 Online FP8 확장이 정상 적용된 것입니다.
+        <b>부팅 시간 &amp; 메모리 참고:</b> 첫 실행 시 <code>sm_103a</code> JIT/autotune + Online FP8 변환으로 <b>약 5~8분</b> 소요되며, <code>CACHE_DIR</code>를 로컬 NVMe에 유지하면 2회차부터 <b>~2분</b> 내 <code>HTTP 200</code> 준비됩니다. 기동 로그에서 <code>KV Cache is allocated. #tokens: ~1,015,000+</code> (기본 보수적 FP8 기준, 풀셋 시 <code>1,065,408</code> · 기존 <code>739,712</code> 대비 <code>+37~44%</code>)가 찍히면 패치와 Online FP8 확장이 정상 적용된 것입니다.
       </div>
     </div>
   </section>
@@ -438,7 +447,7 @@ docker build -f Dockerfile.b300-agentic -t sglang:kimi-k31-pro.b300-agentic-v2 .
 <pre id="verifyCmd"></pre>
       </div>
       <ul class="chk">
-        <li><input type="checkbox" /> <span>기동 로그에 <code>#tokens: ~1,065,408</code> (GPU당 KV 100만+ 토큰) 및 <code>Online FP8 rowwise</code> 활성화 확인</span></li>
+        <li><input type="checkbox" /> <span>기동 로그에 <code>#tokens: ≥ 1,000,000</code> (기본 <code>~1.02M</code> / 풀셋 <code>1.065M</code>) 및 <code>Online FP8 Rowwise</code> 활성화 확인</span></li>
         <li><input type="checkbox" /> <span><code>GET /health</code> <code>HTTP 200</code> + <code>--mode smoke</code> 정상 응답 (깨진 토큰/NaN 없음)</span></li>
         <li><input type="checkbox" /> <span><code>sglang:spec_accept_length</code> ≥ <code>2.3</code> (DFLASH2 <code>B=4</code> 정상 가속) &amp; <code>sglang:num_retracted_reqs == 0</code></span></li>
         <li><input type="checkbox" /> <span><code>--mode accuracy</code> <code>32/32</code> (100% 멀티턴 회상 통과)</span></li>
@@ -517,7 +526,8 @@ docker build -f Dockerfile.b300-agentic -t sglang:kimi-k31-pro.b300-agentic-v2 .
         </table>
       </div>
       <div class="callout ok">
-        <b>정확도 &amp; Soak 최종 사인오프 (100% 무손실):</b> 11K 4턴 회상 <b><code>32/32</code></b> + 수학 <b><code>24/24</code></b> + 30K 장문 4턴 회상 <b><code>16/16</code></b> (10.2s) + 4,224턴 풀 벤치마크 직후 무플러시 Soak 회상 <b><code>32/32</code></b> (15.5s) = 총 <b><code>104/104</code> PASS</b>, 에러 0, Retraction 0.
+        <b>정확도 &amp; 프로덕션 기본값 안내:</b> 위 표의 <code>Exp5</code> 실측은 풀셋(<code>all,routed_up,routed_down,draft_large</code>)에서 11K 4턴 회상 <b><code>32/32</code></b> + 수학 <b><code>24/24</code></b> + 30K 4턴 회상 <b><code>16/16</code></b> + 4,224턴 직후 Soak <b><code>32/32</code></b> = 총 <b><code>104/104</code> PASS</b>(에러 0, Retraction 0)를 통과했습니다.<br />
+        다만 <b>초장문(60K–140K+) · 다턴(50–500턴) 롤아웃 안전성</b>까지 고려해 본 가이드의 <b>기본 실행값은 <code>all_tp8,routed_up,routed_down,draft_large</code></b>로 설정했습니다. 어텐션 스코어(<code>Q·Kᵀ</code>)에 직접 들어가는 MLA <code>dsa_qb</code>(24L)와 <code>kda_o</code>(69L), 라우터 <code>gate</code>(92L)를 모두 <b>BF16으로 보존</b>하면서도 추가 KV 절감량의 <b>85%(<code>+4.40 GiB/GPU</code>)</b>와 핵심 속도 이득을 그대로 챙기는 가성비 최적점입니다.
       </div>
 
       <h3>[4-2] CUPTI 커널 레벨 전후 비교 (<code>16K 3T c=64</code>, 4PF + 4DC = 8스텝)</h3>
@@ -546,7 +556,7 @@ docker build -f Dockerfile.b300-agentic -t sglang:kimi-k31-pro.b300-agentic-v2 .
           </thead>
           <tbody>
             <tr><td><b>OPT 1</b></td><td><b>포화도 인식 Agentic 프리필 병합기</b></td><td><code>srt/managers/scheduler.py</code></td><td>소형 델타 프리필(<code>&lt;16K tok</code>)을 디코드 중 <code>8</code>스텝(포화≥85% 시 <code>3</code>스텝) 병합 → 프리필 횟수 <code>3.4×</code> 감소</td></tr>
-            <tr><td><b>OPT 2</b></td><td><b>Online Rowwise FP8 전면 확장</b></td><td><code>kimi_k3_online_fp8_rowwise.py</code>, <code>kimi_k3.py</code></td><td><code>all,routed_up,routed_down,draft_large</code> 558L FP8화 (<code>gate</code> BF16/FP32 유지, <code>_front_w</code> 분리) → <b><code>+19.82 GiB/GPU</code></b> KV 확보</td></tr>
+            <tr><td><b>OPT 2</b></td><td><b>Online Rowwise FP8 확장 (<code>routed_up/down</code>)</b></td><td><code>kimi_k3_online_fp8_rowwise.py</code>, <code>kimi_k3.py</code></td><td>기본 <code>all_tp8,routed_up,routed_down,draft_large</code> 485L FP8화 (<code>gate</code>·<code>dsa_qb</code>·<code>kda_o</code> BF16 보존, <code>_front_w</code> 분리 → <b><code>+4.40 GiB/GPU</code></b> 추가 KV; 풀셋 <code>all,...</code> 578L 시 <code>+5.15 GiB</code> / 누적 <code>19.82 GiB</code>)</td></tr>
             <tr><td><b>OPT 3</b></td><td><b><code>sgl_kernel.fp8_scaled_mm</code> Fast Decode</b></td><td><code>kimi_k3_online_fp8_rowwise.py</code></td><td><code>M≤512</code>(<code>out≠None</code> <code>M≤64</code>) 고속 디스패치 (<code>10.4 µs/회</code>); <code>shared_experts</code>만 <code>allow_sgl_fp8=False</code>로 MegaMoE SM 경합 원천 차단</td></tr>
             <tr><td><b>OPT 4</b></td><td><b>Balanced 2-Subchunk DSA + Triton Unpack</b></td><td><code>srt/layers/attention/dsa/dsa_indexer.py</code></td><td><code>2×TP</code> LPT 페어링으로 KV skew <code>1.875→1.00×</code> + 균일 <code>ncclAllGather</code> 100% + Triton <code>int64</code> 언팩 (<code>3.23×</code>)</td></tr>
             <tr><td><b>OPT 5</b></td><td><b>MoE <code>hidden_states</code> FP8 1회 재사용</b></td><td><code>kimi_k3.py</code>, <code>kimi_k3_online_fp8_rowwise.py</code></td><td>92L <code>routed_down</code> &amp; <code>shared_experts.gate_up</code> 간 <code>data_ptr()</code> 매칭 + <code>record_stream</code> 공유 (<code>small_batch quant -69.2%</code>)</td></tr>
@@ -586,17 +596,21 @@ docker build -f Dockerfile.b300-agentic -t sglang:kimi-k31-pro.b300-agentic-v2 .
         • <code>DRAFT_TOKENS=5</code>는 전 6종 <code>-1.2~-4.9%</code>, <code>3</code>은 <code>8K c=192 -6.8%</code> 퇴보 확인 — <code>4</code>가 전역 최적점입니다.
       </div>
       <div class="guard ok">
-        <div class="g-title">6. 💡 실측 기각 항목 (다시 시도할 필요 없음)</div>
-        • <code>--hicache-io-backend direct</code> (백업 <code>+11%</code> 지연 → 기본 <code>kernel / page_first</code> 유지)<br />
-        • <code>SGLANG_K3_SIDE_STREAM_MAX_TOKENS=768</code> (5/6 워크로드 하락 → <code>512</code> 유지)<br />
-        • <code>NCCL_PROTO=Simple</code> (NVLS와 동일, 이득 0) · <code>--enable-nvidia-megakernel</code> (대배치 금지)
+        <div class="g-title">6. 💡 장문 롤아웃 FP8 정밀도 티어 선택 가이드</div>
+        • <b>기본 추천</b> (<code>all_tp8,routed_up,routed_down,draft_large</code>): <code>gate</code>·<code>dsa_qb</code>·<code>kda_o</code> BF16 보존 + 추가 KV <code>+4.40 GiB/GPU</code>(85%) 확보.<br />
+        • <b>최대 KV</b> (<code>all,routed_up,routed_down,draft_large</code>): <code>Exp5</code> 실측 풀셋 (<code>+5.15 GiB/GPU</code>, GPU KV <code>1.065M</code>).<br />
+        • <b>v1 동일 FP8</b> (<code>all_tp8,draft_large</code>): FP8 범위 변동 0, 비트-정확 최적화(Coalescer·DSA Triton·<code>sgl_kernel</code>)만 적용.
+      </div>
+      <div class="guard warn" style="grid-column:1 / -1">
+        <div class="g-title">7. 💡 실측 기각 항목 (다시 시도할 필요 없음)</div>
+        • <code>--hicache-io-backend direct</code> (백업 <code>+11%</code> 지연 → 기본 <code>kernel / page_first</code> 유지) · <code>SGLANG_K3_SIDE_STREAM_MAX_TOKENS=768</code> (5/6 워크로드 하락 → <code>512</code> 유지) · <code>NCCL_PROTO=Simple</code> (NVLS와 동일, 이득 0) · <code>--enable-nvidia-megakernel</code> (대배치 금지)
       </div>
     </div>
   </section>
 
   <footer>
     <span>Base Image: <code>ghcr.io/lg-ai-exaone-lab/sglang:kimi-k31-pro.261129</code> + <a href="./assets/b300_agentic_opt.patch" download><code>b300_agentic_opt.patch</code></a> (11 files)</span>
-    <span><a href="../kimi-k31-b300/">← 이전 가이드 (v1)</a> · <a href="../">전체 아티팩트 목록</a> · Updated 2026-12-07</span>
+    <span><a href="../kimi-k31-b300/">← 이전 가이드 (v1)</a> · <a href="../">전체 아티팩트 목록</a> · Updated 2026-12-08</span>
   </footer>
 </div>
 
@@ -607,19 +621,19 @@ let curRt = "docker";
 
 const PROF_META = {
   agentic_champ: {
-    badge: "TP8 · EP8 · DCP8 · MegaMoE W4A8 · Online FP8 558L · bf16 SSM · HiCache · Coalescer",
+    badge: "TP8 · EP8 · DCP8 · MegaMoE W4A8 · FP8 485L (gate/dsa_qb/kda_o BF16) · bf16 SSM · HiCache · Coalescer",
     fname: "start_k31_b300_agentic_champ.sh",
-    note: "<b>① Agentic Champion (<code>Exp5_Champ</code> — 1순위 추천):</b> <code>Online FP8 (all,routed_up,routed_down,draft_large)</code>로 GPU KV <code>+44%</code> (1.065M tok/GPU), <code>sgl_kernel.fp8_scaled_mm</code> Fast Decode, Balanced 2-Subchunk DSA + Triton <code>int64</code> Unpack, Adaptive Prefill Coalescer를 모두 활성화합니다. CodingAgent 8T <b>2,483 out/s (+62.7%)</b>, 104/104 정확도 검증 완료.",
+    note: "<b>① Agentic Champion (기본 추천 — 보수적 고효율):</b> 기본값 <code>all_tp8,routed_up,routed_down,draft_large</code>로 라우터 <code>gate</code>·MLA <code>dsa_qb</code>·KDA <code>kda_o</code>를 BF16으로 보존하면서 추가 GPU KV의 85%(<code>+4.40 GiB/GPU</code>, ~1.02M tok/GPU)를 확보합니다. Adaptive Prefill Coalescer + Balanced 2-Subchunk DSA + <code>sgl_kernel</code> Fast Decode 전부 활성화.",
     defMaxReq: 192
   },
   agentic_fp32: {
-    badge: "TP8 · EP8 · DCP8 · MegaMoE W4A8 · Online FP8 558L · Strict fp32 SSM · HiCache",
+    badge: "TP8 · EP8 · DCP8 · MegaMoE W4A8 · FP8 485L (gate/dsa_qb/kda_o BF16) · Strict fp32 SSM · HiCache",
     fname: "start_k31_b300_agentic_fp32.sh",
-    note: "<b>② Strict <code>fp32</code> Multi-Turn:</b> Mamba SSM 상태를 <code>float32</code>로 유지하면서 7대 Agentic 최적화와 GPU KV <code>+19.82 GiB/GPU</code> 절감 효과를 모두 적용합니다 (<code>max_mamba=384</code>, <code>c=128</code>).",
+    note: "<b>② Strict <code>fp32</code> Multi-Turn (100K+ 초장문 최우선 안전):</b> Mamba SSM 상태를 <code>float32</code>로 유지하면서 <code>routed_up/down</code> FP8(<code>+4.40 GiB/GPU</code>)과 모든 비트-정확 최적화를 적용합니다 (<code>max_mamba=384</code>, <code>c=128</code>).",
     defMaxReq: 128
   },
   bulk: {
-    badge: "TP8 · EP8 · DCP8 · MegaMoE W4A8 (RES_SMS=24) · Online FP8 558L · No Radix",
+    badge: "TP8 · EP8 · DCP8 · MegaMoE W4A8 (RES_SMS=24) · FP8 485L · No Radix",
     fname: "start_k31_b300_bulk.sh",
     note: "<b>③ Bulk / Offline 대량 생성:</b> 단일 턴 비캐시 대량 생성용 프로파일입니다 (<code>--disable-radix-cache</code>, <code>--dsa-prefill-backend trtllm</code>, <code>MEGA_MOE_RESERVED_SMS=24</code>, <code>c=320</code>).",
     defMaxReq: 320
@@ -658,6 +672,7 @@ function buildInnerScript() {
   const hicache = val("inRam", "64");
   const maxReq  = val("inMaxReq", String(PROF_META[curProf].defMaxReq));
   const doPatch = val("inPatch", "1") === "1";
+  const fp8Spec = val("inFp8", "all_tp8,routed_up,routed_down,draft_large");
 
   const lines = [];
   if (doPatch) {
@@ -708,7 +723,7 @@ function buildInnerScript() {
     `export SGLANG_K3_AR_FUSION=0`,
     `export SGLANG_K3_SP_ATTN_RES=1`,
     `export SGLANG_K3_ATTN_RES_FUSED_DELTA=1`,
-    `export SGLANG_K3_ONLINE_FP8_ROWWISE="all,routed_up,routed_down,draft_large"`,
+    `export SGLANG_K3_ONLINE_FP8_ROWWISE="${fp8Spec}"`,
     `export SGLANG_K3_ONLINE_FP8_SGL_KERNEL=1`,
     `export SGLANG_K3_ONLINE_FP8_SGL_KERNEL_MAX_M=512`,
     `export SGLANG_K3_ONLINE_FP8_SGL_KERNEL_OUT_MAX_M=64`,

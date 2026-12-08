@@ -92,8 +92,11 @@ export SGLANG_K3_AR_FUSION="${SGLANG_K3_AR_FUSION:-0}"
 export SGLANG_K3_SP_ATTN_RES="${SGLANG_K3_SP_ATTN_RES:-1}"
 export SGLANG_K3_ATTN_RES_FUSED_DELTA="${SGLANG_K3_ATTN_RES_FUSED_DELTA:-1}"
 
-# Online Rowwise FP8 (558 projections: +19.82 GiB/GPU -> +44% GPU KV) + Fast Decode sgl_kernel
-export SGLANG_K3_ONLINE_FP8_ROWWISE="${SGLANG_K3_ONLINE_FP8_ROWWISE:-all,routed_up,routed_down,draft_large}"
+# Online Rowwise FP8 (Conservative High-ROI Default: 485 target proj + draft)
+# - Converts v1-verified all_tp8 + replicated routed_up/routed_down (+4.40 GiB/GPU -> ~85% of max KV gain)
+# - Keeps router gate (92L), MLA q_b_proj (dsa_qb, 24L), and KDA o_proj (kda_o, 69L) in BF16 for long-horizon agentic safety
+# - For absolute max KV (+44%, Exp5_Champ), override: SGLANG_K3_ONLINE_FP8_ROWWISE="all,routed_up,routed_down,draft_large"
+export SGLANG_K3_ONLINE_FP8_ROWWISE="${SGLANG_K3_ONLINE_FP8_ROWWISE:-all_tp8,routed_up,routed_down,draft_large}"
 export SGLANG_K3_ONLINE_FP8_SGL_KERNEL="${SGLANG_K3_ONLINE_FP8_SGL_KERNEL:-1}"
 export SGLANG_K3_ONLINE_FP8_SGL_KERNEL_MAX_M="${SGLANG_K3_ONLINE_FP8_SGL_KERNEL_MAX_M:-512}"
 export SGLANG_K3_ONLINE_FP8_SGL_KERNEL_OUT_MAX_M="${SGLANG_K3_ONLINE_FP8_SGL_KERNEL_OUT_MAX_M:-64}"
