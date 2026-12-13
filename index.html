@@ -133,6 +133,7 @@
         <option value="all">모든 카테고리</option>
         <option value="Serving / B200">Serving / B200</option>
         <option value="Serving / B300">Serving / B300</option>
+        <option value="Training / 1M LoopRes">Training / 1M LoopRes</option>
     </select>
   </div>
 
@@ -141,9 +142,18 @@
       <button type="button" class="pill" data-filter-source="local">Local HTML</button>
   </div>
 
-  <p class="count" id="count">총 3개 아티팩트</p>
+  <p class="count" id="count">총 4개 아티팩트</p>
 
   <section class="list" id="list">
+  <article class="card" data-source="local" data-category="Training / 1M LoopRes" data-search="k3-750b-120n-loopres-1m-handoff-20261213 k-exaone3 750b loopres (k=2, expert-tied) 1m · 120노드 최속 학습 실전 인계서 120노드(kexaone 127×8×b200) 750b loopres k=2 option c 98l + experts_and_ced_kv 1m 최속 학습 인계서 · 통합 stacked pr 3건(exaone-kernels#15, megatron-lm#40, megatron-bridge#36) · 112n(0-spine, 3.16~3.28 ef/s) vs 120n(3.12~3.23 ef/s, -8.2g vram) · 복사-붙여넣기 레시피 &amp; 오픈데이 35분 검증 스위트 local html training / 1m loopres 2026-12-13">
+    <div class="card-top">
+      <span class="badge badge-local">Local HTML</span>
+      <span class="badge badge-cat">Training / 1M LoopRes</span>
+      <span class="date">2026-12-13</span>
+    </div>
+    <a class="card-title" href="./k3-750b-120n-loopres-1m-handoff-20261213/">🚀 K-EXAONE3 750B LoopRes (k=2, Expert-Tied) 1M · 120노드 최속 학습 실전 인계서</a>
+    <p class="card-summary">120노드(kexaone 127×8×B200) 750B LoopRes k=2 Option C 98L + experts_and_ced_kv 1M 최속 학습 인계서 · 통합 Stacked PR 3건(exaone-kernels#15, Megatron-LM#40, Megatron-Bridge#36) · 112n(0-Spine, 3.16~3.28 EF/s) vs 120n(3.12~3.23 EF/s, -8.2G VRAM) · 복사-붙여넣기 레시피 &amp; 오픈데이 35분 검증 스위트</p>
+  </article>
   <article class="card" data-source="local" data-category="Serving / B200" data-search="kimi-k31-b200-agentic kimi-k3.1-pro (2.8t) · 2-node 16× hgx b200 agentic 최적화 v9 실행 가이드 2노드 16×b200 (dp2·attn-tp8·ep16·dcp8 + deepep v2) 완전 독립 런북 · 통합 19파일 패치 1줄 적용 · 기존 b200 dp2 기준선 대비 codingagent +81~207% (최대 3.07×) · ttft p50 40s→1.6s · :30000 투명 cache_aware 라우터 · gsm8k 97.50% / 32/32+16/16 30k 통과 local html serving / b200 2026-12-08">
     <div class="card-top">
       <span class="badge badge-local">Local HTML</span>
