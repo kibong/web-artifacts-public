@@ -1,0 +1,581 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="robots" content="noindex,nofollow" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>K-EXAONE3 750B LoopRes 1M — 무엇을 어떻게 최적화했는가 (한눈에 보는 요약 가이드)</title>
+<style>
+:root{
+  --ground:#F5F7FB; --surface:#FFFFFF; --surface-2:#F8FAFC; --ink:#151B26; --muted:#566171; --rule:#D5DCE6;
+  --accent:#2563EB; --accent-soft:#EFF6FF;
+  --ok:#15803D; --ok-soft:#DCFCE7;
+  --purple:#7C3AED; --purple-soft:#F3E8FF;
+  --warn:#B45309; --warn-soft:#FEF3C7;
+  --hero:#E11D48; --hero-soft:#FFF1F2;
+  --code-bg:#0F172A; --code-ink:#E2E8F0; --inline-bg:#E8EEF6; --inline-ink:#0F172A;
+  --sans:"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,-apple-system,sans-serif;
+  --head:"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif;
+  --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --ground:#0B0F17; --surface:#121826; --surface-2:#171F30; --ink:#E6EBF3; --muted:#94A3B8; --rule:#273244;
+    --accent:#60A5FA; --accent-soft:#172554;
+    --ok:#4ADE80; --ok-soft:#132F21;
+    --purple:#A78BFA; --purple-soft:#261A47;
+    --warn:#FBBF24; --warn-soft:#34260E;
+    --hero:#FB7185; --hero-soft:#3B1222;
+    --code-bg:#090D16; --code-ink:#E2E8F0; --inline-bg:#1E293B; --inline-ink:#F1F5F9;
+  }
+}
+:root[data-theme="dark"]{
+  --ground:#0B0F17; --surface:#121826; --surface-2:#171F30; --ink:#E6EBF3; --muted:#94A3B8; --rule:#273244;
+  --accent:#60A5FA; --accent-soft:#172554;
+  --ok:#4ADE80; --ok-soft:#132F21;
+  --purple:#A78BFA; --purple-soft:#261A47;
+  --warn:#FBBF24; --warn-soft:#34260E;
+  --hero:#FB7185; --hero-soft:#3B1222;
+  --code-bg:#090D16; --code-ink:#E2E8F0; --inline-bg:#1E293B; --inline-ink:#F1F5F9;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--ground);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.72;padding:0 16px}
+.wrap{max-width:1060px;margin:0 auto;padding:20px 0 88px}
+
+.topbar{position:sticky;top:0;z-index:40;background:color-mix(in srgb,var(--ground) 90%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--rule);margin:0 -16px 22px;padding:10px 16px}
+.topbar-in{max-width:1060px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.nav{display:flex;gap:4px;flex-wrap:wrap}
+.nav a{text-decoration:none;color:var(--muted);font-size:12.5px;font-weight:600;padding:5px 9px;border-radius:8px}
+.nav a:hover{color:var(--accent);background:var(--accent-soft)}
+.theme-btn{background:var(--surface);border:1px solid var(--rule);color:var(--ink);font-family:var(--sans);font-size:12.5px;font-weight:600;padding:5px 11px;border-radius:8px;cursor:pointer}
+.theme-btn:hover{border-color:var(--accent);color:var(--accent)}
+
+header.hero{background:var(--surface);border:1px solid var(--rule);border-radius:18px;padding:30px 30px 26px;margin-bottom:20px;box-shadow:0 6px 24px rgba(15,23,42,.05)}
+.eyebrow{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.pill{display:inline-block;padding:3px 10px;border-radius:999px;font-size:11.5px;font-weight:700;font-family:var(--mono)}
+.pill-blue{background:var(--accent-soft);color:var(--accent)}
+.pill-ok{background:var(--ok-soft);color:var(--ok)}
+.pill-purple{background:var(--purple-soft);color:var(--purple)}
+.pill-red{background:var(--hero-soft);color:var(--hero)}
+.pill-warn{background:var(--warn-soft);color:var(--warn)}
+h1{font-family:var(--head);font-size:27px;line-height:1.32;margin:0 0 10px;letter-spacing:-.02em}
+.lead{margin:0;color:var(--muted);font-size:15px;max-width:860px}
+
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:20px}
+@media(max-width:820px){.kpis{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:480px){.kpis{grid-template-columns:1fr}}
+.kpi{background:var(--surface-2);border:1px solid var(--rule);border-radius:13px;padding:14px 15px}
+.kpi .lbl{font-size:11.5px;font-weight:700;color:var(--muted);margin-bottom:4px}
+.kpi .val{font-family:var(--head);font-size:21px;font-weight:800;line-height:1.22}
+.kpi .val.blue{color:var(--accent)} .kpi .val.ok{color:var(--ok)} .kpi .val.purple{color:var(--purple)} .kpi .val.red{color:var(--hero)}
+.kpi .sub{font-size:11.8px;color:var(--muted);margin-top:5px;line-height:1.45}
+
+.links-strip{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.chip-link{display:inline-flex;align-items:center;gap:6px;background:var(--surface-2);border:1px solid var(--rule);color:var(--ink);text-decoration:none;font-size:12.5px;font-weight:600;padding:7px 12px;border-radius:10px;transition:.15s}
+.chip-link:hover{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
+
+section.block{background:var(--surface);border:1px solid var(--rule);border-radius:16px;padding:26px 28px;margin-bottom:20px;scroll-margin-top:64px}
+.sec-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding-bottom:12px;margin-bottom:18px;border-bottom:1px solid var(--rule)}
+.sec-head h2{font-family:var(--head);font-size:20px;margin:0;display:flex;align-items:center;gap:10px}
+.badge{font-family:var(--mono);font-size:12px;font-weight:700;padding:3px 9px;border-radius:7px}
+.b-blue{background:var(--accent-soft);color:var(--accent)}
+.b-ok{background:var(--ok-soft);color:var(--ok)}
+.b-purple{background:var(--purple-soft);color:var(--purple)}
+.b-red{background:var(--hero-soft);color:var(--hero)}
+.b-warn{background:var(--warn-soft);color:var(--warn)}
+.sec-desc{margin:0 0 16px;color:var(--muted);font-size:14.2px}
+
+figure.fig{margin:14px 0 6px;padding:0}
+figure.fig svg{display:block;width:100%;height:auto}
+figure.fig figcaption{font-size:12.4px;color:var(--muted);margin-top:8px;text-align:center}
+
+/* Optimization cards */
+.cards{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+@media(max-width:780px){.cards{grid-template-columns:1fr}}
+.opt-card{background:var(--surface-2);border:1px solid var(--rule);border-radius:13px;padding:16px 18px;display:flex;flex-direction:column;gap:10px}
+.opt-card.full{grid-column:1 / -1}
+.opt-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.opt-title{font-family:var(--head);font-size:15.5px;font-weight:700;margin:0;line-height:1.35}
+.impact{font-family:var(--mono);font-size:11.8px;font-weight:700;padding:3px 9px;border-radius:8px;white-space:nowrap}
+.imp-blue{background:var(--accent-soft);color:var(--accent)}
+.imp-ok{background:var(--ok-soft);color:var(--ok)}
+.imp-purple{background:var(--purple-soft);color:var(--purple)}
+.imp-red{background:var(--hero-soft);color:var(--hero)}
+.imp-warn{background:var(--warn-soft);color:var(--warn)}
+
+.ba-list{display:flex;flex-direction:column;gap:7px;font-size:13.8px}
+.ba-row{display:grid;grid-template-columns:64px 1fr;gap:8px;align-items:baseline}
+.ba-tag{font-size:11.5px;font-weight:700;border-radius:6px;padding:1px 6px;text-align:center;font-family:var(--mono)}
+.t-prob{background:var(--hero-soft);color:var(--hero)}
+.t-fix{background:var(--accent-soft);color:var(--accent)}
+.t-res{background:var(--ok-soft);color:var(--ok)}
+.opt-foot{margin-top:auto;padding-top:8px;border-top:1px dashed var(--rule);font-family:var(--mono);font-size:11.5px;color:var(--muted);display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+
+code{font-family:var(--mono);font-size:12.4px;background:var(--inline-bg);color:var(--inline-ink);padding:1px 5px;border-radius:5px}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+
+.tbl-wrap{overflow-x:auto;border:1px solid var(--rule);border-radius:11px;margin:10px 0 4px}
+table{width:100%;border-collapse:collapse;font-size:13.4px}
+th,td{padding:10px 12px;border-bottom:1px solid var(--rule);text-align:left;vertical-align:top}
+th{background:var(--surface-2);font-weight:700;white-space:nowrap}
+tr:last-child td{border-bottom:none}
+td.num,th.num{text-align:right;font-family:var(--mono);white-space:nowrap}
+
+.callout{background:var(--warn-soft);border:1px solid color-mix(in srgb,var(--warn) 45%,var(--rule));border-radius:12px;padding:15px 18px;font-size:13.8px;margin-top:14px}
+.callout strong{color:var(--warn)}
+
+footer{text-align:center;color:var(--muted);font-size:12.5px;margin-top:28px;padding-top:16px;border-top:1px solid var(--rule)}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <div class="topbar-in">
+    <nav class="nav" aria-label="Section navigation">
+      <a href="../">← 목록</a>
+      <a href="#map">전체 지도</a>
+      <a href="#part1">1. GPU 연산</a>
+      <a href="#part2">2. LoopRes·메모리</a>
+      <a href="#part3">3. IB·120n 배치</a>
+      <a href="#part4">4. 치명 버그 5건</a>
+      <a href="#part5">5. 버린 항목·PR</a>
+    </nav>
+    <button class="theme-btn" type="button" onclick="toggleTheme()">🌙 테마 전환</button>
+  </div>
+</div>
+
+<div class="wrap">
+  <header class="hero">
+    <div class="eyebrow">
+      <span class="pill pill-blue">직관적 최적화 요약서 · 2026-12-14</span>
+      <span class="pill pill-ok">PR #15 · #40 · #36 반영 완료</span>
+      <span class="pill pill-red">야간 12시간 24-GPU 검증 완료</span>
+    </div>
+    <h1>K-EXAONE3 750B LoopRes (k=2, Expert-Tied) 1M 학습<br/>무엇을, 왜, 얼마나 최적화했는가?</h1>
+    <p class="lead">방대한 120노드 인계서에서 핵심만 뽑아, <strong>① GPU 연산 커널 · ② LoopRes 메모리/파이프라인 · ③ InfiniBand/토폴로지 · ④ 대규모 학습 전 미리 잡은 무음 버그 5건</strong>을 Before → After 중심으로 한눈에 정리한 요약 가이드입니다.</p>
+
+    <div class="kpis">
+      <div class="kpi">
+        <div class="lbl">1. GPU 연산 가속</div>
+        <div class="val blue">-10% ~ -16%</div>
+        <div class="sub">Layer 1 (-10.0~-11.6%) + <strong>L6 추가 -5.85%</strong> (HBM +0 GiB)</div>
+      </div>
+      <div class="kpi">
+        <div class="lbl">2. LoopRes 1M 메모리</div>
+        <div class="val ok">-17 ~ -23 GiB</div>
+        <div class="sub">#4 Skip-P2P + Expert-Tied (Tied P2P -11%) + 1M PP=3 신기록 -6.1%</div>
+      </div>
+      <div class="kpi">
+        <div class="lbl">3. IB 대역폭 · 배치</div>
+        <div class="val purple">+52% / 스파인 0</div>
+        <div class="sub">2n EDP 14.7→22.4 GiB/s · 3-Hop PP +13.7% · 112n 스파인 0회</div>
+      </div>
+      <div class="kpi">
+        <div class="lbl">4. 무음 버그 사전 박멸</div>
+        <div class="val red">5건 완전 차단</div>
+        <div class="sub">SPCX 128 KiB 변조(78/84→0) · MXFP8 0-덮어쓰기 · PP6 데드락</div>
+      </div>
+    </div>
+
+    <div class="links-strip">
+      <a class="chip-link" href="../k3-750b-120n-loopres-1m-handoff-20261213/">📘 상세 120노드 실전 인계서(전체 수치)</a>
+      <a class="chip-link" href="https://github.com/LG-AI-EXAONE-Lab/exaone-kernels/pull/15" target="_blank" rel="noopener noreferrer">↗ exaone-kernels #15</a>
+      <a class="chip-link" href="https://github.com/LG-AI-EXAONE-Lab/Megatron-LM/pull/40" target="_blank" rel="noopener noreferrer">↗ Megatron-LM #40</a>
+      <a class="chip-link" href="https://github.com/LG-AI-EXAONE-Lab/Megatron-Bridge/pull/36" target="_blank" rel="noopener noreferrer">↗ Megatron-Bridge #36</a>
+    </div>
+  </header>
+
+  <!-- Overview Map -->
+  <section class="block" id="map">
+    <div class="sec-head">
+      <h2><span class="badge b-blue">MAP</span> 한눈에 보는 4계층 최적화 지도 &amp; 실측 효과</h2>
+    </div>
+    <figure class="fig"><svg viewBox="0 0 1000 320" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="750B 1M 4-layer optimization architecture map">
+  <rect x="0" y="0" width="1000" height="320" rx="14" fill="var(--surface-2)" stroke="var(--rule)"/>
+  <text x="24" y="30" font-family="var(--head)" font-size="14.5" font-weight="700" fill="var(--ink)">750B LoopRes (k=2, Expert-Tied) 1M 학습 — 4계층 최적화 전체 지도</text>
+  <text x="24" y="49" font-family="var(--mono)" font-size="11.2" fill="var(--muted)">단일 1M 학습 스텝을 구성하는 4개 병목(연산 · 메모리/PP · IB/NCCL · 클러스터/무결성)을 끝단까지 최적화</text>
+
+  <!-- Layer 1 -->
+  <rect x="24" y="66" width="952" height="54" rx="10" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.4"/>
+  <rect x="34" y="76" width="140" height="34" rx="7" fill="var(--accent)"/>
+  <text x="104" y="98" text-anchor="middle" font-family="var(--head)" font-size="12.5" font-weight="700" fill="#fff">1. GPU 연산 커널</text>
+  <text x="190" y="89" font-family="var(--sans)" font-size="12.5" font-weight="700" fill="var(--ink)">비-KL 평문 셀렉터(LSE 생략) · L6 파이프라이닝 · FA4 청크 256 · Direct Merge · FSEL 재사용</text>
+  <text x="190" y="108" font-family="var(--mono)" font-size="11" fill="var(--muted)">DP3 -10.0% + L6 추가 -5.85% (0G HBM) · PP3 -11.6% + T8a 추가 -6.1% · 셀렉터 -54.3% · FA4 -32.8%</text>
+
+  <!-- Layer 2 -->
+  <rect x="24" y="128" width="952" height="54" rx="10" fill="var(--ok-soft)" stroke="var(--ok)" stroke-width="1.4"/>
+  <rect x="34" y="138" width="140" height="34" rx="7" fill="var(--ok)"/>
+  <text x="104" y="160" text-anchor="middle" font-family="var(--head)" font-size="12.5" font-weight="700" fill="#fff">2. LoopRes · 메모리</text>
+  <text x="190" y="151" font-family="var(--sans)" font-size="12.5" font-weight="700" fill="var(--ink)">#4 Direct Skip-P2P · Expert-Tied (98.4% 공유) · 2-Rank Tied PG · #220 지연 Wgrad · c16/meta 오프로드</text>
+  <text x="190" y="170" font-family="var(--mono)" font-size="11" fill="var(--muted)">Core 와이어 10.12H -&gt; 2.12H (-17~23G VRAM) · Tied P2P -11.0% · #220 -9.17G · DP>=3 opt tail -75.7%</text>
+
+  <!-- Layer 3 -->
+  <rect x="24" y="190" width="952" height="54" rx="10" fill="var(--purple-soft)" stroke="var(--purple)" stroke-width="1.4"/>
+  <rect x="34" y="200" width="140" height="34" rx="7" fill="var(--purple)"/>
+  <text x="104" y="222" text-anchor="middle" font-family="var(--head)" font-size="12.5" font-weight="700" fill="#fff">3. IB/NCCL · 토폴로지</text>
+  <text x="190" y="213" font-family="var(--sans)" font-size="12.5" font-weight="700" fill="var(--ink)">strict_2222 + GDR SYS · AR_THRESHOLD=1M · BUFFSIZE=2M · NVLS=0 · 32n 리프 정렬 SLURM_HOSTFILE</text>
+  <text x="190" y="232" font-family="var(--mono)" font-size="11" fill="var(--muted)">2n EDP 14.7 -&gt; 22.4 GiB/s (+52%) · 3-Hop PP +13.7% (96.8% NDR) · 112n 스파인 통과 0회 (코드 0줄 수정)</text>
+
+  <!-- Layer 4 -->
+  <rect x="24" y="252" width="952" height="54" rx="10" fill="var(--hero-soft)" stroke="var(--hero)" stroke-width="1.4"/>
+  <rect x="34" y="262" width="140" height="34" rx="7" fill="var(--hero)"/>
+  <text x="104" y="284" text-anchor="middle" font-family="var(--head)" font-size="12.5" font-weight="700" fill="#fff">4. 무결성 · 장애 방어</text>
+  <text x="190" y="275" font-family="var(--sans)" font-size="12.5" font-weight="700" fill="var(--ink)">5-Pin 네이티브 IB(SPCX 차단) · MXFP8 종료 보호 · PP6 데드락 제거 · TCP Nonce · 오픈데이 18/18 게이트</text>
+  <text x="190" y="294" font-family="var(--mono)" font-size="11" fill="var(--muted)">128 KiB 무음 변조 78/84 -&gt; 0/24 · 종료 0-텐서 120 -&gt; 0 · 1M Strict FSEL 192/192 · 78L-&gt;98L Step-0 Δ=0</text>
+</svg></figure>
+    <figure class="fig" style="margin-top:18px"><svg viewBox="0 0 1000 330" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Before vs After measured performance gains">
+  <rect x="0" y="0" width="1000" height="330" rx="14" fill="var(--surface-2)" stroke="var(--rule)"/>
+  <text x="24" y="30" font-family="var(--head)" font-size="14.5" font-weight="700" fill="var(--ink)">핵심 항목별 실측 Before → After 개선폭 (24× B200 · 1M 컨텍스트 실측)</text>
+  <text x="24" y="49" font-family="var(--mono)" font-size="11" fill="var(--muted)">각 항목의 기준선(회색) 대비 최적화 적용 후 실측 수치 (단축률 또는 대역폭 증가율)</text>
+
+  <!-- Row 1: MSASelectBlocks -->
+  <text x="24" y="84" font-family="var(--sans)" font-size="12.2" font-weight="600" fill="var(--ink)">MSA 셀렉터 커널 (LSE 생략)</text>
+  <rect x="255" y="69" width="520" height="10" rx="4" fill="var(--rule)"/>
+  <text x="784" y="78" font-family="var(--mono)" font-size="10.5" fill="var(--muted)">2,482 ms</text>
+  <rect x="255" y="82" width="237" height="12" rx="4" fill="var(--accent)"/>
+  <text x="502" y="92" font-family="var(--mono)" font-size="11" font-weight="700" fill="var(--accent)">1,133 ms (-54.3%)</text>
+
+  <!-- Row 2: Merge Attention -->
+  <text x="24" y="126" font-family="var(--sans)" font-size="12.2" font-weight="600" fill="var(--ink)">MSA Merge 커널 (Direct)</text>
+  <rect x="255" y="111" width="520" height="10" rx="4" fill="var(--rule)"/>
+  <text x="784" y="120" font-family="var(--mono)" font-size="10.5" fill="var(--muted)">896 ms</text>
+  <rect x="255" y="124" width="100" height="12" rx="4" fill="var(--accent)"/>
+  <text x="365" y="134" font-family="var(--mono)" font-size="11" font-weight="700" fill="var(--accent)">173 ms (-80.7%)</text>
+
+  <!-- Row 3: FA4 chunk=256 -->
+  <text x="24" y="168" font-family="var(--sans)" font-size="12.2" font-weight="600" fill="var(--ink)">FlashAttention-4 (FTPC=256)</text>
+  <rect x="255" y="153" width="520" height="10" rx="4" fill="var(--rule)"/>
+  <text x="784" y="162" font-family="var(--mono)" font-size="10.5" fill="var(--muted)">764 ms</text>
+  <rect x="255" y="166" width="350" height="12" rx="4" fill="var(--accent)"/>
+  <text x="615" y="176" font-family="var(--mono)" font-size="11" font-weight="700" fill="var(--accent)">514 ms (-32.8%)</text>
+
+  <!-- Row 4: 1M DP=3 Step -->
+  <text x="24" y="210" font-family="var(--sans)" font-size="12.2" font-weight="600" fill="var(--ink)">1M DP=3 스텝 (L1 + L6)</text>
+  <rect x="255" y="195" width="520" height="10" rx="4" fill="var(--rule)"/>
+  <text x="784" y="204" font-family="var(--mono)" font-size="10.5" fill="var(--muted)">Base (PR #38/#13)</text>
+  <rect x="255" y="208" width="438" height="12" rx="4" fill="var(--ok)"/>
+  <text x="703" y="218" font-family="var(--mono)" font-size="11" font-weight="700" fill="var(--ok)">L1 -10.0% + L6 추가 -5.85%</text>
+
+  <!-- Row 5: 1M PP=3 Step -->
+  <text x="24" y="252" font-family="var(--sans)" font-size="12.2" font-weight="600" fill="var(--ink)">1M PP=3 스텝 (L1 + T8a)</text>
+  <rect x="255" y="237" width="520" height="10" rx="4" fill="var(--rule)"/>
+  <text x="784" y="246" font-family="var(--mono)" font-size="10.5" fill="var(--muted)">Base (3-Hop)</text>
+  <rect x="255" y="250" width="428" height="12" rx="4" fill="var(--ok)"/>
+  <text x="693" y="260" font-family="var(--mono)" font-size="11" font-weight="700" fill="var(--ok)">L1 -11.6% + T8a 추가 -6.10%</text>
+
+  <!-- Row 6: IB 2n EDP & 3-Hop PP -->
+  <text x="24" y="294" font-family="var(--sans)" font-size="12.2" font-weight="600" fill="var(--ink)">IB 대역폭 (2n EDP / 3-Hop PP)</text>
+  <rect x="255" y="279" width="335" height="10" rx="4" fill="var(--rule)"/>
+  <text x="598" y="288" font-family="var(--mono)" font-size="10.5" fill="var(--muted)">14.68 / 19.82 GiB/s</text>
+  <rect x="255" y="292" width="515" height="12" rx="4" fill="var(--purple)"/>
+  <text x="780" y="302" font-family="var(--mono)" font-size="11" font-weight="700" fill="var(--purple)">22.4 / 22.54 GiB/s (+52% / +13.7%)</text>
+</svg></figure>
+  </section>
+
+  <!-- PART 1: GPU Compute -->
+  <section class="block" id="part1">
+    <div class="sec-head">
+      <h2><span class="badge b-blue">PART 1</span> GPU 연산 속도 최적화 (어텐션 · MoE · 옵티마이저)</h2>
+      <span class="pill pill-blue">총 -10% ~ -16% 스텝 단축</span>
+    </div>
+    <p class="sec-desc">1M 컨텍스트에서 시간을 가장 많이 잡아먹는 MiniMax 블록 희소 어텐션(MSA) 셀렉터·머지·FA4 커널과 옵티마이저 꼬리를 프로파일링으로 정밀 타격했습니다.</p>
+
+    <div class="cards">
+      <div class="opt-card">
+        <div class="opt-top">
+          <h3 class="opt-title">1-1. 비-KL 스텝 평문 셀렉터 전환 (<code>MSA_SELECT_LSE_KL_ONLY=1</code>)</h3>
+          <span class="impact imp-blue">셀렉터 -54.3% · 0 GiB</span>
+        </div>
+        <div class="ba-list">
+          <div class="ba-row"><span class="ba-tag t-prob">문제</span><span>인덱서 KL loss는 128스텝 중 1번만 계산하는데도, 나머지 127스텝 내내 무거운 256-thread LSE 셀렉터를 돌리며 <code>2,482 ms</code> 소비.</span></div>
+          <div class="ba-row"><span class="ba-tag t-fix">해법</span><span>KL을 계산하지 않는 스텝에서는 자동으로 가벼운 128-thread 평문 셀렉터로 전환하고, KL 스텝에만 LSE 계산.</span></div>
+          <div class="ba-row"><span class="ba-tag t-res">효과</span><span><code>MSASelectBlocks</code> <strong>2,482 → 1,133 ms (-54.3%)</strong>, 1M <code>DP=3 -10.0%</code> · <code>PP=3 -11.6%</code>, 출력 비트 100% 동일, VRAM 증가 0.</span></div>
+        </div>
+        <div class="opt-foot"><span>PR #15 + PR #40</span><span>상시 ON</span></div>
+      </div>
+
+      <div class="opt-card">
+        <div class="opt-top">
+          <h3 class="opt-title">1-2. L6 CuTeDSL 셀렉터 파이프라이닝 (<code>R3_SEL_PIPE=1, MAX=1</code>)</h3>
+          <span class="impact imp-blue">추가 -5.85% · 0 GiB</span>
+        </div>
+        <div class="ba-list">
+          <div class="ba-row"><span class="ba-tag t-prob">문제</span><span>평문 셀렉터 내부에서 K 타일 로드와 QK 행렬곱이 직렬 대기하고, 매 원소마다 불필요한 스케일 곱셈 반복.</span></div>
+          <div class="ba-row"><span class="ba-tag t-fix">해법</span><span>다음 K 타일을 미리 비동기 로드(<code>cp.async</code> 파이프라이닝)하고, 블록 최댓값에 스케일을 1회만 적용.</span></div>
+          <div class="ba-row"><span class="ba-tag t-res">효과</span><span>1M <code>DP=3</code> 4×10-Step ABBA <strong>-5.85% mean / -4.70% med (~-400 ms fwd)</strong>, B200 커널 <strong>66/66 비트일치</strong>, HBM 증가 <strong>0.00 GiB</strong>.</span></div>
+        </div>
+        <div class="opt-foot"><span>PR #15 (ca7a1fb7ff)</span><span>상시 ON (기본 0/0, env로 활성)</span></div>
+      </div>
+
+      <div class="opt-card">
+        <div class="opt-top">
+          <h3 class="opt-title">1-3. FA4 청크 튜닝 + Direct Merge (<code>FTPC=256</code>, <code>MERGE_DIRECT=1</code>)</h3>
+          <span class="impact imp-blue">FA4 -32.8% · Merge -80.7%</span>
+        </div>
+        <div class="ba-list">
+          <div class="ba-row"><span class="ba-tag t-prob">문제</span><span>1M에서 기본 청크(<code>1024</code>)와 구형 어텐션 머지 커널이 SM 점유율 저하와 불필요한 메모리 왕복 유발.</span></div>
+          <div class="ba-row"><span class="ba-tag t-fix">해법</span><span><code>MSA_FLASH_TASKS_PER_CHUNK=256</code> + <code>MSA_MERGE_DESTINATION_MAJOR=1</code> + <code>MSA_MERGE_DIRECT=1</code> + <code>MSA_CP_ROWCOPY=1</code> 조합.</span></div>
+          <div class="ba-row"><span class="ba-tag t-res">효과</span><span>FA4 <strong>764 → 514 ms (-32.8%)</strong>, Merge <strong>896 → 173 ms (-80.7%)</strong>, RowCopy <strong>-33.9%</strong>.</span></div>
+        </div>
+        <div class="opt-foot"><span>PR #38/#13 + 환경변수</span><span>상시 ON</span></div>
+      </div>
+
+      <div class="opt-card">
+        <div class="opt-top">
+          <h3 class="opt-title">1-4. FSEL 인접 층 선택 재사용 + Opt CPU 오프로드 해제(DP≥3)</h3>
+          <span class="impact imp-warn">PP3 추가 -4.0~-6.1%</span>
+        </div>
+        <div class="ba-list">
+          <div class="ba-row"><span class="ba-tag t-prob">문제</span><span>① 98층의 인접 MSA 층들이 같은 블록 선택을 중복 수행. ② DP≥3에서 옵티마이저를 CPU로 내리면 PCIe 꼬리 지연.</span></div>
+          <div class="ba-row"><span class="ba-tag t-fix">해법</span><span>① <code>MEGATRON_MSA_FSEL_REUSE=1</code> (SPCX 차단 후 192/192 비트일치 입증). ② <code>DP≥3</code>에서 <code>optimizer_state_cpu_offload=false</code> + <code>ddp.bucket_size=512M</code> + <code>muon_use_syrk=true</code>.</span></div>
+          <div class="ba-row"><span class="ba-tag t-res">효과</span><span>① FSEL+L6+c16 1M <code>PP=3</code> <strong>-6.10% (20-Step 4,726 TF/G)</strong> — 단 FSEL은 HBM <code>+5.7~6.9 GiB</code>를 쓰므로 <strong>초기 검증 0 → 여유 ≥8 GiB 확인 후 1</strong>. ② opt 꼬리 <strong>-75.7%</strong>, Host RAM <strong>-134 GiB</strong>.</span></div>
+        </div>
+        <div class="opt-foot"><span>PR #40 + YAML 설정</span><span>Opt-Offload=false(DP≥3) · FSEL(여유 확인 후)</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PART 2: LoopRes & Memory -->
+  <section class="block" id="part2">
+    <div class="sec-head">
+      <h2><span class="badge b-ok">PART 2</span> LoopRes (k=2, Expert-Tied) 1M 메모리 &amp; 파이프라인 최적화</h2>
+      <span class="pill pill-ok">1M PP=3 OOM 해소 · VRAM -17~23 GiB</span>
+    </div>
+    <p class="sec-desc">750B 78층(CED Decoder 앞 20층 <code>L38..57</code>)을 <code>k=2</code>로 펼친 가상 98층(Option C)을 1M 컨텍스트에서 OOM·데드락 없이, 그리고 No-Loop 78층과 동일한 초기 loss로 출발하도록 만들었습니다.</p>
+
+    <div class="cards">
+      <div class="opt-card">
+        <div class="opt-top">
+          <h3 class="opt-title">2-1. #4 Direct Async Skip-P2P (<code>LOOP_DIRECT_SKIP_P2P=1</code>)</h3>
+          <span class="impact imp-ok">VRAM -17~23 GiB · 대기 0.2ms</span>
+        </div>
+        <div class="ba-list">
+          <div class="ba-row"><span class="ba-tag t-prob">문제</span><span>Pass 1의 잔차(<code>h_in + Δ0..4</code>)를 기존 PP 파이프로 매 스테이지 릴레이하면 Core 경계가 <code>10.12H</code>(1M에서 15.2 GiB/MB)로 폭증해 즉시 OOM.</span></div>
+          <div class="ba-row"><span class="ba-tag t-fix">해법</span><span>전용 비동기 P2P 통신자(<code>src &lt; dst</code> DAG + 256B 병합)로 생산자→소비자 스테이지에 직송하고 1-스텝 사전 큐잉(<code>WINDOW=1</code>).</span></div>
+          <div class="ba-row"><span class="ba-tag t-res">효과</span><span>Core 와이어 <strong>10.12H → 2.12H</strong>, GPU VRAM <strong>-17~23 GiB</strong>, 1M <code>PP=3</code> fatal OOM 완전 해소, <code>skip_p2p_wait</code> <strong>0.15~0.57 ms</strong>(99.9% 은닉).</span></div>
+        </div>
+        <div class="opt-foot"><span>PR #40</span><span>필수 ON (끄면 1M OOM)</span></div>
+      </div>
+
+      <div class="opt-card">
+        <div class="opt-top">
+          <h3 class="opt-title">2-2. Option B Expert-Tied (<code>experts_and_ced_kv</code>) + 78L Step-0 동일 출발</h3>
+          <span class="impact imp-ok">Tied P2P -11.0% · Δloss=0.0</span>
+        </div>
+        <div class="ba-list">
+          <div class="ba-row"><span class="ba-tag t-prob">문제</span><span>Core 전체를 묶으면 표현력 제약 + 모든 층을 Tied P2P로 동기화해야 하고, 전체를 풀면 193B Expert가 2배로 불어남.</span></div>
+          <div class="ba-row"><span class="ba-tag t-fix">해법</span><span>무거운 Routed Experts(98.43%)와 1M 서빙 KV 불변용 CED K/V·Indexer만 공유하고, SWA 전체·MSA Q/O·Router(+0.40%)만 Pass별 분리. <code>gamma=0, loopres_gain=0</code> + Pass-1 자동 복제로 78L 체크포인트 warmstart 지원.</span></div>
+          <div class="ba-row"><span class="ba-tag t-res">효과</span><span>Tied P2P 볼륨 <strong>-10.97%</strong>, 1M 추론 KV 증가 <strong>0%</strong>, 78L→98L <code>PP=6</code> <strong>Step-0 loss·gnorm bit-exact (Δ=0.0)</strong>, 688/688 DCP 연속성 PASS.</span></div>
+        </div>
+        <div class="opt-foot"><span>PR #40 + PR #36</span><span>Warmstart 시 finetune=true, load_main_params_from_ckpt=false</span></div>
+      </div>
+
+      <div class="opt-card">
+        <div class="opt-top">
+          <h3 class="opt-title">2-3. 전용 2-Rank <code>tied_grad_groups</code> + Steady 스키마 캐시</h3>
+          <span class="impact imp-ok">PP=6 데드락 해결 · recv 버퍼 0</span>
+        </div>
+        <div class="ba-list">
+          <div class="ba-row"><span class="ba-tag t-prob">문제</span><span><code>pp_group</code> 공용 통신자에서 삼각형 Tied-Grad P2P 직후 <code>all_gather</code>로 전환 시 <code>PP=6</code> Iter-5 데드락 발생 + 매 스텝 별도 recv 버퍼·매니페스트 수집 오버헤드.</span></div>
+          <div class="ba-row"><span class="ba-tag t-fix">해법</span><span>Pass-1↔Pass-2 쌍별 전용 2-rank <code>all_reduce(SUM)</code> 프로세스 그룹을 분리 생성하고, Step 2부터는 정적 그래디언트 스키마를 캐싱.</span></div>
+          <div class="ba-row"><span class="ba-tag t-res">효과</span><span><code>PP=6</code> Iter-5 데드락 완전 해소 (<code>loss Δ=0.0</code>), 추가 recv 버퍼 제거, Step 2+ <code>all_gather_object</code> <strong>0회</strong>.</span></div>
+        </div>
+        <div class="opt-foot"><span>PR #40 (1401957e3e)</span><span>기본 ON</span></div>
+      </div>
+
+      <div class="opt-card">
+        <div class="opt-top">
+          <h3 class="opt-title">2-4. #220 지연 Wgrad + MoE 청킹(<code>c16</code>) + 오프로드 삼각 방어</h3>
+          <span class="impact imp-ok">-9.17 GiB · Retry -77%</span>
+        </div>
+        <div class="ba-list">
+          <div class="ba-row"><span class="ba-tag t-prob">문제</span><span>1M에서 <code>MSA_FWD_MEMO=full</code>은 +81~97 GiB OOM, <code>PP&gt;1</code> in-flight activation과 대형 MoE 버퍼는 178 GiB 경계에서 할당기 재시도(retry) 유발.</span></div>
+          <div class="ba-row"><span class="ba-tag t-fix">해법</span><span><code>MSA_FWD_MEMO=meta</code> + <code>ckpt_offload</code> + <code>pp_input_offload</code>로 activation을 Host RAM에 분산하고, <code>#220</code>(<code>EXAONE_L1_220_ENABLE=1</code>) + <code>moe_expert_chunks=16</code> + <code>LOOP_P2P_CHUNK_MIB=256</code> 적용.</span></div>
+          <div class="ba-row"><span class="ba-tag t-res">효과</span><span>#220 Hard-c4로 RatioGate 대비 <strong>-9.17 GiB</strong>(i1/2 bit-exact), <code>c16+p2p256</code>로 PP3 retry <strong>15→7 (-53%)</strong> 및 FSEL <code>node0 -5.60 GiB</code> 회수, <code>PP=6</code> <code>pp_input_offload</code> 100% hit.</span></div>
+        </div>
+        <div class="opt-foot"><span>PR #40 + YAML 설정</span><span>PP&gt;1에서 필수 조합</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PART 3: IB/NCCL & 120n Topology -->
+  <section class="block" id="part3">
+    <div class="sec-head">
+      <h2><span class="badge b-purple">PART 3</span> InfiniBand · NCCL 통신 &amp; 120노드 물리 토폴로지 최적화</h2>
+      <span class="pill pill-purple">EDP +52% · 3-Hop PP +13.7% · 스파인 0회</span>
+    </div>
+    <p class="sec-desc">127노드 8×B200 NDR 클러스터의 물리 HCA 배선(GPU별 비대칭 PIX)과 32노드×4 리프 스위치 구조를 실측해, 코드 수정 없이 통신 병목을 이론 한계(NDR 96.8%)까지 끌어올렸습니다.</p>
+
+    <div class="cards">
+      <div class="opt-card">
+        <div class="opt-top">
+          <h3 class="opt-title">3-1. <code>strict_2222</code> 레일 핀닝 + <code>NCCL_NET_GDR_LEVEL=SYS</code></h3>
+          <span class="impact imp-purple">EDP +52% (14.7→22.4 GiB/s)</span>
+        </div>
+        <div class="ba-list">
+          <div class="ba-row"><span class="ba-tag t-prob">문제</span><span>기본 설정에서는 GPU 8장이 4개 400G HCA에 <code>3-1-3-1</code>로 편중되고 비-PIX GPU는 GDR이 꺼져 대역폭이 64%(<code>14.68 GiB/s</code>) 벽에 막힘.</span></div>
+          <div class="ba-row"><span class="ba-tag t-fix">해법</span><span><code>auto_rail_pin_2222.sh</code>로 GPU 8장을 4개 컴퓨트 HCA(<code>mlx5_1,2,4,9</code>)에 정확히 2장씩 균등 핀닝하고, <code>GDR_LEVEL=SYS</code>를 반드시 쌍으로 적용.</span></div>
+          <div class="ba-row"><span class="ba-tag t-res">효과</span><span>2노드 EDP 대역폭 <strong>14.68 → 22.4 GiB/s (+52%)</strong>, OpenSM HCA 명칭 표기 예외 노드도 sysfs 조회로 자동 해결.</span></div>
+        </div>
+        <div class="opt-foot"><span>auto_rail_pin_2222.sh</span><span>SYS는 반드시 2222와 쌍으로!</span></div>
+      </div>
+
+      <div class="opt-card">
+        <div class="opt-top">
+          <h3 class="opt-title">3-2. 3-Hop 스파인 튜닝 (<code>AR_THRESHOLD=1M</code> · <code>BUFFSIZE=2M</code> · <code>NVLS=0</code>)</h3>
+          <span class="impact imp-purple">3-Hop PP +13.7% (96.8% NDR)</span>
+        </div>
+        <div class="ba-list">
+          <div class="ba-row"><span class="ba-tag t-prob">문제</span><span>기본 <code>AR_THRESHOLD=8 KiB</code>는 3-Hop 스파인 통과 시 PP 패킷 분산/혼잡으로 <code>-13.7%</code> 하락; <code>NVLS=1</code>은 1M <code>CP=8</code> NVLink5 대역폭을 <code>-26.9%</code> 붕괴시킴.</span></div>
+          <div class="ba-row"><span class="ba-tag t-fix">해법</span><span><code>NCCL_IB_AR_THRESHOLD=1048576</code>(1M), <code>NCCL_BUFFSIZE=2097152</code>(2M), <code>NCCL_NVLS_ENABLE=0</code>, <code>QPS=2/SPLIT=1</code>, <code>CUDA_DEVICE_MAX_CONNECTIONS=8</code> 고정 + opt-in v6 튜너 제공.</span></div>
+          <div class="ba-row"><span class="ba-tag t-res">효과</span><span>3-Hop PP 대역폭 <strong>19.82 → 22.54 GiB/s (+13.7%, NDR 96.8%)</strong>, GPU당 VRAM <strong>-124 MiB</strong> 절감, 1M <code>CP=8</code> <strong>608.3 GiB/s</strong> 유지.</span></div>
+        </div>
+        <div class="opt-foot"><span>PR #40 (tools/nccl_tuner) + NCCL env</span><span>DP=6/7 튜너 이득은 오픈데이 10분 스윕 후 반영</span></div>
+      </div>
+
+      <div class="opt-card full">
+        <div class="opt-top">
+          <h3 class="opt-title">3-3. 코드 0줄 수정 리프 스위치 정렬 (<code>SLURM_HOSTFILE</code> 치환) — 112노드 vs 120노드 전략</h3>
+          <span class="impact imp-purple">112n 스파인 0회 · 120n HBM -8.2 GiB</span>
+        </div>
+        <div class="ba-list">
+          <div class="ba-row"><span class="ba-tag t-prob">문제</span><span>127노드 8×B200 NDR 클러스터는 32노드씩 4개 리프 그룹(<code>LG0..3</code>)이며 상위 스파인 16대는 외부 클러스터(외부 파티션)와 공유. Slurm 기본 순서로 돌리면 112노드도 PP/Skip/Tied 통신이 스파인을 수십 번 통과.</span></div>
+          <div class="ba-row"><span class="ba-tag t-fix">해법</span><span><code>SLURM_HOSTFILE</code>의 노드 순서만 <code>node_rank = pp * DP + dp</code>로 치환(코드 수정 0줄): <strong>112노드(<code>PP=16, DP=7</code>)</strong>는 32노드 리프에 PP 2벌씩 완벽 수납, <strong>120노드(<code>PP=20, DP=6</code>)</strong>는 <code>2+4 (k=5)</code> 배치로 Core/Skip/Tied 스파인 통과를 0회로 차단.</span></div>
+          <div class="ba-row"><span class="ba-tag t-res">효과</span><span>동일 <code>M=80</code> 총 처리량은 <strong>112노드가 +1.4~1.5% 더 빠름</strong>(<code>3.16~3.28 EF/s</code>, 스파인 0회, 스페어 15대). 단 <strong>120노드가 VRAM이 8.2 GiB 더 가벼우므로</strong>, 오픈데이 1순위로 <code>120n Hard-c4</code> 20-Step(<code>&lt;175 GiB</code>) 확인 후 통과 시 <code>112n</code>으로 승격하는 2단계 전략 수립.</span></div>
+        </div>
+        <div class="opt-foot"><span>plan_120n/tests_120n/01_preflight_120n_ib_health.sh 자동 생성</span><span>오픈데이 35분 스크리닝 + 20-Step 플래토 검증</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PART 4: 5 Silent Bugs Eliminated -->
+  <section class="block" id="part4">
+    <div class="sec-head">
+      <h2><span class="badge b-red">PART 4</span> 120노드 투입 전 미리 잡아낸 치명적 무음 버그 5건</h2>
+      <span class="pill pill-red">야간 24-GPU + Codex 28-Turn 핵심 성과</span>
+    </div>
+    <p class="sec-desc">속도 최적화만큼 값진 성과입니다. 실제 1M 24-GPU 장기 테스트와 Codex 6.3 Astra Ultra 28-Turn 연속 감사 없이는 120노드 본학습 중 조용히 모델 품질을 망치거나 멈췄을 버그 5건을 사전에 완치했습니다.</p>
+
+    <div class="tbl-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>버그 (원래 증상)</th>
+            <th>밝혀낸 근본 원인</th>
+            <th>적용한 해결책 &amp; 검증 결과</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="num"><strong>1</strong></td>
+            <td><strong>128 KiB 무음(silent) P2P 가중치·FSEL 변조</strong><br/>(<code>init_drift=0.037</code>, FSEL <code>rank 9</code> 불일치)</td>
+            <td>컨테이너 <code>/etc/environment</code>의 <code>NCCL_NET_PLUGIN=spcx</code>(Spectrum-X 이더넷 플러그인, 96B CTS)가 <code>${NCCL_NET_PLUGIN:-none}</code> 런처를 통해 IB에서 로드되어 <code>cts64.patch</code>(64B)를 우회.</td>
+            <td><strong>5-Pin 네이티브 IB 강제</strong>(<code>NCCL_NET_PLUGIN=none</code>, <code>NCCL_NET=IB</code>, <code>SHARED_BUFFERS=0</code>, 컴퓨트 HCA 검증) → 변조 <strong>78/84 → 0/24</strong>, FSEL <strong>192/192</strong>, Test 4 <strong>5/5</strong>.</td>
+          </tr>
+          <tr>
+            <td class="num"><strong>2</strong></td>
+            <td><strong>1M <code>grad norm: nan</code></strong><br/>(초기 1M 학습 즉시 발산)</td>
+            <td><code>triton_sparse_kl.py:406</code>의 <code>sal_w</code> 커널에서 1M/CP=8 시 부호 있는 32비트 정수(<code>2^31</code>) 오버플로.</td>
+            <td>INT64 수정 규명(FP64 대비 오차 <code>1.1e-7</code>) 및 현직님 PR <code>#38/#13</code>에 이미 병합됨을 확인(중복 패치 제거).</td>
+          </tr>
+          <tr>
+            <td class="num"><strong>3</strong></td>
+            <td><strong>학습 종료 시 MXFP8 가중치 0-덮어쓰기</strong><br/>(체크포인트 저장 후 <code>120/5,216</code> 0-텐서)</td>
+            <td><code>train.py</code> 종료부 <code>disable_forward_pre_hook(param_sync=True)</code>가 이미 0으로 초기화된 MXFP8 공유 버퍼를 master 재적재 없이 재-gather.</td>
+            <td><strong>PR #36</strong> (<code>bdbf4f709b</code>): <code>materialize_params_for_quiescent_inspection</code> 도입 → 전 런 <strong>0 / 5,216</strong> &amp; <strong>0 / 7,304</strong> 보존 입증.</td>
+          </tr>
+          <tr>
+            <td class="num"><strong>4</strong></td>
+            <td><strong><code>PP=6</code> Iter-5 데드락 &amp; SkipP2P TCP 행</strong></td>
+            <td>① 공용 <code>pp_group</code> P2P→all_gather 전환 경합. ② 클러스터 모니터링(<code>GET /v1/</code>)이 SkipP2P 리스너 소켓에 닿으면 리스너가 즉시 종료됨.</td>
+            <td><strong>PR #40</strong> (<code>1401957e3e</code>): 전용 2-rank <code>tied_grad_groups</code> + 32B TCP nonce 인증 리스너 → <code>PP=6</code> Iter-5 <strong>Δ=0.0</strong> 완주, <code>34/34</code> 테스트 PASS.</td>
+          </tr>
+          <tr>
+            <td class="num"><strong>5</strong></td>
+            <td><strong>오픈데이 하니스 3-서브넷 IB 행 &amp; 파서 오탐</strong></td>
+            <td>① <code>round3_champion_nccl.env</code>에 <code>NCCL_IB_HCA</code>가 없어 스토리지·100G IB까지 10개 HCA 동시 오픈. ② <code>optim_offload_h2d</code> 로그 정규식 불일치 &amp; <code>02_phase3</code> stdin 충돌.</td>
+            <td>전부 수정 후 3노드 라이브 <strong>Test 6 단일 실행 exit 0 / 18/18 게이트 PASS</strong> (<code>native_ib=true</code>, <code>0 SPCX</code>, <code>h2d=0.0 ms</code>).</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- PART 5: Excluded & PR Mapping -->
+  <section class="block" id="part5">
+    <div class="sec-head">
+      <h2><span class="badge b-warn">PART 5</span> 테스트 후 의도적으로 제외한 항목 &amp; PR 매핑 1장 요약</h2>
+    </div>
+    <p class="sec-desc">단순히 "좋아 보이는 옵션"을 다 넣지 않고, 24-GPU 1M 실측에서 퇴행·OOM·무의미로 판명된 항목은 과감히 버려 PR을 깔끔하게 유지했습니다.</p>
+
+    <div class="tbl-wrap">
+      <table>
+        <thead>
+          <tr><th>제외한 후보</th><th>실측 결과 (제외 이유)</th><th>대체 선택</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>MSA_FWD_MEMO=full</code> / <code>capped_memo 7G</code></td><td>1M에서 GPU당 +81~97 GiB 또는 LinearCE와 충돌해 즉각 OOM</td><td><strong><code>MSA_FWD_MEMO=meta</code></strong> 고정</td></tr>
+          <tr><td><code>CUDA_DEVICE_MAX_CONNECTIONS=1</code></td><td>1M PP에서 <strong>+5.27% 퇴행</strong> 및 행 유발</td><td><strong><code>=8</code></strong> 고정</td></tr>
+          <tr><td><code>NCCL_NVLS_ENABLE=1</code></td><td>1M <code>CP=8</code> AllGather/RS 대역폭 <strong>-26.9%</strong> + VRAM +434 MiB</td><td><strong><code>=0</code></strong> 고정</td></tr>
+          <tr><td><code>dp/ep_dp max_ctas=4</code> 제한</td><td>Track 2 실측 <strong>+1.09% 퇴행</strong></td><td>강제 제한 금지</td></tr>
+          <tr><td><code>TE 2.19.0 (26.08.2)</code></td><td>풀 챔피언 조합에서 <code>26.08.1 (TE 2.17.1)</code> 대비 +159 ms 느림</td><td><strong><code>26.08.1</code></strong> 유지</td></tr>
+          <tr><td><code>zigzag_fast</code> · <code>early_edp</code> · <code>prime_ckpt</code> · <code>align_param_gather=false</code></td><td>PR #38/#13 기준 16-cell 소거법에서 노이즈 또는 +316~+370 ms 퇴행</td><td>PR에서 완전 제외</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3 style="font-family:var(--head);font-size:16px;margin:20px 0 8px">레포별 통합 Stacked PR 3건 (모두 <code>--base hj/sprint4-512k-perf</code> · <code>author: kibong</code>)</h3>
+    <div class="tbl-wrap">
+      <table>
+        <thead>
+          <tr><th>저장소</th><th>PR / 최종 SHA</th><th>핵심 변경</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>LG-AI-EXAONE-Lab/exaone-kernels</code></td>
+            <td><a href="https://github.com/LG-AI-EXAONE-Lab/exaone-kernels/pull/15" target="_blank" rel="noopener noreferrer"><strong>PR #15</strong></a> (<code>ca7a1fb7ff</code>)</td>
+            <td><code>flash_msa.py</code> per-call <code>select_lse</code> 게이팅 + <code>msa_select_cutedsl.py</code> L6 파이프라이닝/스케일 최적화(기본 0/0, 66/66 비트일치)</td>
+          </tr>
+          <tr>
+            <td><code>LG-AI-EXAONE-Lab/Megatron-LM</code></td>
+            <td><a href="https://github.com/LG-AI-EXAONE-Lab/Megatron-LM/pull/40" target="_blank" rel="noopener noreferrer"><strong>PR #40</strong></a> (<code>1401957e3e</code>)</td>
+            <td>Layer 1(<code>MSA_SELECT_LSE_KL_ONLY=1</code>, <code>#220</code>, <code>tools/nccl_tuner/</code>) + Layer 2(Option C 98L, <code>#4</code> Skip-P2P, Expert-Tied, 2-rank <code>tied_grad_groups</code>, WORLD drift/MXFP8 검증, TCP nonce 인증)</td>
+          </tr>
+          <tr>
+            <td><code>LG-AI-EXAONE-Lab/Megatron-Bridge</code></td>
+            <td><a href="https://github.com/LG-AI-EXAONE-Lab/Megatron-Bridge/pull/36" target="_blank" rel="noopener noreferrer"><strong>PR #36</strong></a> (<code>bdbf4f709b</code>)</td>
+            <td>Option C 98L + 78L→Expert-Tied warmstart/DCP + <code>nccl_warmup</code>(<code>ar_bulk</code>/<code>dp</code>) + 종료/eval/ckpt MXFP8 0-덮어쓰기 방지</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="callout">
+      <strong>⚠️ 오픈데이 마지막 1개 확인 사항 (Gate 6):</strong>
+      3노드(24-GPU) 검증에서는 20-Step Q3→Q4 HBM 평탄화와 모든 정합성(Gate 1~5)을 통과했으나, 실제 <strong>120노드/112노드 78L 실체크포인트</strong>에서의 <strong>20-Step 물리 HBM &lt;175 GiB 플래토</strong>와 <strong>DP=6/7 10분 IB 튜너 스윕</strong>은 클러스터 오픈 직후 첫 2시간 내에 반드시 확인한 뒤 본학습을 개시해야 합니다. (상세 실행 명령어는 <a href="../k3-750b-120n-loopres-1m-handoff-20261213/">120노드 상세 실전 인계서</a> 참고)
+    </div>
+  </section>
+
+  <footer>
+    K-EXAONE3 750B LoopRes (k=2, Expert-Tied) 1M Optimization Executive Summary · Public Optimization Summary · 2026-12-14 KST
+  </footer>
+</div>
+
+<script>
+function toggleTheme(){
+  const r=document.documentElement;
+  const cur=r.getAttribute('data-theme');
+  const dark=window.matchMedia('(prefers-color-scheme:dark)').matches;
+  const next=cur?(cur==='dark'?'light':'dark'):(dark?'light':'dark');
+  r.setAttribute('data-theme',next);
+  try{localStorage.setItem('opt-summary-theme',next)}catch(e){}
+}
+try{
+  const saved=localStorage.getItem('opt-summary-theme');
+  if(saved) document.documentElement.setAttribute('data-theme',saved);
+}catch(e){}
+</script>
+</body>
+</html>

@@ -1,0 +1,9 @@
+{
+  "slug": "k3-750b-loopres-1m-opt-summary-20261214",
+  "title": "K-EXAONE3 750B LoopRes 1M — 무엇을 어떻게 최적화했는가 (직관 요약)",
+  "summary": "750B LoopRes (k=2, Expert-Tied) 1M 학습 최적화 핵심 요약서 · 4계층 지도(GPU 연산·LoopRes 메모리·IB/120n 토폴로지·무음 버그 5건 박멸) · Before→After 실측표 · PR #15/#40/#36 매핑 · 제외 항목 정리",
+  "source": "local",
+  "category": "Training / 1M Optimization",
+  "date": "2026-12-14",
+  "icon": "✨"
+}
