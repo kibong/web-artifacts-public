@@ -1,9 +1,9 @@
 {
   "slug": "k3-750b-120n-loopres-1m-handoff-20261213",
   "title": "K-EXAONE3 750B LoopRes (k=2, Expert-Tied) 1M · 120노드 최속 학습 실전 인계서",
-  "summary": "120노드(kexaone 127×8×B200) 750B LoopRes k=2 Option C 98L + experts_and_ced_kv 1M 최속 학습 인계서 · 통합 Stacked PR 3건(exaone-kernels#15, Megatron-LM#40, Megatron-Bridge#36) · 112n(0-Spine, 3.16~3.28 EF/s) vs 120n(3.12~3.23 EF/s, -8.2G VRAM) · 복사-붙여넣기 레시피 & 오픈데이 35분 검증 스위트",
+  "summary": "120노드 B200 클러스터 750B LoopRes k=2 Option C 98L + experts_and_ced_kv 1M 최속 학습 인계서 · 야간 하드닝 PR 3건(exaone-kernels#15@ca7a1fb7ff L6 승격, Megatron-LM#40@1401957e3e, Megatron-Bridge#36@bdbf4f709b) · libnccl-net-spcx.so 5-Pin IB 봉쇄(R18 6/6·R19 18/18 클린) · Gate 2/3/4 PASS(FSEL 192/192, DCP 688/688), 512K T6 18/18, Gate 6 120n OPEN",
   "source": "local",
   "category": "Training / 1M LoopRes",
-  "date": "2026-12-13",
+  "date": "2026-12-14",
   "icon": "🚀"
 }

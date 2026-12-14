@@ -127,18 +127,18 @@ footer{text-align:center;color:var(--muted);font-size:12.5px;margin-top:28px;pad
 <div class="wrap">
   <header class="hero">
     <div class="eyebrow">
-      <span class="pill pill-blue">PUBLIC HANDOFF · 2026-12-13</span>
+      <span class="pill pill-blue">PUBLIC HANDOFF · 2026-12-14</span>
       <span class="pill pill-ok">PR #15 · #40 · #36 (kibong)</span>
-      <span class="pill pill-warn">6대 오픈 게이트 통과 후 본학습</span>
+      <span class="pill pill-warn">Gate 6 (20-Step HBM &lt;175G) 통과 후 본학습</span>
     </div>
-    <h1>K-EXAONE3 750B LoopRes (k=2, Expert-Tied) 1M 컨텍스트<br/>kexaone 120노드 최속 학습 실전 인계서</h1>
-    <p class="lead">물리 127노드(8× B200, 4× 400G NDR) 환경에서 750B Option C 98 가상층 + <code>experts_and_ced_kv</code> 1M 학습을 가장 빠르고 안전하게 기동하기 위한 최종 통합 Stacked PR, 배치·환경변수 레시피, 오픈데이 검증 스위트 및 24-GPU 실측 근거표.</p>
+    <h1>K-EXAONE3 750B LoopRes (k=2, Expert-Tied) 1M 컨텍스트<br/>120노드 B200 클러스터 최속 학습 실전 인계서</h1>
+    <p class="lead">물리 127노드(8× B200, 4× 400G NDR) 환경에서 750B Option C 98 가상층 + <code>experts_and_ced_kv</code> 1M 학습을 가장 빠르고 안전하게 기동하기 위한 최종 통합 Stacked PR(야간 하드닝 L6·SPCX 5-Pin 봉쇄·SkipP2P·MXFP8 반영), 배치·환경변수 레시피, 오픈데이 검증 스위트 및 24-GPU 실측 근거표.</p>
 
     <div class="kpis">
       <div class="kpi">
-        <div class="k-lbl">Layer-1 24-GPU 1M 가속</div>
-        <div class="k-val ok">-10.0% ~ -11.6%</div>
-        <div class="k-sub">DP3 -10.00% · PP3 -11.58% (Sel -54.3%)</div>
+        <div class="k-lbl">Layer-1 + L6 24-GPU 1M 가속</div>
+        <div class="k-val ok">-10.0% ~ -11.6% + L6 -5.85%</div>
+        <div class="k-sub">L1 Sel -54.3% · L6 66/66 parity (HBM 증가 미관측)</div>
       </div>
       <div class="kpi">
         <div class="k-lbl">112n vs 120n (98L 재보정)</div>
@@ -146,33 +146,33 @@ footer{text-align:center;color:var(--muted);font-size:12.5px;margin-top:28px;pad
         <div class="k-sub">112n 0-Spine vs 120n 3.12–3.23 (-8.2G VRAM)</div>
       </div>
       <div class="kpi">
-        <div class="k-lbl">Layer-2 24-GPU 1M 검증</div>
-        <div class="k-val ok">0 NaN · 0 Fatal OOM</div>
-        <div class="k-sub">Skip-P2P 0.25~0.56ms · DCP |Δloss| 4.5e-4</div>
+        <div class="k-lbl">야간 하드닝 실증 (Gate 2/3/4)</div>
+        <div class="k-val ok">SPCX 0건 · FSEL 192/192</div>
+        <div class="k-sub">R18 6/6·R19 18/18 · Gate-2 5/5 (688/688) · 512K T6 18/18</div>
       </div>
       <div class="kpi">
         <div class="k-lbl">오픈데이 1순위 검증</div>
-        <div class="k-val warn">120n Hard-c4</div>
-        <div class="k-sub">20-Step 물리 HBM &lt;175 GiB 후 112n 승격</div>
+        <div class="k-val warn">120n Hard-c4 (Gate 6 OPEN)</div>
+        <div class="k-sub">5-Pin IB + FSEL_REUSE=0 · 20-Step HBM &lt;175G 후 112n 승격</div>
       </div>
     </div>
 
     <div class="assets-grid">
       <a class="asset-card" href="750b-120n-loopres-expert-tied-1m-handoff.md" download>
         <div class="asset-title">⬇ Markdown 원문 (.md)</div>
-        <div class="asset-desc">인계서 원본 마크다운 다운로드 (오프라인 참고·복사용)</div>
+        <div class="asset-desc">인계서 공개용 정제 마크다운 다운로드 (오프라인 참고·복사용)</div>
       </a>
       <a class="asset-card" href="https://github.com/LG-AI-EXAONE-Lab/exaone-kernels/pull/15" target="_blank" rel="noopener noreferrer">
         <div class="asset-title">↗ exaone-kernels #15</div>
-        <div class="asset-desc">c969123cb6 · select_lse KL-only 게이팅 (Layer 1)</div>
+        <div class="asset-desc">ca7a1fb7ff · select_lse KL-only + opt-in L6 (R3_SEL_PIPE+MAX, 66/66)</div>
       </a>
       <a class="asset-card" href="https://github.com/LG-AI-EXAONE-Lab/Megatron-LM/pull/40" target="_blank" rel="noopener noreferrer">
         <div class="asset-title">↗ Megatron-LM #40</div>
-        <div class="asset-desc">bfcf768c72 · Layer 1 + Option C 98L + Skip-P2P + Expert-Tied</div>
+        <div class="asset-desc">1401957e3e · L1 + Option C 98L + SkipP2P 논스 + WORLD drift/MXFP8</div>
       </a>
       <a class="asset-card" href="https://github.com/LG-AI-EXAONE-Lab/Megatron-Bridge/pull/36" target="_blank" rel="noopener noreferrer">
         <div class="asset-title">↗ Megatron-Bridge #36</div>
-        <div class="asset-desc">5db1f8f7d9 · 78L Warmstart/DCP + Expert-Tied + nccl_warmup</div>
+        <div class="asset-desc">bdbf4f709b · 78L Warmstart/DCP + Expert-Tied + 종료 시 MXFP8 실체화</div>
       </a>
     </div>
   </header>
@@ -180,9 +180,9 @@ footer{text-align:center;color:var(--muted);font-size:12.5px;margin-top:28px;pad
   <div class="callout callout-warn">
 <div class="callout-title">핵심 요약 — 실행 전 반드시 확인</div>
 <ol>
-<li><strong>코드·PR 준비 완료</strong>: Layer 1(1M 연산/통신 최적화) + Layer 2(LoopRes <code>k=2</code> Option C 98층 + <code>#4</code> Direct Async Skip-P2P + Expert-Tied)가 최신 <code>hj/sprint4-512k-perf</code> 위에 저장소당 <strong>단일 통합 Stacked PR</strong> 3건(<code>exaone-kernels#15</code>, <code>Megatron-LM#40</code>, <code>Megatron-Bridge#36</code>, 모두 <code>author: kibong</code>)으로 오픈되어 있습니다.</li>
-<li><strong>무인 120노드 장기 학습은 아직 NO-GO</strong>: 3노드 12-Step에서 확인된 후반부 물리 HBM 증가(<code>+7.18..+10.78 GiB</code>), 1M Strict FSEL 불일치(<code>MEGATRON_MSA_FSEL_REUSE=0</code> 강제 필요), 그리고 78층→98층 실모델 warmstart 등 <strong>6대 오픈 적격성 게이트(§5.3)</strong>를 오픈데이 첫 35분(+20-Step HBM 플래토 검증)에 통과한 뒤 본 학습을 개시해야 합니다.</li>
-<li><strong>오픈데이 1순위 검증 대상은 <code>120n Hard-c4</code> (<code>PP=20, DP=6</code>)</strong>: 이론상 장기 처리량은 <code>112n</code> (<code>PP=16, DP=7</code>, 보수 <code>3.161–3.213 EF/s</code>, 중앙 <code>3.281–3.336 EF/s</code>)이 <code>120n</code> (보수 <code>3.117–3.167 EF/s</code>, 중앙 <code>3.233–3.287 EF/s</code>)보다 높지만, 스테이지당 층수가 적어 HBM 수요가 가장 낮은 <strong><code>120n Hard-c4</code>부터 먼저 20-Step 물리 HBM <code>&lt;175 GiB</code> 플래토를 검증</strong>한 뒤 <code>112n Hard-c4</code> / <code>RatioGate</code>로 승격하십시오.</li>
+<li><strong>코드·PR 최종 푸시 완료 (<code>author: kibong</code>)</strong>: Layer 1(1M 연산/통신 최적화 + <code>L6</code> <code>R3_SEL_PIPE+MAX</code> opt-in 커널 승격) + Layer 2(LoopRes <code>k=2</code> Option C 98층 + <code>#4</code> Direct Async Skip-P2P TCP 논스 하드닝 + Expert-Tied + Bridge 종료 시 MXFP8 실체화)가 최신 <code>hj/sprint4-512k-perf</code> 위에 단일 통합 Stacked PR 3건(<code>exaone-kernels#15@ca7a1fb7ff</code>, <code>Megatron-LM#40@1401957e3e</code>, <code>Megatron-Bridge#36@bdbf4f709b</code>)으로 검증·반영되었습니다.</li>
+<li><strong>클러스터 필수 안전 핀 — 컨테이너 <code>/etc/environment</code>의 <code>NCCL_NET_PLUGIN=spcx</code> 및 미설정/상속 <code>NCCL_IB_HCA</code> 차단</strong>: 검증 컨테이너(<code>26.08.1.sqsh</code>)는 기본적으로 Spectrum-X Ethernet 플러그인(<code>libnccl-net-spcx.so</code> v1.4-0)을 강제 로드해, 3노드 InfiniBand에서 <code>NCCL_NET_SHARED_BUFFERS=1</code> 조합 시 <strong>14/14 런(<code>78/84</code> 라운드)</strong> 조용한 128 KiB 데이터 오염을 유발했습니다(96B CTS 디스크립터 <code>cts64.patch</code> 우회 가설). 모든 런처는 <strong>5-Pin Fail-Closed NCCL 가드(<code>NCCL_NET_PLUGIN=none</code>, <code>NCCL_NET=IB</code>, <code>NCCL_IB_DISABLE=0</code>, <code>NCCL_NET_SHARED_BUFFERS=0</code>, 상속 마스크 초기화 후 400G NDR 컴퓨트 전용 <code>NCCL_IB_HCA</code> 검증)</strong>를 무조건 적용해야 합니다(<code>R18</code> <code>SHARED=1</code> <code>6/6</code> 클린 <code>14.47s</code>, <code>R19</code> <code>SHARED=0</code> <code>18/18</code> 클린 <code>0 /Shared</code> <code>14.34–14.63s</code>).</li>
+<li><strong>6대 적격성 게이트 현황 &amp; 무인 120노드 본학습 전 필수 조건</strong>: 야간 하드닝으로 <strong>Gate 2(Tied/MXFP8/688-tensor DCP)</strong>, <strong>Gate 3(1M Strict FSEL <code>192/192</code> 0-mismatch)</strong>, <strong>Gate 4(<code>PP=6</code> <code>pp_input_offload</code> 24/24 + Skip-P2P 0.82ms)</strong>를 실증 <strong>PASS</strong>했고 <strong>Gate 1(축소폭 <code>78L→98L</code> warmstart+resume)</strong> 및 <strong>Gate 5(<code>#220</code> 6-step parity + 20-step <code>T5b_final</code>)</strong>를 <strong>Conditional PASS</strong>했습니다. 최종 클린 HEAD 20-Step 스윕(<code>T5a_final</code> PP3, <code>T5b_final</code> DP3, <code>T8a</code> 20-step PP3)은 모두 <strong><code>skip_optimizer_step_grad_norm_threshold=1,000</code> (원래 250에서 상향, 원래 250 기준 미검증 공시!)</strong> 조건에서 <code>20/20</code> 유한 스텝(<code>0</code> skip/NaN/OOM, <code>0.0</code> drift, <code>0 SPCX</code>, <code>0 /Shared</code>) 및 3노드 Q3→Q4 HBM 안정화(<code>T5a_final</code> <code>~+0.00 GiB</code>, <code>T5b_final</code> n1 <code>+0.082 GiB</code>, <code>T8a</code> n2 <code>+0.88 GiB</code>)를 실증했고, <code>T3.4 vs T3.2</code>로 <code>L6</code>의 HBM 증가 없음(<code>0.000/-0.020/-0.559 GiB</code>, 반면 <code>T3.3 vs T3.4</code> <code>FSEL_REUSE=1</code> <code>+5.742/+0.059/+6.875 GiB</code>)을 확인했습니다. 단, 3노드 고밀도 피크(<code>178.35 GiB</code>, 비치명 재시도 <code>97/6/130</code>) 및 원래 <code>250</code> 그라드 가드 미검증으로 <strong>Gate 6 (<code>120n Hard-c4</code> 실물리 HBM <code>&lt;175 GiB</code> &amp; 0 retries)</strong> 확인 전까지 무인 본학습은 <strong>NO-GO</strong>이며, <strong><code>R3_SEL_PIPE=1 R3_SEL_MAX=1</code> ON + <code>MEGATRON_MSA_FSEL_REUSE=0</code></strong> 고정으로 <code>120n Hard-c4</code>부터 선행 검증하십시오.</li>
 </ol></div>
 <section class="card" id="sec-1">
 <h2><span class="sec-num">§1</span> 최종 Stacked PR 및 컨테이너·빌드 스택</h2>
@@ -199,43 +199,43 @@ footer{text-align:center;color:var(--muted);font-size:12.5px;margin-top:28px;pad
 <td><code>LG-AI-EXAONE-Lab/exaone-kernels</code></td>
 <td><strong>PR <code>#15</code></strong> (<a href="https://github.com/LG-AI-EXAONE-Lab/exaone-kernels/pull/15" target="_blank" rel="noopener noreferrer">링크</a>)</td>
 <td><code>bong/loopres-1m-opt-on-pr13</code></td>
-<td><code>c969123cb6</code></td>
+<td><code>ca7a1fb7ff</code></td>
 <td><code>4d161f8beb</code> (PR <code>#13</code>)</td>
-<td>단일 파일 <code>flash_msa/flash_msa.py</code> (<code>+14/-7</code>): per-call <code>select_lse</code> 게이팅, <code>ForwardMemo</code> 시그니처/리플레이 정합성, 23-인자 autograd 가드. <em>(Layer 2 변경 0줄: NHN <code>f3f99f3</code>은 <code>flash-msa</code>와 동일 트리)</em></td>
+<td><code>flash_msa/flash_msa.py</code> (<code>c969123cb6</code>: per-call <code>select_lse</code> 게이팅, <code>ForwardMemo</code> 리플레이, 23-인자 autograd 가드) + <strong><code>ca7a1fb7ff</code> (<code>flash_msa/msa_select_cutedsl.py</code>, <code>+93/-26</code>, 기본 <code>0/0</code>)</strong>: opt-in <code>L6</code> (<code>R3_SEL_PIPE=1 R3_SEL_MAX=1</code>) CuTeDSL 파이프라인·최대값 최적화 + <code>softmax_scale &gt; 0</code> 유한 가드 및 <code>seq_len_k % BLOCK_SIZE == 0</code> 가드 (<strong>최종 <code>ca7a1fb7ff</code> B200 66/66 bit-exact</strong>; 24-GPU ABBA는 <code>A=c969123cb6</code> vs <code>B=5985b163da</code>에서 <strong>-5.85% mean / -4.70% med</strong>).</td>
 </tr>
 <tr>
 <td><code>LG-AI-EXAONE-Lab/Megatron-LM</code></td>
 <td><strong>PR <code>#40</code></strong> (<a href="https://github.com/LG-AI-EXAONE-Lab/Megatron-LM/pull/40" target="_blank" rel="noopener noreferrer">링크</a>)</td>
 <td><code>bong/loopres-1m-opt-on-pr38</code></td>
-<td><code>bfcf768c72</code></td>
+<td><code>1401957e3e</code></td>
 <td><code>3717a32e3d</code> (PR <code>#38</code>)</td>
-<td><strong>Layer 1 (<code>596d29efd</code>)</strong>: <code>MSA_SELECT_LSE_KL_ONLY=1</code> + 첫-iter 기준선/<code>atexit</code> 큐 드레인 검사, <code>#220</code> opt-in 지연 wgrad(<code>expect_delay</code> 2-store fail-fast), opt-in <code>tools/nccl_tuner/</code> + <code>policy_3n_nch6.tsv</code>.<br/><strong>Layer 2 (<code>dcccb1f9d</code>, <code>1c196eb41</code>, <code>06bcada44</code>, <code>bfcf768c7</code>)</strong>: Option C 98L Unrolled PP + <code>#4</code> Direct Async Skip-P2P + Gems A/B + 78L DCP + 통합 Expert-Tied(<code>experts_and_ced_kv</code>) + Turn-8/9 P0/P1 수정 일체.</td>
+<td><strong>Layer 1 + Layer 2 통합</strong> (<code>bfcf768c72</code>까지 Option C 98L + <code>#4</code> Direct Skip-P2P + Gems A/B + 78L DCP + Expert-Tied + Turn-8/9 수정) + <strong><code>1401957e3e</code> (야간 하드닝)</strong>: <code>loop_skip_p2p.py</code> TCP 제어 소켓 32B 랜덤 논스·단일 데드라인·4B 리스너 백로그 강화, <code>loop.py</code> <code>check_loop_tied_weight_drift(..., reduce_world=True, details=)</code> WORLD 축소 + 2-rank PG 데드락 제거 + 전역 MXFP8 비영/유한 커버리지 집계 (<code>34/34</code> CPU/Gloo 테스트 PASS).</td>
 </tr>
 <tr>
 <td><code>LG-AI-EXAONE-Lab/Megatron-Bridge</code></td>
 <td><strong>PR <code>#36</code></strong> (<a href="https://github.com/LG-AI-EXAONE-Lab/Megatron-Bridge/pull/36" target="_blank" rel="noopener noreferrer">링크</a>)</td>
 <td><code>bong/loopres-1m-opt-on-pr35</code></td>
-<td><code>5db1f8f7d9</code></td>
+<td><code>bdbf4f709b</code></td>
 <td><code>7fad0994ba</code> (PR <code>#35</code>)</td>
-<td><strong>Layer 2 전용 (<code>dc286791</code>, <code>1c5b6914</code>, <code>9b589326</code>, <code>233da734</code>, <code>5db1f8f7</code>)</strong>: Option C 98L + 78L 휴대용 체크포인트 warmstart/resume + Expert-Tied + <code>nccl_warmup</code> <code>force_all_reduce</code>/<code>dp</code> 수정 + Turn-8/9 <code>checkpointing.py</code> P0 수정 일체.</td>
+<td><strong>Layer 2 전용</strong> (<code>5db1f8f7d9</code>까지 Option C 98L + 78L 휴대용 DCP warmstart/resume + Expert-Tied + <code>nccl_warmup</code> + Turn-8/9 <code>checkpointing.py</code> P0 수정) + <strong><code>bdbf4f709b</code> (야간 하드닝)</strong>: <code>train.py</code> 학습 종료 시 정지(quiescent) MXFP8 가중치 실체화(<code>start_param_sync(force_sync=True)</code> + <code>finish_param_sync()</code>)로 <code>reuse_grad_buf_for_mxfp8_param_ag=true</code> 종료 후 빈 버퍼 오탐 제거 (<code>14/14</code> pytest PASS).</td>
 </tr>
 </tbody></table></div>
 <h3>1.2 컨테이너 · NCCL · 체크아웃 및 빌드 절차</h3>
 <ul>
-<li><strong>검증 컨테이너 (1순위 권장)</strong>: <code>/data1/exaone/bong/2027_new_arch_exp/_stage/image/exaone_megatron_bridge_26.08.1.sqsh</code> (PyTorch + Transformer Engine <code>2.17.1</code>).<ul><li><em>(참고: <code>26.08.2</code> TE <code>2.19.0</code>도 Track 2에서 <code>-0.08%</code>, <code>|ΔLoss|=0.00004</code> 드롭인 호환이 확인되었으나, Round 3 및 Layer 2 최종 24-GPU 검증은 모두 <code>26.08.1</code> 기준입니다.)</em></li></ul></li>
+<li><strong>검증 컨테이너 (1순위 권장)</strong>: <code>${CONTAINER_IMAGE_DIR:?}/exaone_megatron_bridge_26.08.1.sqsh</code> (PyTorch + Transformer Engine <code>2.17.1</code>).<ul><li><em>(참고: <code>26.08.2</code> TE <code>2.19.0</code>도 Track 2에서 <code>-0.08%</code>, <code>abs(ΔLoss)=0.00004</code> 드롭인 호환이 확인되었으나, Round 3 및 Layer 2 최종 24-GPU 검증은 모두 <code>26.08.1</code> 기준입니다.)</em></li></ul></li>
 <li><strong>NCCL 번들</strong>: <code>Megatron-LM</code> PR <code>#38</code>에 포함된 <strong>CTS64 NCCL <code>2.32.7</code></strong> (<code>tools/nccl_cts64/bundle/with_nccl.sh</code>, <code>tools/nccl_cts64/bundle/libnccl.so.2</code> Git LFS 실바이너리 검증 필수 — 133바이트 LFS 포인터 상태 금지!).</li>
-<li><strong>Lustre 하드링크 절대 금지</strong>: <code>/data1</code>, <code>/data2</code>에서는 반드시 <code>git clone --no-hardlinks</code>와 일반 복사(<code>cp -a</code>, <code>rsync -a</code>)만 사용하십시오.</li>
+<li><strong>Lustre 하드링크 절대 금지</strong>: 공유 Lustre 스토리지에서는 반드시 <code>git clone --no-hardlinks</code>와 일반 복사(<code>cp -a</code>, <code>rsync -a</code>)만 사용하십시오.</li>
 </ul>
 <div class="code-wrap"><div class="code-bar"><span>bash</span><button class="copy-btn" type="button" onclick="copyCode(this)">복사</button></div><pre><code># 1) 깔끔한 체크아웃 (Lustre 하드링크 금지: --no-hardlinks 필수)
-mkdir -p /data1/exaone/bong/run_120n_stack &amp;&amp; cd /data1/exaone/bong/run_120n_stack
+mkdir -p &quot;${STACK_ROOT:?}/run_120n_stack&quot; &amp;&amp; cd &quot;${STACK_ROOT:?}/run_120n_stack&quot;
 git clone --no-hardlinks -b bong/loopres-1m-opt-on-pr13 https://github.com/LG-AI-EXAONE-Lab/exaone-kernels.git
 git clone --no-hardlinks -b bong/loopres-1m-opt-on-pr38 https://github.com/LG-AI-EXAONE-Lab/Megatron-LM.git
 git clone --no-hardlinks -b bong/loopres-1m-opt-on-pr35 https://github.com/LG-AI-EXAONE-Lab/Megatron-Bridge.git
 
 # 2) 커밋 SHA 및 NCCL 2.32.7 CTS64 LFS 바이너리 실물 확인
-git -C exaone-kernels rev-parse --short HEAD   # c969123
-git -C Megatron-LM rev-parse --short HEAD      # bfcf768c7
-git -C Megatron-Bridge rev-parse --short HEAD  # 5db1f8f7
+git -C exaone-kernels rev-parse --short HEAD   # ca7a1fb7ff
+git -C Megatron-LM rev-parse --short HEAD      # 1401957e3e
+git -C Megatron-Bridge rev-parse --short HEAD  # bdbf4f709b
 (cd Megatron-LM/tools/nccl_cts64/bundle &amp;&amp; git lfs pull &amp;&amp; sha256sum --check SHA256SUMS)
 
 # 3) opt-in NCCL v6 외부 튜너 플러그인 빌드 &amp; 단위 테스트 (CPU 전용, ~5초)
@@ -346,23 +346,23 @@ make -C Megatron-LM/tools/nccl_tuner clean all check
 </ol>
 </section>
 <section class="card" id="sec-3">
-<h2><span class="sec-num">§3</span> <code>kexaone</code> 127노드 물리 토폴로지 &amp; 112노드 vs 120노드 선택 가이드</h2>
+<h2><span class="sec-num">§3</span> <code>120n B200 클러스터</code> 127노드 물리 토폴로지 &amp; 112노드 vs 120노드 선택 가이드</h2>
 <h3>3.1 처음 보는 독자를 위한 Leaf / Spine 네트워크 구조 설명</h3>
-<p>실측 <code>ibnetdiscover</code> 결과 <code>kexaone[001-127]</code>은 <strong>2-Tier 1:1 Non-Blocking NDR Fat-Tree</strong>입니다.</p>
+<p>실측 <code>ibnetdiscover</code> 결과 <code>127-Node B200 Cluster</code>은 <strong>2-Tier 1:1 Non-Blocking NDR Fat-Tree</strong>입니다.</p>
 <ul>
-<li><strong>Leaf Group (<code>LG0..LG3</code>, 32노드 묶음)</strong>: 같은 4개 리프 스위치에 직접 연결된 32노드 블록입니다. 같은 LG 안의 노드끼리는 <strong>1-Hop(리프 스위치 1번)</strong>으로 가장 빠르고 외부 작업의 간섭을 받지 않습니다.<ul><li><code>LG0</code>: <code>kexaone001..032</code> (32n) / <code>LG1</code>: <code>kexaone033..064</code> (32n) / <code>LG2</code>: <code>kexaone065..096</code> (32n) / <code>LG3</code>: <code>kexaone097..127</code> (<strong>31n</strong> — 32번 포트는 비-kexaone <code>gpu128</code> → 물리 상한 127n이므로 <code>128n</code> 불가)</li></ul></li>
-<li><strong>Shared Spine (<code>spine01..16</code>, 16개 공유 스파인)</strong>: 서로 다른 LG 사이의 통신은 반드시 <strong>3-Hop(Leaf → Spine → Leaf)</strong>을 거치며, 이 16개 스파인은 외부 파티션 130노드(<code>gpu128..255</code>)와 공유되어 혼잡(noisy neighbor)에 노출됩니다.</li>
-<li><strong>클러스터 고유 함정 2건</strong>:<ul><li><strong>물리 랙 경계 분할</strong>: 랙 <code>c25f-b06</code>(<code>031-032</code> LG0 / <code>033-036</code> LG1)과 <code>c25f-d03</code>(<code>061-064</code> LG1 / <code>065-066</code> LG2)이 리프 경계에서 쪼개지므로 <strong>절대 랙 이름으로 묶지 말고 <code>LG = floor((node_idx - 1) / 32)</code></strong> 공식을 사용하십시오.</li><li><strong><code>kexaone079</code> OpenSM 설명 예외</strong>: 4×400G 링크는 정상이지만 HCA 이름이 <code>mlx5_1/2/4/9</code> 대신 <code>HCA-2/3/5/10</code>으로 표기됩니다. <code>01_preflight_120n_ib_health.sh</code>와 <code>auto_rail_pin_2222.sh</code>는 Linux sysfs를 직접 조회해 오탐 없이 처리합니다.</li></ul></li>
+<li><strong>Leaf Group (<code>LG0..LG3</code>, 32노드 묶음)</strong>: 같은 4개 리프 스위치에 직접 연결된 32노드 블록입니다. 같은 LG 안의 노드끼리는 <strong>1-Hop(리프 스위치 1번)</strong>으로 가장 빠르고 외부 작업의 간섭을 받지 않습니다.<ul><li><code>LG0</code>: <code>node001..032</code> (32n) / <code>LG1</code>: <code>node033..064</code> (32n) / <code>LG2</code>: <code>node065..096</code> (32n) / <code>LG3</code>: <code>node097..127</code> (<strong>31n</strong> — 32번 포트는 외부 파티션 노드 → 물리 상한 127n이므로 <code>128n</code> 불가)</li></ul></li>
+<li><strong>Shared Spine (16개 공유 스파인)</strong>: 서로 다른 LG 사이의 통신은 반드시 <strong>3-Hop(Leaf → Spine → Leaf)</strong>을 거치며, 이 16개 스파인은 외부 파티션 130노드(외부 파티션 노드 풀)와 공유되어 혼잡(noisy neighbor)에 노출됩니다.</li>
+<li><strong>클러스터 고유 함정 2건</strong>:<ul><li><strong>물리 랙 경계 분할</strong>: 일부 물리 랙(랙 경계 분할 노드)이 리프 경계에서 쪼개지므로 <strong>절대 랙 이름으로 묶지 말고 <code>LG = floor((node_idx - 1) / 32)</code></strong> 공식을 사용하십시오.</li><li><strong><code>특정 노드(OpenSM 명명 예외)</code> OpenSM 설명 예외</strong>: 4×400G 링크는 정상이지만 HCA 이름이 <code>mlx5_1/2/4/9</code> 대신 <code>HCA-2/3/5/10</code>으로 표기됩니다. <code>01_preflight_120n_ib_health.sh</code>와 <code>auto_rail_pin_2222.sh</code>는 Linux sysfs를 직접 조회해 오탐 없이 처리합니다.</li></ul></li>
 </ul>
 <figure class="fig">
-<svg viewBox="0 0 960 315" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="kexaone 4x32 Leaf Group vs Spine topology for 112n vs 120n">
+<svg viewBox="0 0 960 315" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="127-node 4x32 Leaf Group vs Spine topology for 112n vs 120n">
   <rect x="0" y="0" width="960" height="315" rx="12" fill="var(--surface-2)" stroke="var(--rule)"/>
-  <text x="20" y="28" font-family="var(--head)" font-size="13.5" font-weight="700" fill="var(--ink)">kexaone 127노드 2-Tier NDR Fat-Tree 배치 비교: 112노드 (0-Spine) vs 120노드 (2+4 k=5)</text>
-  <text x="20" y="46" font-family="var(--mono)" font-size="11" fill="var(--muted)">LG = floor((node_idx - 1) / 32) | 16개 공용 스파인은 외부 파티션(gpu128..255)과 공유 -&gt; SLURM_HOSTFILE 치환으로 코드 0줄 수정 국소화</text>
+  <text x="20" y="28" font-family="var(--head)" font-size="13.5" font-weight="700" fill="var(--ink)">127노드 2-Tier NDR Fat-Tree 배치 비교: 112노드 (0-Spine) vs 120노드 (2+4 k=5)</text>
+  <text x="20" y="46" font-family="var(--mono)" font-size="11" fill="var(--muted)">LG = floor((node_idx - 1) / 32) | 16개 공용 스파인은 외부 파티션과 공유 -&gt; SLURM_HOSTFILE 치환으로 코드 0줄 수정 국소화</text>
 
   <!-- Shared Spine bar -->
   <rect x="20" y="58" width="920" height="28" rx="7" fill="var(--hero-soft)" stroke="var(--hero)"/>
-  <text x="480" y="76" text-anchor="middle" font-family="var(--mono)" font-size="11" font-weight="700" fill="var(--hero)">Shared Spine Switches (spine01..16 · 3-Hop 공용 고속도로 · 외부 gpu128..255 공유)</text>
+  <text x="480" y="76" text-anchor="middle" font-family="var(--mono)" font-size="11" font-weight="700" fill="var(--hero)">Shared Spine Switches (16× 3-Hop 공용 스파인 · 외부 파티션 공유)</text>
 
   <!-- Left box: 112n -->
   <rect x="20" y="100" width="450" height="200" rx="10" fill="var(--surface)" stroke="var(--ok)" stroke-width="1.5"/>
@@ -469,8 +469,8 @@ make -C Megatron-LM/tools/nccl_tuner clean all check
 </tbody></table></div>
 <p><em>\</em>전제 조건 및 물리 HBM 불확실성 경고:*</p>
 <ol>
-<li><strong><em>FSEL 재사용 전제 주의 (Turn-10)</em></strong>: <em>위 보수(<code>k=0</code>) 및 중앙(<code>k=12/PP</code>) 처리량 수치는 98층 중 <strong>FSEL 재사용이 활성화된 12개 독립 셀렉터</strong>를 전제로 합니다. 현재 오픈 적격성 검증 중에는 1M Strict FSEL 불일치 해결 전까지 <strong><code>MEGATRON_MSA_FSEL_REUSE=0</code></strong>을 강제하므로 최대 <strong>26개 셀렉터</strong>가 실행될 수 있으며, FSEL 비활성 상태의 실측 처리량은 오픈데이에서 재보정이 필요합니다.</em></li>
-<li><strong><em>물리 HBM 불확실성</em></strong>: <em>Phase-2 12-Step에서 allocator reserved 대비 물리 NVSMI 오프셋(<code>~20.34–20.46 GiB</code>) 및 iter 6→12 후반부 증가(<code>+7.18..+10.78 GiB</code>, live allocation은 고정)가 관측되어 기존 &quot;보장 여유량&quot; 주장은 공식 철회했습니다. 따라서 20-Step 이상(예상 ~84.5분)에서 물리 HBM <code>&lt;175 GiB</code> 및 최종 구간 증가 <code>&lt;=2 GiB</code> 플래토를 실측 확인해야 합니다.</em></li>
+<li><strong><em>FSEL 재사용 전제 주의 (Turn-10/26 + <code>T3.4</code> 분리 실측)</em></strong>: <em>위 보수(<code>k=0</code>) 및 중앙(<code>k=12/PP</code>) 처리량 수치는 98층 중 <strong>FSEL 재사용이 활성화된 12개 독립 셀렉터</strong>를 전제로 합니다. 야간 하드닝(<code>T3.1</code>)에서 1M Strict FSEL은 <code>192/192</code> 0-mismatch로 <strong>정합성 PASS</strong>했고, <code>T3.4 vs T3.2</code> 실측 HBM 차이는 <strong><code>0.000 / -0.020 / -0.559 GiB</code></strong>(관측 증가 없음), 반면 <code>T3.3 vs T3.4</code> (<code>FSEL_REUSE=1</code> 추가) 차이는 <strong><code>+5.742 / +0.059 / +6.875 GiB</code></strong>로 측정되었습니다. 따라서 오픈데이 초기 적격성 검증에서는 <strong><code>R3_SEL_PIPE=1 R3_SEL_MAX=1</code>을 상시 ON</strong>하고 <strong><code>MEGATRON_MSA_FSEL_REUSE=0</code></strong>을 유지한 뒤, 실측 HBM 여유 <code>&gt;=8 GiB</code> 확인 시에만 <code>FSEL_REUSE=1</code>을 opt-in 활성화하십시오.</em></li>
+<li><strong><em>물리 HBM 불확실성 &amp; <code>NCCL_NET_SHARED_BUFFERS=0</code> 비용</em></strong>: <em>Phase-2 12-Step에서 allocator reserved 대비 물리 NVSMI 오프셋(<code>~20.34–20.46 GiB</code>) 및 iter 6→12 후반부 증가(<code>+7.18..+10.78 GiB</code>)가 관측되어 기존 &quot;보장 여유량&quot; 주장은 철회했습니다. 또한 아래 §4.1의 <code>NCCL_NET_SHARED_BUFFERS=0</code> 방어 핀은 <code>NCCL_BUFFSIZE=2 MiB</code> 기준 GPU당 <code>+245.5–373.5 MiB</code> (<code>112n PP=16</code>) / <code>+269–413 MiB</code> (<code>120n PP=20</code>)의 추가 HBM을 사용하므로, 20-Step 이상(예상 ~84.5분)에서 물리 HBM <code>&lt;175 GiB</code> 및 최종 구간 증가 <code>&lt;=2 GiB</code> 플래토를 실측 확인해야 합니다.</em></li>
 </ol>
 </section>
 <section class="card" id="sec-4">
@@ -486,9 +486,10 @@ export LOOP_CONTROLLER_LR=6e-3
 export LOOP_PP_STAGE_PROFILE=1
 export PERF_OPT_BUCKET_MB=0                  # state_buckets &lt;-&gt; NHN slab 소유권 통합 전 0 고정!
 
-# Round 3 확정 승자 &amp; 안전 가드레일
+# Round 3 확정 승자 + 야간 L6 승격 &amp; 안전 가드레일
 export MSA_SELECT_LSE_KL_ONLY=1              # 비-KL 스텝(127/128) 평문 셀렉터 전환 (-10~13%, 셀렉터 -54.3%, 0 GiB VRAM)
 export MSA_SELECT_THREADS=128
+export R3_SEL_PIPE=1 R3_SEL_MAX=1            # ★ 야간 L6 승격(exaone-kernels#15@ca7a1fb7ff): 최종 HEAD 66/66 parity, ABBA -5.85%/-4.70% (c969123 vs 5985b16), T3.4 vs T3.2 0.000/-0.020/-0.559 GiB!
 export MSA_FLASH_TASKS_PER_CHUNK=256         # FA4 764 -&gt; 514 ms (-32.8%)
 export MSA_MERGE_DESTINATION_MAJOR=1
 export MSA_MERGE_DIRECT=1
@@ -500,25 +501,37 @@ export MEGATRON_MSA_CP_ROWCOPY=1
 export MSA_FWD_MEMO=meta                     # 절대 full 금지 (+81~97 GiB OOM!)
 export MSA_FWD_MEMO_MAX_GIB=0
 export MSA_BWD_TASK_INTERLEAVE=0             # KL 정합성 보호
-export MEGATRON_MSA_FSEL_REUSE=0             # ★ Turn-9 필수: 1M Strict FSEL Call-2 rank 9 불일치 해결 전까지 0 고정!
-export EXAONE_L1_220_ENABLE=1                # opt-in Hard-c4 메모리/호환성 기능 (GPU backward parity 통과 후 본학습 활성)
+export MEGATRON_MSA_FSEL_REUSE=0             # ★ Turn-26 필수: T3.1 192/192 정합 PASS했으나 T3.3 vs T3.4 +5.742/+0.059/+6.875 GiB → 초기 적격성 0 고정(&gt;=8G 여유 시 opt-in)!
+export EXAONE_L1_220_ENABLE=1                # opt-in Hard-c4 메모리/호환성 기능 (6-step GPU backward parity Conditional PASS)
 export CUDA_DEVICE_MAX_CONNECTIONS=8         # =1 금지 (+5.27% 퇴행!)
 export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
+export TORCH_NCCL_AVOID_RECORD_STREAMS=1
+export TORCH_NCCL_ASYNC_ERROR_HANDLING=1
+export TORCH_NCCL_HIGH_PRIORITY=1
 
-# ===== (B) 통신 · InfiniBand (랭크별 실행: LOCAL_RANK 설정 후 source auto_rail_pin_2222.sh) =====
+# ===== (B) 통신 · InfiniBand — ★ 5-Pin Fail-Closed 네이티브 IB 강제 (컨테이너 /etc/environment spcx 및 상속 HCA 차단!) =====
 # NCCL 2.32.7 CTS64 로더: Megatron-LM/tools/nccl_cts64/bundle/with_nccl.sh 경유 실행
-unset NCCL_NET NCCL_ALGO NCCL_PROTO || true
+# 주의: 26.08.1.sqsh /etc/environment가 NCCL_NET_PLUGIN=spcx를 기본 주입하므로 절대 ${NCCL_NET_PLUGIN:-none} 사용 금지!
+unset NCCL_NET NCCL_ALGO NCCL_PROTO NCCL_IB_HCA EXAONE_ORIG_NCCL_IB_HCA || true
 export MELLANOX_VISIBLE_DEVICES=all
 export NCCL_SOCKET_IFNAME=bond0 GLOO_SOCKET_IFNAME=bond0
-export NCCL_NET_PLUGIN=none NCCL_ENV_PLUGIN=none NCCL_PROFILER_PLUGIN=none
+export NCCL_NET_PLUGIN=none                  # ★ Pin 1: libnccl-net-spcx.so 강제 차단 (무조건 덮어쓰기!)
+export NCCL_NET=IB                           # ★ Pin 2: 네이티브 InfiniBand 강제 (via NET/IB/)
+export NCCL_IB_DISABLE=0                     # ★ Pin 3: IB 비활성 폴백 차단
+export NCCL_NET_SHARED_BUFFERS=0             # ★ Pin 4: 방어적 비공유 버퍼 (112n/120n 모델 +245.5–413 MiB/GPU; R19 18/18 클린 14.34–14.63s)
+export NCCL_ENV_PLUGIN=none NCCL_PROFILER_PLUGIN=none
+export NCCL_DEBUG=INFO NCCL_DEBUG_SUBSYS=INIT,NET  # Turn-25/26 P0: 전 노드 8개 GPU 긍정 via NET/IB/ 증명 &amp; /Shared·SPCX·Socket 즉시 차단
 export NCCL_NVLS_ENABLE=0                    # 1M CP=8 NVLink5 보호 (=1 금지!)
 export NCCL_NET_GDR_LEVEL=SYS                # 반드시 strict_2222 핀닝과 쌍으로 사용 (극심 PCIe 시 PIX 폴백)
 export NCCL_IB_AR_THRESHOLD=1048576          # 1 MiB: 3-Hop 이중 스파인 PP 패널티 제거 (+13.5% PP3)
 export NCCL_BUFFSIZE=2097152                 # 2 MiB: GPU당 -124 MiB VRAM 절감 + CP8 RS +3.6%
 export NCCL_P2P_NET_CHUNKSIZE=1048576
 export NCCL_IB_QPS_PER_CONNECTION=2 NCCL_IB_SPLIT_DATA_ON_QPS=1
+export EXAONE_COMPUTE_IB_HCAS=&quot;mlx5_1,mlx5_2,mlx5_4,mlx5_9&quot;
 export EXAONE_RAIL_PIN_MODE=strict_2222 EXAONE_RAIL_PIN=strict_2222
-source /data1/exaone/bong/scratch/k3_750b_120n_1m_3n_opt/ib_3n/tuner/auto_rail_pin_2222.sh
+source &quot;${OPT_SUITE_DIR:?}/ib_3n/tuner/auto_rail_pin_2222.sh&quot;
+# ★ Pin 5: 상속 마스크 초기화 + 컴퓨트 전용 HCA 검증 (미설정/혼용 시 3개 이종 IB 서브넷으로 무한 행!)
+[[ &quot;${NCCL_IB_HCA:-}&quot; =~ ^mlx5_(1|2|4|9)(,mlx5_(1|2|4|9))*$ ]] || { echo &quot;FATAL: unsafe NCCL_IB_HCA=${NCCL_IB_HCA:-unset}&quot; &gt;&amp;2; exit 2; }
 # Opt-in NCCL v6 튜너: 오픈데이 Phase-2 (02_phase3_dp6_dp7_ib_sweep.sh)에서 DP=6/7 우승 시에만 활성화!
 # (비튜닝 대조군 우승 시 NCCL_TUNER_PLUGIN=none 유지)</code></pre></div>
 <h3>4.2 핵심 Hydra / YAML 오버라이드 (<code>120n Hard-c4</code> 1순위 적격성 기준 — Bash Argv 배열)</h3>
@@ -529,7 +542,7 @@ LAYOUT=&#x27;Et*5|t*6|t*6|t*6|t*6|t*6|t*6|t*5|t*4|t*4|t*4|t*4|t*5|t*5|t*4|t*4|t*
 HYDRA_ARGS=(
   &quot;logger.log_interval=1&quot;
   &quot;model.pipeline_model_parallel_size=20&quot;
-  &quot;model.pipeline_model_parallel_layout=${LAYOUT}&quot;
+  &quot;model.pipeline_model_parallel_layout=\&quot;${LAYOUT}\&quot;&quot;
   &quot;ddp.num_distributed_optimizer_instances=6&quot;
   &quot;train.global_batch_size=480&quot;
   &quot;dataset.global_batch_size=480&quot;
@@ -563,14 +576,24 @@ HYDRA_ARGS=(
 <th>올바른 대안</th>
 </tr></thead><tbody>
 <tr>
+<td><code>${NCCL_NET_PLUGIN:-none}</code> 또는 <code>NCCL_NET_PLUGIN=spcx</code> 방치</td>
+<td>컨테이너 <code>/etc/environment</code>가 <code>libnccl-net-spcx.so</code>(Spectrum-X 96B CTS가 <code>cts64.patch</code> 우회 가설)를 강제 로드 → InfiniBand에서 <strong><code>14/14</code> 런 (<code>78/84</code> 라운드) 조용한 128 KiB 교차 채널 데이터 오염</strong> (tied drift <code>0.0371</code>, 1M FSEL <code>rank 9</code> 오염의 유력 원인)</td>
+<td><strong>무조건</strong> <code>export NCCL_NET_PLUGIN=none NCCL_NET=IB NCCL_IB_DISABLE=0 NCCL_NET_SHARED_BUFFERS=0</code> + 사후 5-Pin 가드</td>
+</tr>
+<tr>
+<td><code>NCCL_IB_HCA</code> 미설정 또는 비컴퓨트 HCA 상속</td>
+<td>NCCL이 서로 다른 3개 IB 서브넷(400G NDR 컴퓨트, 200G 스토리지, 100G HDR 격리 서브넷)의 10개 HCA를 열어 inter-node P2P 무한 행(hang) 발생</td>
+<td>상속 마스크 <code>unset</code> 후 <code>EXAONE_COMPUTE_IB_HCAS=mlx5_1,mlx5_2,mlx5_4,mlx5_9</code> + <code>auto_rail_pin_2222.sh</code> + 정규식 검증</td>
+</tr>
+<tr>
 <td><code>MSA_FWD_MEMO=full</code> (또는 양수 <code>MSA_FWD_MEMO_MAX_GIB</code>)</td>
 <td>1M에서 GPU당 <code>+81~97 GiB</code> 즉각 OOM</td>
 <td><strong><code>MSA_FWD_MEMO=meta</code></strong>, <code>MSA_FWD_MEMO_MAX_GIB=0</code></td>
 </tr>
 <tr>
-<td><code>MEGATRON_MSA_FSEL_REUSE=1</code> (현 시점)</td>
-<td>1M Strict FSEL Call 2 <code>rank 9</code> (<code>L7&lt;-L4</code>) 64-tok 블록 불일치 미해결</td>
-<td>해결 전까지 <strong><code>MEGATRON_MSA_FSEL_REUSE=0</code></strong> 고정</td>
+<td><code>MEGATRON_MSA_FSEL_REUSE=1</code> (초기 112n/120n 적격성)</td>
+<td>1M 정합성(<code>T3.1</code> <code>192/192</code>)은 통과했으나 <code>T3.3 vs T3.4</code>에서 <strong><code>+5.742 / +0.059 / +6.875 GiB</code></strong> HBM 증가 (<code>L6</code>은 <code>0.000/-0.020/-0.559 GiB</code>)</td>
+<td>초기 112n/120n 적격성 중 <strong><code>MEGATRON_MSA_FSEL_REUSE=0</code></strong> 고정 (<code>&gt;=8 GiB</code> HBM 여유 실측 후에만 opt-in <code>=1</code>)</td>
 </tr>
 <tr>
 <td><code>CUDA_DEVICE_MAX_CONNECTIONS=1</code></td>
@@ -613,7 +636,7 @@ HYDRA_ARGS=(
 <td><code>DP&gt;=6</code>에서만 <code>false</code>, <strong><code>DP=1</code>은 <code>true</code> 유지</strong></td>
 </tr>
 <tr>
-<td>Lustre(<code>/data1</code>, <code>/data2</code>) 하드링크 생성 (<code>cp -al</code>, 일반 <code>git clone</code>)</td>
+<td>공유 Lustre 스토리지 하드링크 생성 (<code>cp -al</code>, 일반 <code>git clone</code>)</td>
 <td>스토리지 메타데이터 손상 위험 (전역 금지 규칙)</td>
 <td><strong><code>git clone --no-hardlinks</code></strong>, <code>cp -a</code>, <code>rsync -a</code></td>
 </tr>
@@ -624,9 +647,9 @@ HYDRA_ARGS=(
 <div class="callout callout-info"><strong>시간 예산 구분</strong>: 아래 4단계(~35분)는 <strong>3-Step 예비 스크리닝</strong> 기준입니다. 본 학습 승인 전 필수인 <strong>20-Step <code>120n Hard-c4</code> 물리 HBM 플래토 검증</strong>은 모델 기준 약 <strong>84.5분</strong>(<code>253.4 s × 20</code>)이 추가로 소요됩니다.</div>
 <h3>5.1 4단계 오픈데이 실행 순서 (<code>plan_120n/tests_120n/</code>, Turn-7/10 모든 fail-open 결함 수정 완료)</h3>
 <div class="code-wrap"><div class="code-bar"><span>bash</span><button class="copy-btn" type="button" onclick="copyCode(this)">복사</button></div><pre><code>set -euo pipefail
-TDIR=/data1/exaone/bong/scratch/k3_750b_120n_1m_3n_opt/plan_120n/tests_120n
-STACK=/data1/exaone/bong/run_120n_stack
-ODIR=&quot;/data1/exaone/bong/scratch/k3_750b_120n_1m_3n_opt/plan_120n/results/open_day_j${SLURM_JOB_ID:-local}_$(date &#x27;+%Y%m%d_%H%M%S&#x27;)&quot;
+TDIR=&quot;${OPT_SUITE_DIR:?}/plan_120n/tests_120n&quot;
+STACK=&quot;${STACK_ROOT:?}/run_120n_stack&quot;
+ODIR=&quot;${OPT_SUITE_DIR:?}/plan_120n/results/open_day_j${SLURM_JOB_ID:-local}_$(date &#x27;+%Y%m%d_%H%M%S&#x27;)&quot;
 
 # 1단계 (2분): 전 노드 IB/GPU 헬스체크 + 불량 노드 격리 + 최적 112n/120n SLURM_HOSTFILE 생성
 bash &quot;${TDIR}/01_preflight_120n_ib_health.sh&quot; --out-dir &quot;${ODIR}/01_preflight&quot;
@@ -675,29 +698,67 @@ bash &quot;${TDIR}/04_smoke_3step_bakeoff_112n_vs_120n.sh&quot; \
 </tr>
 <tr>
 <td>통신 &amp; 오프로드 &amp; 메모리</td>
-<td><code>sum(skip_p2p_wait_ms) &lt; 10 ms</code>, <code>ckpt_offload_hit_rate &gt;= 99.9%</code>, Reserved VRAM <code>&lt; 170 GiB</code> (dec GB→GiB 보정 포함), Host RAM <code>&lt; 2,050 GiB</code></td>
+<td><strong><code>native_ib_transport_verified</code> (다중 노드 전 참여 노드의 8개 GPU <code>{0..7}</code> 모두 긍정 <code>via NET/IB/</code> 존재 + <code>SPCX</code>/<code>/Shared</code>/<code>NET/Socket</code> 0건)</strong>, 전 3개 스텝 skipped/NaN 카운터 <code>0</code> + <code>LOOP_PP_STAGE_PROFILE</code> 3-스텝 완비(<code>sum(skip_p2p_wait_ms) &lt; 10 ms</code>, <code>ckpt_offload_hit_rate &gt;= 99.9%</code>), Step 3까지 GPU·Host CSV 샘플링 커버리지, Reserved VRAM <code>&lt; 170 GiB</code>, Host RAM <code>&lt; 2,050 GiB</code>, <code>init/final mxfp8 zero=0, nonfinite=0, total&gt;0</code></td>
 </tr>
 </tbody></table></div>
-<h3>5.3 본 학습 전 반드시 통과해야 할 6대 오픈 적격성 게이트 (+ 20-Step HBM 플래토 &amp; L6 재검증)</h3>
-<ol>
-<li><strong>실제 <code>78L → 98L</code> Warmstart + Step-0 No-Loop 동등성 + <code>&gt;=4</code>-Step 재개 FP32 Master Parity</strong>: 78층 체크포인트에서 Step-0 출력/손실이 No-Loop 기준선과 일치함을 확인하고, Iter 2 저장 → Iter 3 &amp; <strong>Iter 4(재개 후 첫 옵티마이저 스텝 이후)</strong> 연속 실행 동등성으로 FP32 Adam master 정밀도를 검증합니다.</li>
-<li><strong>전체 랭크 Gathered-State Tied-Weight Drift 검증</strong>: <code>pp3_ckpt_save</code>에서 1회 관측된 Step-1 AG 전 <code>init_tied_weight_drift=0.037109375</code> 현상의 원인(초기 FP8/grad 버퍼 상태 여부)을 확정하고, 파라미터 all-gather 이후 모든 랭크에서 <code>0.0</code>임을 확인합니다.</li>
-<li><strong>1M Strict FSEL (<code>rank 9</code>, <code>L7&lt;-L4</code>, Call 2 <code>idx_neq=8190</code>) 원인 규명</strong>: 해결 전까지 <strong><code>MEGATRON_MSA_FSEL_REUSE=0</code></strong>을 유지합니다.</li>
-<li><strong>실제 <code>PP &gt;= 4</code>에서 <code>pp_input_offload</code> (<code>pp_offload_hits &gt; 0</code>) + <code>#4</code> Direct Skip-P2P 동시 검증</strong>: Turn-9 <code>schedules.py</code> 1F1B 순서 수정(<code>on_after_forward()</code> 후 <code>after_forward_1f1b()</code>)의 GPU 라이브 동작을 확인합니다.</li>
-<li><strong>Hard-c4 <code>#220</code> GPU Backward Parity 검증</strong>: <code>EXAONE_L1_220_ENABLE=1</code> + <code>overlap_dispatch_backward_with_experts_wgrad=true</code> 환경에서 <code>K-1</code> 즉시 + 1 지연 wgrad, FC2→FC1 드레인, 빈 expert <code>main_grad</code> 동등성을 GPU에서 확정합니다.</li>
-<li><strong><code>120n Hard-c4</code> <code>&gt;=20</code>-Step 물리 HBM 플래토 검증 (가장 중요, 예상 ~84.5분!)</strong>: 물리 HBM <code>&lt;175 GiB</code>, 최종 측정 구간 증가 <code>&lt;=2 GiB</code>, <strong><code>expandable_segments</code> allocator OOM 재시도 0회</strong>, Host RAM 여유 <code>&gt;=15%</code>, 모든 오프로드 큐 <code>leftover=0</code>, KL 경계(예: iter 101 또는 단축 <code>model.msa_kl_interval=...</code> 검증 런) 1회 이상 통과를 확인한 뒤 <code>112n Hard-c4</code> / <code>RatioGate</code> 승격을 결정합니다.</li>
-</ol>
-<ul>
-<li><em>(선택 보너스 실험)</em>: 여유 시간이 확보되면 보존된 <code>stacked_pr_bench/repos/kern_layer1@5985b16</code>의 <strong><code>L6</code> (<code>R3_SEL_PIPE+MAX</code>)</strong>을 <code>L2 → L6 → L6 → L2</code>로 재검증(조건: 블록 인덱스 차이 0, 평균/중앙값 <code>&gt;=1%</code> 및 forward 중앙값 <code>&gt;=120 ms</code> 단축).</li>
-</ul>
+<h3>5.3 6대 오픈 적격성 게이트 최종 현황 (야간 12시간 하드닝 + Codex Turn-26 기준)</h3>
+<div class="tbl-wrap"><table><thead><tr>
+<th>게이트</th>
+<th>항목</th>
+<th>야간 검증 판정</th>
+<th>실측 근거 &amp; 정직한 유보 조건 (Caveats)</th>
+</tr></thead><tbody>
+<tr>
+<td><strong>Gate 1</strong></td>
+<td><code>78L → 98L</code> Warmstart + Step-0 Parity + Iter 3/4/5 Resume FP32 Master Parity</td>
+<td><strong>Conditional PASS</strong></td>
+<td>축소폭(<code>H=2048, E=16, 128K, PP=6</code>) 실증: Step-0 <code>Δ=0.0</code>, Iter-2 DCP 재개 후 Iter 3/4/5 loss 차 <code>0 / 4e-5 / 0</code>, Iter-5 GN <code>32.752 → 32.790</code>. <em>(유보: 풀 750B 1M 78L 체크포인트 warmstart는 오픈데이 <code>04_smoke</code>에서 최종 확인)</em></td>
+</tr>
+<tr>
+<td><strong>Gate 2</strong></td>
+<td>Tied-Weight 무결성 + Bridge 종료 MXFP8 + 688-텐서 DCP 연속성</td>
+<td><strong>PASS</strong></td>
+<td><code>test4_gate2_suite_20261214_050528</code> <strong>5/5 런 <code>gate2_pass=true, errors=[]</code></strong>: init/final WORLD tied drift <code>0.0</code>, MXFP8 <code>0/0/5216</code>(tied)·<code>0/0/7304</code>(all), 정규화 DCP 연속성 <strong>688/688</strong>(<code>-0.0→+0.0</code> MXFP8 정규화), untied 정확 일치 <code>3.0517578125e-5</code>. 과거 <code>0.037109375</code> 1회성 드리프트는 <code>libnccl-net-spcx.so</code> 오염을 네이티브 IB 5-Pin 가드로 차단하여 해소.</td>
+</tr>
+<tr>
+<td><strong>Gate 3</strong></td>
+<td>1M Strict FSEL (<code>MEGATRON_MSA_FSEL_VERIFY=1 STRICT=1</code>)</td>
+<td><strong>PASS</strong> <em>(초기 <code>FSEL_REUSE=0</code> 유지)</em></td>
+<td><code>T3.1</code>: <code>LOOP_DIRECT_SKIP_P2P=1</code> + <code>L6 1/1</code> + 네이티브 IB에서 <strong><code>192/192</code> strict bit-exact (<code>0</code> idx/lse 불일치)</strong>! <code>T3.4 vs T3.2</code> HBM 차이는 <code>0.000 / -0.020 / -0.559 GiB</code>(증가 없음), <code>T3.3 vs T3.4</code> (<code>FSEL_REUSE=1</code>) 차이는 <code>+5.742 / +0.059 / +6.875 GiB</code> → 초기 적격성 중 <code>MEGATRON_MSA_FSEL_REUSE=0</code> 유지(<code>&gt;=8 GiB</code> 여유 확인 시 opt-in).</td>
+</tr>
+<tr>
+<td><strong>Gate 4</strong></td>
+<td><code>PP &gt;= 4</code> <code>pp_input_offload</code> + <code>#4</code> Direct Skip-P2P 동시 동작</td>
+<td><strong>PASS (at tested scale)</strong></td>
+<td><code>PP=6</code> 128K 실증: <code>pp_offload_hits=24/24 (miss=0)</code>, <code>ckpt_offload_hits=456/456</code>, <code>skip_p2p_wait max=0.82 ms</code>. Turn-9 <code>schedules.py</code> 1F1B 순서 수정 라이브 검증 완료.</td>
+</tr>
+<tr>
+<td><strong>Gate 5</strong></td>
+<td>Hard-c4 <code>#220</code> GPU Backward Parity (<code>EXAONE_L1_220_ENABLE=1</code>)</td>
+<td><strong>Conditional PASS</strong></td>
+<td>24-GPU 1M 양쪽 암 각 6 유한 스텝 완료(Iter 1–2 출력 loss/GN 정확 일치, Iter 3–6 최대 차 <code>0.00155 / 0.075</code>) + <code>T5b_final</code> 20-step 1M DP=3 <code>L6 1/1 + #220 ON</code> 완주(<code>10,046.6 TF/G</code>, <code>0</code> NaN/skip/OOM, <code>0.0</code> drift). <em>(유보: 풀 120n 20-step 검증 포함)</em></td>
+</tr>
+<tr>
+<td><strong>Gate 6</strong></td>
+<td><strong><code>&gt;=20</code>-Step 물리 HBM <code>&lt;175 GiB</code> &amp; 0 retries 플래토</strong></td>
+<td><strong>3n Plateau 실증 / 120n <code>&lt;175 GiB</code> OPEN</strong></td>
+<td>최종 클린 HEAD 20-step 스윕 3건(<code>T5a_final</code>, <code>T5b_final</code>, <code>T8a_20step</code>)은 <strong><code>skip_optimizer_step_grad_norm_threshold=1,000</code> (원래 250에서 상향 공시! <code>T5a</code> i17–19 GN <code>259.7/274.7/279.4</code>, <code>T8a</code> i17–19 GN <code>257.6/288.8/259.0</code> → 원래 250 기준 미검증)</strong> 하에서 모두 <code>20/20</code> 유한(<code>0</code> skip/NaN/OOM, <code>0.0</code> drift, <code>0 SPCX</code>, <code>0 /Shared</code>) 및 3노드 Q3→Q4 안정화(<code>T5a_final</code> <code>~+0.00 GiB</code>, <code>T5b_final</code> n1 <code>+0.082 GiB</code>, <code>T8a</code> n2 <code>+0.88 GiB</code>) 실증. 단 3노드 고밀도 피크 <code>178.35 GiB</code>(<code>97/6/130</code> 비치명 재시도)로 <strong>오픈데이 <code>120n Hard-c4</code> <code>&gt;=20</code>-Step 물리 HBM <code>&lt;175 GiB</code> &amp; 0 retries</strong> 확인 전까지 무인 본학습 <strong>NO-GO</strong>!</td>
+</tr>
+<tr>
+<td><strong>보너스 (<code>L6</code>)</strong></td>
+<td><code>R3_SEL_PIPE=1 R3_SEL_MAX=1</code> (<code>exaone-kernels#15@ca7a1fb7ff</code>)</td>
+<td><strong>PROMOTED (opt-in, HBM 증가 미관측)</strong></td>
+<td>최종 HEAD <code>ca7a1fb7ff</code> B200 커널 <strong>66/66 bit-exact</strong>, 24-GPU 4×10-step ABBA(<code>A=c969123cb6</code> vs <code>B=5985b163da</code>) <strong>-5.85% mean / -4.70% med (<code>~-400 ms</code> fwd)</strong>, <code>T3.1</code> 192/192 FSEL PASS, <code>T3.4 vs T3.2</code> HBM <code>0.000/-0.020/-0.559 GiB</code>.</td>
+</tr>
+</tbody></table></div>
 </section>
 <section class="card" id="sec-6">
 <h2><span class="sec-num">§6</span> Layer 1 + Layer 2 24-GPU 실측 근거표 &amp; 정직한 한계 (Caveats)</h2>
-<h3>6.1 Layer 1 — 12-Step (10 Timed Iters) Phase-2 Finals (<code>kexaone001/003/091</code>, 1M, <code>NCCL 2.32.7 CTS64</code>)</h3>
-<p><em>(커밋 출처 공시: Phase-2 Layer-1 12-Step Finals는 <code>cc93cdaac/5985b16</code>에서 제외 플래그 0으로 측정되었고, 아래 §6.2 Layer-2 24-GPU 검증은 <code>MLM@06bcada44</code> + <code>Bridge@9b589326</code>(4-Step) 또는 <code>Bridge@233da734</code>(save/reload/DP3/FSEL)에서 측정되었습니다. 최종 재베이스·Turn-9 수정 커밋 <code>c969123</code>/<code>bfcf768c7</code>/<code>5db1f8f7</code>은 CPU 오라클·pytest·코드 리뷰로 검증 완료되었으며, 최종 HEAD 기반 GPU 스모크는 머지 전 추적합니다.)</em></p>
+<h3>6.1 Layer 1 — 12-Step (10 Timed Iters) Phase-2 Finals (<code>3-node multi-leaf testbed</code>, 1M, <code>NCCL 2.32.7 CTS64</code>)</h3>
+<p><em>(커밋 출처 공시: Phase-2 Layer-1 12-Step Finals는 <code>cc93cdaac/5985b16</code>에서 측정되었고, 야간 12시간 하드닝 최종 PR HEAD(<code>exaone-kernels#15@ca7a1fb7ff</code>, <code>Megatron-LM#40@1401957e3e</code>, <code>Megatron-Bridge#36@bdbf4f709b</code>)는 B200 66/66 커널 정합성(<code>l6_parity_pr15_ca7a1fb.log</code>), 24-GPU 1M Gate-2 Suite 5/5(<code>test4_gate2_suite_20261214_050528</code>), 24-GPU 1M Strict FSEL 192/192(<code>test3_gate3_fsel_20261214_055637</code>), 네이티브 IB 봉쇄 <code>R18/R19</code> 24/24 라운드 및 CPU/Gloo 회귀 테스트로 실증 검증되었습니다.)</em></p>
 <div class="tbl-wrap"><table><thead><tr>
 <th>게이트</th>
-<th>구성 (<code>1M, 001-091-003</code>)</th>
+<th>구성 (<code>1M, 3-node multi-leaf</code>)</th>
 <th class="num">Mean / Med (ms)</th>
 <th class="num">CV%</th>
 <th class="num">Fwd / Bwd (ms)</th>
@@ -784,8 +845,8 @@ bash &quot;${TDIR}/04_smoke_3step_bakeoff_112n_vs_120n.sh&quot; \
 <th>테스트</th>
 <th>구성 (<code>24× B200</code>, <code>1M</code>, <code>NCCL 2.32.7</code>)</th>
 <th>상태</th>
-<th class="num">Iter 2/3/4 (s)</th>
-<th class="num">Iter 4 TF/G</th>
+<th class="num">스텝 시간 (Iter 2/3/4 또는 Steady)</th>
+<th class="num">TF/G (Iter 4 또는 Steady)</th>
 <th class="num">Peak HBM (True GiB)</th>
 <th>핵심 지표 &amp; 정직한 유의사항</th>
 </tr></thead><tbody>
@@ -823,9 +884,7 @@ bash &quot;${TDIR}/04_smoke_3step_bakeoff_112n_vs_120n.sh&quot; \
 <td class="num">—</td>
 <td class="num">—</td>
 <td class="num">—</td>
-<td>물리 <code>[0..9]</code>만 저장, <code>mlp.experts</code>/CED-KV 중복 <code>0</code>; Iter-3 **`</td>
-<td>Δloss</td>
-<td>=4.5e-4<code>** (</code>11.95972 vs 11.95927<code>), </code>GN 16.559 vs 16.580<code>, reload drift </code>0.0/0.0<code>. *(공시: </code>save<code> 실행 시 Step-1 AG 전 1회성 </code>init_tied_drift=0.037109375<code> → Step 2 </code>0.0`; Iter-3은 첫 재개 옵티마이저 스텝 이전)*</td>
+<td>물리 <code>[0..9]</code>만 저장, <code>mlp.experts</code>/CED-KV 중복 <code>0</code>; Iter-3 <strong><code>abs(Δloss)=4.5e-4</code></strong> (<code>11.95972 vs 11.95927</code>), <code>GN 16.559 vs 16.580</code>, reload drift <code>0.0/0.0</code>. <em>(공시: <code>save</code> 실행 시 Step-1 AG 전 1회성 <code>init_tied_drift=0.037109375</code> → Step 2 <code>0.0</code>; Iter-3은 첫 재개 옵티마이저 스텝 이전)</em></td>
 </tr>
 <tr>
 <td><code>dp3_et_opt</code></td>
@@ -837,17 +896,107 @@ bash &quot;${TDIR}/04_smoke_3step_bakeoff_112n_vs_120n.sh&quot; \
 <td><code>shared_identity_ok=True</code> (260 params), <code>ddp_force_ar/rs=0/15</code>, <code>final_untied_diff=6.25e-4</code> <em>(주의: <code>#220</code> 지연 wgrad <code>false</code>, 미실행)</em></td>
 </tr>
 <tr>
-<td><code>pp3_fsel_verify</code></td>
-<td>Cross-Stage FSEL (<code>L7&lt;-L4</code>, <code>L12&lt;-L9</code>)</td>
-<td>128K <strong>PASS</strong> / 1M <strong>FAIL</strong></td>
+<td><code>pp3_fsel_verify</code> (초기 <code>spcx</code> 상태) → <strong><code>T3.1</code> (<code>ca7a1fb</code> + 네이티브 IB)</strong></td>
+<td>Cross-Stage FSEL (<code>L7&lt;-L4</code>, <code>L12&lt;-L9</code>, 1M Strict)</td>
+<td><strong>PASS (<code>192/192</code> 0-mismatch)</strong></td>
 <td class="num">—</td>
 <td class="num">—</td>
 <td class="num">—</td>
-<td>128K <code>128/128</code> 0-mismatch; <strong>1M Strict Call 2 <code>rank 9</code> 64-tok 불일치 → <code>MEGATRON_MSA_FSEL_REUSE=0</code> 유지</strong></td>
+<td>네이티브 IB + <code>LOOP_DIRECT_SKIP_P2P=1</code> + <code>L6 1/1</code>에서 <strong><code>192/192</code> strict bit-exact</strong>; <code>T3.3 vs T3.4</code> <code>+5.742/+0.059/+6.875 GiB</code> HBM 증가로 초기 적격성 중 <code>MEGATRON_MSA_FSEL_REUSE=0</code> 유지</td>
+</tr>
+<tr>
+<td><strong><code>R18</code> / <code>R19</code> (<code>spcx</code> 봉쇄 대조)</strong></td>
+<td>3노드 1M PP=3 네이티브 IB (<code>R18</code>: <code>SHARED=1</code>, <code>R19</code>: <code>SHARED=0</code> 3×연속)</td>
+<td><strong>PASS (<code>R18</code> <code>6/6</code>, <code>R19</code> <code>18/18</code> 클린)</strong></td>
+<td class="num"><code>14.47s</code> (<code>R18</code>) / <code>14.44·14.63·14.34s</code> (<code>R19</code>)</td>
+<td class="num">—</td>
+<td class="num">—</td>
+<td><code>spcx+SHARED=1</code> <strong>14/14 런(<code>78/84</code> 라운드) 조용한 128 KiB 오염</strong> → 네이티브 IB 전환 시 <code>R18</code> <code>6/6</code> 클린, <code>R19</code> <code>18/18</code> 클린(<code>via NET/IB/</code>, <code>0 SPCX</code>, <code>0 /Shared</code>, 스텝 시간 동등)</td>
+</tr>
+<tr>
+<td><strong><code>T4</code> Gate-2 Suite (5/5 런)</strong></td>
+<td><code>1401957e3e</code> + <code>bdbf4f709b</code> + <code>ca7a1fb7ff</code> (WORLD drift + 688 DCP)</td>
+<td><strong>PASS (<code>5/5</code> <code>errors=[]</code>)</strong></td>
+<td class="num">—</td>
+<td class="num">—</td>
+<td class="num">—</td>
+<td><code>0.0</code> init/final WORLD tied drift, <code>0/0/5216</code> tied·<code>0/0/7304</code> all MXFP8, <strong>688/688</strong> 정규화 DCP 연속성, untied 정확 일치 <code>3.0517578125e-5</code></td>
+</tr>
+<tr>
+<td><strong><code>T7</code> <code>L6</code> 4×10-Step ABBA + <code>T3.4</code></strong></td>
+<td>ABBA <code>A=c969123cb6</code> vs <code>B=5985b163da</code> + 최종 <code>ca7a1fb7ff</code> <code>66/66</code> parity &amp; <code>T3.4</code></td>
+<td><strong>PASS (PROMOTED)</strong></td>
+<td class="num"><strong>-5.85% mean / -4.70% med</strong> (<code>~-400 ms</code> fwd)</td>
+<td class="num">—</td>
+<td class="num"><strong><code>0.000 / -0.020 / -0.559 GiB</code></strong> (<code>T3.4 vs T3.2</code>)</td>
+<td>최종 HEAD <code>ca7a1fb7ff</code> 별도 B200 <strong>66/66 bit-exact</strong> (<code>l6_parity_pr15_ca7a1fb.log</code>); <code>T3.4 vs T3.2</code> HBM 증가 미관측</td>
+</tr>
+<tr>
+<td><strong><code>T5c</code> (<code>c16 / p2p=256M</code>)</strong></td>
+<td><code>PP=3</code> <code>10L→15L</code>, <code>chunks=16, chunk_tokens=131072, LOOP_P2P_CHUNK_MIB=256</code> (6-step)</td>
+<td><strong>PASS (<code>0</code> OOM/skip)</strong></td>
+<td class="num"><code>32.50s</code> med (<code>33.98→32.50s</code>)</td>
+<td class="num">—</td>
+<td class="num">—</td>
+<td>동등 6-스텝 비교 <code>exp_seg_retries</code> <strong><code>15 → 7</code></strong> (<code>-53%</code>), <code>0.0</code> drift</td>
+</tr>
+<tr>
+<td><strong><code>T5a_final</code> (20-Step PP3)</strong></td>
+<td>최종 HEAD <code>PP=3</code>, <code>L6 1/1</code>, <code>c16</code>, <code>kl=5</code>, <strong><code>grad_guard=1,000</code></strong>, <code>NCCL_DEBUG=INFO</code></td>
+<td><strong>20/20 PASS (3n Plateau)</strong></td>
+<td class="num"><code>32.06s</code> mean / <code>31.23s</code> med (i2–20)</td>
+<td class="num"><code>4,517.9</code></td>
+<td class="num"><code>159.71 / 178.35 / 166.74 GiB</code></td>
+<td><strong><code>0</code> skip/NaN/OOM</strong> <em>(공시: <code>grad_guard=1,000</code>, i17–19 GN <code>259.7/274.7/279.4</code>)</em>, loss <code>12.0559→2.2373</code> (4 KL), <strong><code>2,136</code> <code>via NET/IB/</code></strong>, <code>0 SPCX</code>, <code>0 /Shared</code>, <code>0.0</code> drift, Q3→Q4 <code>~+0.00 GiB</code>, Host <code>874.1 GiB</code>, n1 <code>97</code> retries</td>
+</tr>
+<tr>
+<td><strong><code>T5b_final</code> (20-Step DP3)</strong></td>
+<td>최종 HEAD <code>DP=3</code>, <code>L6 1/1</code>, <code>#220</code> ON Hard-c4, <code>kl=5</code>, <strong><code>grad_guard=1,000</code></strong>, <code>NCCL_DEBUG=INFO</code></td>
+<td><strong>20/20 PASS (3n Plateau)</strong></td>
+<td class="num"><strong><code>15.77s</code> mean / <code>15.17s</code> med</strong> (i2–20)</td>
+<td class="num"><strong><code>10,046.6</code></strong></td>
+<td class="num"><code>178.35 / 177.10 / 177.20 GiB</code></td>
+<td><strong><code>0</code> skip/NaN/OOM</strong>, loss <code>12.0508→5.9129</code>, <strong><code>1,048</code> <code>via NET/IB/</code></strong>, <code>0 SPCX</code>, <code>0 /Shared</code>, <code>0.0</code> drift, <code>shared_id=260</code>, Q3→Q4 <strong><code>+0.00/+0.082/+0.00 GiB</code></strong>, <code>6</code> retries, Host <code>564.3 GiB</code></td>
+</tr>
+<tr>
+<td><strong><code>T6</code> Live 512K Open-Day Harness</strong></td>
+<td>실 3노드 <strong>512K</strong> 단발 <code>prewarm</code> + <code>run_smoke_120n_with_hooks.py</code> + <code>check_step1_3_telemetry.py</code> (5-Pin IB, <code>test6_openday_harness_20261214_083241</code>)</td>
+<td><strong>PASS (단발 exit 0, <code>18/18</code>)</strong></td>
+<td class="num"><code>step3=17.94s</code> (<code>loss=11.9641</code>, <code>GN=16.087</code>)</td>
+<td class="num">—</td>
+<td class="num"><code>108.38 GiB</code></td>
+<td><code>prewarm 3/3</code>, <strong><code>native_ib_transport_verified</code> PASS (8 GPU/노드, <code>0 SPCX/Shared/Socket</code>)</strong>, <code>init/final_drift=0.0</code>, <code>0/0/5216</code> MXFP8, <code>same_pass_bias=0.0</code>, <code>skip_p2p max=3.61ms</code>, <code>optim_h2d=0.0ms</code>, <code>ckpt=100%</code>, Host <code>702.7 GiB</code></td>
+</tr>
+<tr>
+<td><strong><code>T8a</code> (8-Step PP3 Ablation)</strong></td>
+<td><code>PP=3</code> <code>FSEL_REUSE=1 + L6 1/1 + chunks=16 + p2p=256</code>, 네이티브 IB (8-step)</td>
+<td><strong>PASS (<code>-6.10%</code> vs <code>T3.2</code>)</strong></td>
+<td class="num"><code>32.49s</code> mean (i2–8) / <code>29.66s</code> (i3–8)</td>
+<td class="num"><code>4,542.3</code></td>
+<td class="num"><code>160.12 / 178.31 / 170.43 GiB</code></td>
+<td><code>T3.2</code> 대비 <code>-6.10%</code>; <code>T3.3</code> 대비 <code>n0 -5.605 GiB / n2 -2.59 GiB</code> HBM 회수, <code>21</code> retry warnings, <code>skip_p2p max=0.18ms</code>, <code>0.0</code> drift</td>
+</tr>
+<tr>
+<td><strong><code>T8a</code> (20-Step PP3 Champion)</strong></td>
+<td><code>PP=3</code> <code>FSEL_REUSE=1 + L6 1/1 + chunks=16 + p2p=256</code>, <code>kl=5</code>, <strong><code>grad_guard=1,000</code></strong>, 네이티브 IB (<code>test8a_champion_20step_20261214_084438</code>)</td>
+<td><strong>20/20 PASS (<code>-4.45%</code> mean / <code>-5.37%</code> med vs <code>T5a_final</code>)</strong></td>
+<td class="num"><strong><code>30.63s</code> mean / <code>29.55s</code> med</strong> (최속 단일 비-KL <code>26.99s</code>)</td>
+<td class="num"><strong><code>4,726.4</code></strong> (최속 비-KL <code>5,267.6</code>)</td>
+<td class="num"><code>160.33 / 178.35 / 171.07 GiB</code></td>
+<td><strong><code>0</code> skip/NaN/OOM</strong> <em>(공시: <code>grad_guard=1,000</code>, i17–19 GN <code>257.6/288.8/259.0</code>)</em>, loss <code>12.0559→2.3196</code> (4 KL), <strong><code>2,136</code> <code>via NET/IB/</code></strong>, <code>0 SPCX</code>, <code>0 /Shared</code>, <code>0.0</code> drift, <code>skip_p2p max=0.21ms</code>, Q3→Q4 <code>+0.00/+0.01/+0.88G</code>, Host <code>874.1 GiB</code>, <strong><code>130</code> 비치명 retries</strong> <em>(초기 120n <code>&lt;175G</code> 적격성은 <code>FSEL_REUSE=0</code> 선행)</em></td>
+</tr>
+<tr>
+<td><strong><code>T8b</code> (8-Step DP3 <code>#220</code> c8)</strong></td>
+<td><code>DP=3</code> <code>#220</code> ON + <code>L6 1/1</code> + <code>chunks=8</code>, 네이티브 IB (8-step)</td>
+<td><strong>PASS (<code>0</code> retries/OOM/skip)</strong></td>
+<td class="num"><code>16.69s</code> i2–8 (최속 단일 비-KL <code>14.21s</code>)</td>
+<td class="num"><code>9,590.2</code> (최속 비-KL <code>11,039.5</code>)</td>
+<td class="num"><code>178.05 / 176.84 / 177.09 GiB</code></td>
+<td><strong>8-스텝 <code>exp_seg_retries=0</code></strong> <em>(참고: <code>T5b_final</code> <code>c4</code>는 20-스텝·다른 KL 주기에서 <code>6</code>회)</em>, <code>-0.30G</code>, <code>0.0</code> drift, <code>shared_id=260</code>, 첫 2스텝 출력 <code>T1b</code>와 일치</td>
 </tr>
 </tbody></table></div>
 <ul>
-<li><strong>CPU 회귀 게이트 (100% PASS)</strong>: MLM pytest <strong>476/476</strong> (+ Turn-9 재실행 136 passed/0 failed), Bridge pytest <strong>85 passed / 0 failed</strong> (+ Turn-9 재실행 61 passed/0 failed), Turn-8 + Turn-9 회귀 오라클 <strong>9/9 PASS</strong>, <code>tools/nccl_tuner</code> <code>make check</code> PASS, <code>tests_120n/</code> 전 스크립트 <code>bash -n</code> + <code>--self-test</code> + <code>--dry-run</code> PASS, Lustre 하드링크 <code>0</code>건.</li>
+<li><strong>CPU 회귀 게이트 (100% PASS)</strong>: MLM pytest <strong>476/476</strong> (+ 야간 <code>loop.py</code> + <code>loop_skip_p2p.py</code> <strong>34/34</strong>), Bridge pytest <strong>85/85</strong> (+ 야간 <code>train.py</code> MXFP8 종료 <strong>14/14</strong>), Turn-8/9 회귀 오라클 <strong>9/9 PASS</strong>, <code>tools/nccl_tuner</code> <code>make check</code> PASS, <code>tests_120n/</code> 전 스크립트 <code>bash -n</code> + <code>--self-test</code> (Turn-25/26 <code>select_policy_120n.py</code> + <code>check_step1_3_telemetry.py</code> <strong>8/8</strong> + live Test 6 <strong>18/18</strong> 리플레이 포함) + <code>--dry-run</code> PASS, Lustre 하드링크 <code>0</code>건.</li>
 </ul>
 </section>
 <section class="card" id="sec-7">
@@ -859,14 +1008,24 @@ bash &quot;${TDIR}/04_smoke_3step_bakeoff_112n_vs_120n.sh&quot; \
 <th>즉시 조치</th>
 </tr></thead><tbody>
 <tr>
+<td>간헐적 <code>init_tied_weight_drift=0.0371</code> 또는 1M FSEL <code>rank 9</code> 64-tok 오염</td>
+<td>컨테이너 <code>/etc/environment</code>의 <code>NCCL_NET_PLUGIN=spcx</code> (<code>libnccl-net-spcx.so</code> 96B CTS가 <code>cts64.patch</code> 우회 가설)가 <code>${NCCL_NET_PLUGIN:-none}</code>을 통해 상속됨</td>
+<td><strong>무조건</strong> <code>export NCCL_NET_PLUGIN=none NCCL_NET=IB NCCL_IB_DISABLE=0 NCCL_NET_SHARED_BUFFERS=0</code> + <code>NCCL_DEBUG=INFO NCCL_DEBUG_SUBSYS=INIT,NET</code>로 <code>via NET/IB/</code> 확인 (<code>0 SPCX</code>, <code>0 /Shared</code>).</td>
+</tr>
+<tr>
+<td>다중 노드 Stage-2 backward 등에서 로그 정지 + 일부 GPU만 100% 스핀 무한 행(hang)</td>
+<td><code>NCCL_IB_HCA</code> 미설정으로 NCCL이 3개 이종 IB 서브넷(400G NDR 컴퓨트, 200G 스토리지, 100G HDR 격리 서브넷)의 10개 HCA를 동시 오픈</td>
+<td>랭크별 <code>auto_rail_pin_2222.sh</code> 소싱(또는 <code>NCCL_IB_HCA=mlx5_1,mlx5_2,mlx5_4,mlx5_9</code>) + 5-Pin 가드 + <code>TORCH_NCCL_ASYNC_ERROR_HANDLING=1</code>.</td>
+</tr>
+<tr>
 <td><code>ncclCuMemAlloc</code> OOM (Step 1 이후 <code>track_moe_metrics</code> 등)</td>
 <td>지연 생성된 <code>dp</code> 또는 <code>force_all_reduce</code> 버킷의 미예열 NCCL 통신자</td>
-<td><code>Megatron-Bridge</code> PR <code>#36</code> (<code>233da734</code>+) 포함 확인(<code>nccl_warmup.py</code>에 <code>dp</code> + <code>ar_bulk</code> 예열 내장).</td>
+<td><code>Megatron-Bridge</code> PR <code>#36</code> (<code>bdbf4f709b</code>) 포함 확인(<code>nccl_warmup.py</code>에 <code>dp</code> + <code>ar_bulk</code> 예열 및 종료 시 MXFP8 실체화 내장).</td>
 </tr>
 <tr>
 <td>Step-1 초반 <code>KeyError: distrib_optim_sharding_type</code> 또는 누락 키 무시</td>
 <td>구버전 <code>checkpointing.py</code> (Turn-9 P0 수정 이전)</td>
-<td><code>Megatron-Bridge</code> PR <code>#36</code> HEAD (<code>5db1f8f7</code>+) 사용 확인.</td>
+<td><code>Megatron-Bridge</code> PR <code>#36</code> HEAD (<code>bdbf4f709b</code>) 사용 확인.</td>
 </tr>
 <tr>
 <td>78L warmstart에서 <code>load_main_params_from_ckpt</code> 거부 에러</td>
@@ -884,7 +1043,7 @@ bash &quot;${TDIR}/04_smoke_3step_bakeoff_112n_vs_120n.sh&quot; \
 <td><code>MSA_FWD_MEMO=meta</code> 확인, <code>MEGATRON_MSA_FSEL_REUSE=0</code> 확인, 큐 리셋 없이 해당 스텝 로그 분석.</td>
 </tr>
 <tr>
-<td>3-Hop PP 대역폭 급락 또는 특정 노드(<code>kexaone079</code>) 핀닝 오류</td>
+<td>3-Hop PP 대역폭 급락 또는 특정 노드(<code>특정 노드(OpenSM 명명 예외)</code>) 핀닝 오류</td>
 <td><code>NCCL_IB_AR_THRESHOLD=8192</code> 기본값 또는 <code>node_desc</code> 파싱 오류</td>
 <td><code>NCCL_IB_AR_THRESHOLD=1048576</code> + sysfs 기반 <code>auto_rail_pin_2222.sh</code> 적용.</td>
 </tr>
@@ -913,7 +1072,15 @@ bash &quot;${TDIR}/04_smoke_3step_bakeoff_112n_vs_120n.sh&quot; \
 </tr>
 <tr>
 <td><strong>FSEL (<code>msa_fsel</code>)</strong></td>
-<td>인접 MSA 레이어 간 블록 선택 인덱스를 재사용하는 최적화. 128K 검증은 통과했으나 1M Strict 검증에서 Call 2 <code>rank 9</code> 불일치가 남아 현재 <code>MEGATRON_MSA_FSEL_REUSE=0</code>으로 비활성화.</td>
+<td>인접 MSA 레이어 간 블록 선택 인덱스를 재사용하는 최적화. 네이티브 IB 전환 후 1M Strict 검증(<code>T3.1</code>) <code>192/192</code> 0-mismatch로 정합성을 통과했으나, <code>T3.3</code>에서 <code>+5.7..+6.3 GiB</code> HBM 증가가 확인되어 초기 112n/120n 적격성 중 <code>MEGATRON_MSA_FSEL_REUSE=0</code> 유지.</td>
+</tr>
+<tr>
+<td><strong><code>libnccl-net-spcx.so</code> (Spectrum-X 플러그인)</strong></td>
+<td>컨테이너 <code>26.08.1.sqsh</code>의 <code>/etc/environment</code>에 기본 설정된 Spectrum-X Ethernet NCCL 플러그인(<code>v1.4-0</code>). InfiniBand + <code>SHARED_BUFFERS=1</code> 조합 시 <code>14/14</code> 런(<code>78/84</code> 라운드) 조용한 128 KiB 오염(96B CTS 우회 가설)을 유발하므로 5-Pin 가드로 무조건 차단.</td>
+</tr>
+<tr>
+<td><strong><code>L6</code> (<code>R3_SEL_PIPE + R3_SEL_MAX</code>)</strong></td>
+<td><code>exaone-kernels#15</code> (<code>ca7a1fb7ff</code>, <code>flash_msa/msa_select_cutedsl.py</code>, 기본 <code>0/0</code>)에 승격된 opt-in MSA 셀렉터 CuTeDSL 최적화. 최종 HEAD B200 66/66 bit-exact, 24-GPU ABBA(<code>c969123cb6</code> vs <code>5985b163da</code>) <code>-5.85% mean / -4.70% med</code>, <code>T3.4 vs T3.2</code> HBM 증가 미관측(<code>0.000/-0.020/-0.559 GiB</code>).</td>
 </tr>
 <tr>
 <td><strong>Decimal GB vs Binary GiB</strong></td>
@@ -943,7 +1110,7 @@ bash &quot;${TDIR}/04_smoke_3step_bakeoff_112n_vs_120n.sh&quot; \
 </section>
 
   <footer>
-    K-EXAONE3 750B LoopRes (k=2, Expert-Tied) 1M 120-Node Handoff · Codex 6.3 Astra Ultra 10-Turn Audit &amp; Independent Verifier PASS · 2026-12-13 KST
+    K-EXAONE3 750B LoopRes (k=2, Expert-Tied) 1M 120-Node Handoff · Codex 6.3 Astra Ultra 26-Turn Audit &amp; Independent Verifier PASS · 2026-12-14 KST
   </footer>
 </div>
 
