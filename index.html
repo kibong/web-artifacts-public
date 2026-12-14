@@ -143,9 +143,18 @@
       <button type="button" class="pill" data-filter-source="local">Local HTML</button>
   </div>
 
-  <p class="count" id="count">총 5개 아티팩트</p>
+  <p class="count" id="count">총 6개 아티팩트</p>
 
   <section class="list" id="list">
+  <article class="card" data-source="local" data-category="Training / 1M LoopRes" data-search="k3-30b-loopres-1m-handoff-20261214 k-exaone3 30b loopres v1 (k=2, expert-tied) 1m 학습 실전 인계서 기존 16노드 30b 검증 실험(all-tied 9,750스텝 · expert-tied 660스텝)과 loop 반복 구간(p=26/c=12/coda=12, l26..37), loopres v1 플래그(loop_reset_message=true, block_size=4), expert-tied(experts_and_ced_kv), loop_controller_lr=6e-3, pp=1/cp=4 세팅이 달라지지 않도록 고정한 공개용 실전 인계서 및 pr #15/#40/#36 호환 가이드 local html training / 1m loopres 2026-12-14">
+    <div class="card-top">
+      <span class="badge badge-local">Local HTML</span>
+      <span class="badge badge-cat">Training / 1M LoopRes</span>
+      <span class="date">2026-12-14</span>
+    </div>
+    <a class="card-title" href="./k3-30b-loopres-1m-handoff-20261214/">🧭 K-EXAONE3 30B LoopRes v1 (k=2, Expert-Tied) 1M 학습 실전 인계서</a>
+    <p class="card-summary">기존 16노드 30B 검증 실험(All-Tied 9,750스텝 · Expert-Tied 660스텝)과 Loop 반복 구간(P=26/C=12/Coda=12, L26..37), LoopRes v1 플래그(loop_reset_message=true, block_size=4), Expert-Tied(experts_and_ced_kv), LOOP_CONTROLLER_LR=6e-3, PP=1/CP=4 세팅이 달라지지 않도록 고정한 공개용 실전 인계서 및 PR #15/#40/#36 호환 가이드</p>
+  </article>
   <article class="card" data-source="local" data-category="Training / 1M LoopRes" data-search="k3-750b-120n-loopres-1m-handoff-20261213 k-exaone3 750b loopres (k=2, expert-tied) 1m · 120노드 최속 학습 실전 인계서 120노드 b200 클러스터 750b loopres k=2 option c 98l + experts_and_ced_kv 1m 최속 학습 인계서 · 야간 하드닝 pr 3건(exaone-kernels#15@ca7a1fb7ff l6 승격, megatron-lm#40@1401957e3e, megatron-bridge#36@bdbf4f709b) · libnccl-net-spcx.so 5-pin ib 봉쇄(r18 6/6·r19 18/18 클린) · gate 2/3/4 pass(fsel 192/192, dcp 688/688), 512k t6 18/18, gate 6 120n open local html training / 1m loopres 2026-12-14">
     <div class="card-top">
       <span class="badge badge-local">Local HTML</span>

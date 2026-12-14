@@ -1,0 +1,9 @@
+{
+  "slug": "k3-30b-loopres-1m-handoff-20261214",
+  "title": "K-EXAONE3 30B LoopRes v1 (k=2, Expert-Tied) 1M 학습 실전 인계서",
+  "summary": "기존 16노드 30B 검증 실험(All-Tied 9,750스텝 · Expert-Tied 660스텝)과 Loop 반복 구간(P=26/C=12/Coda=12, L26..37), LoopRes v1 플래그(loop_reset_message=true, block_size=4), Expert-Tied(experts_and_ced_kv), LOOP_CONTROLLER_LR=6e-3, PP=1/CP=4 세팅이 달라지지 않도록 고정한 공개용 실전 인계서 및 PR #15/#40/#36 호환 가이드",
+  "source": "local",
+  "category": "Training / 1M LoopRes",
+  "date": "2026-12-14",
+  "icon": "🧭"
+}

@@ -1,0 +1,673 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="robots" content="noindex,nofollow" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>K-EXAONE3 30B LoopRes v1 (k=2, Expert-Tied) 1M 학습 실전 인계서</title>
+<style>
+:root{
+  --ground:#F4F6F9; --surface:#FFFFFF; --surface-2:#F8FAFC; --ink:#161B22; --muted:#5A6470; --rule:#D3D9E1;
+  --accent:#2563EB; --accent-soft:#EFF6FF; --hero:#7C3AED; --hero-soft:#F5F3FF;
+  --code-bg:#0F172A; --code-ink:#E2E8F0; --inline-bg:#E9EEF5; --inline-ink:#0F172A;
+  --ok:#15803D; --ok-soft:#DCFCE7; --warn:#B45309; --warn-soft:#FEF3C7; --bad:#B91C1C; --bad-soft:#FEE2E2;
+  --sans:"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,-apple-system,sans-serif;
+  --head:"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif;
+  --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --ground:#0B0F17; --surface:#121826; --surface-2:#171F30; --ink:#E5E9F0; --muted:#94A3B8; --rule:#273244;
+    --accent:#60A5FA; --accent-soft:#172554; --hero:#A78BFA; --hero-soft:#261A46;
+    --code-bg:#090D16; --code-ink:#E2E8F0; --inline-bg:#1E293B; --inline-ink:#F1F5F9;
+    --ok:#4ADE80; --ok-soft:#142F21; --warn:#FBBF24; --warn-soft:#33260F; --bad:#F87171; --bad-soft:#381619;
+  }
+}
+:root[data-theme="dark"]{
+  --ground:#0B0F17; --surface:#121826; --surface-2:#171F30; --ink:#E5E9F0; --muted:#94A3B8; --rule:#273244;
+  --accent:#60A5FA; --accent-soft:#172554; --hero:#A78BFA; --hero-soft:#261A46;
+  --code-bg:#090D16; --code-ink:#E2E8F0; --inline-bg:#1E293B; --inline-ink:#F1F5F9;
+  --ok:#4ADE80; --ok-soft:#142F21; --warn:#FBBF24; --warn-soft:#33260F; --bad:#F87171; --bad-soft:#381619;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--ground);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.7;padding:0 16px}
+.wrap{max-width:1060px;margin:0 auto;padding:20px 0 84px}
+.topbar{position:sticky;top:0;z-index:40;background:color-mix(in srgb,var(--ground) 90%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--rule);margin:0 -16px 22px;padding:10px 16px}
+.topbar-in{max-width:1060px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.nav{display:flex;gap:4px;flex-wrap:wrap}
+.nav a{text-decoration:none;color:var(--muted);font-size:12.5px;font-weight:600;padding:5px 9px;border-radius:8px;border:1px solid transparent}
+.nav a:hover{color:var(--accent);background:var(--accent-soft)}
+.theme-btn{background:var(--surface);border:1px solid var(--rule);color:var(--ink);font-family:var(--sans);font-size:12.5px;font-weight:600;padding:5px 11px;border-radius:8px;cursor:pointer}
+.theme-btn:hover{border-color:var(--accent);color:var(--accent)}
+
+header.hero{background:var(--surface);border:1px solid var(--rule);border-radius:16px;padding:28px 28px 24px;margin-bottom:18px;box-shadow:0 4px 20px rgba(15,23,42,.04)}
+.eyebrow{font-family:var(--mono);font-size:12px;font-weight:600;margin:0 0 10px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.pill{display:inline-block;padding:2px 9px;border-radius:999px;font-size:11.5px;font-weight:600;font-family:var(--mono)}
+.pill-blue{background:var(--accent-soft);color:var(--accent)}
+.pill-ok{background:var(--ok-soft);color:var(--ok)}
+.pill-warn{background:var(--warn-soft);color:var(--warn)}
+.pill-purple{background:var(--hero-soft);color:var(--hero)}
+h1{font-family:var(--head);font-size:26px;line-height:1.32;margin:0 0 10px;letter-spacing:-.02em}
+.lead{margin:0;color:var(--muted);font-size:14.5px}
+
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:18px}
+@media(max-width:820px){.kpis{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:480px){.kpis{grid-template-columns:1fr}}
+.kpi{background:var(--surface-2);border:1px solid var(--rule);border-radius:12px;padding:13px 14px}
+.kpi .k-lbl{font-size:11.5px;font-weight:600;color:var(--muted);margin-bottom:4px}
+.kpi .k-val{font-family:var(--head);font-size:18px;font-weight:700;color:var(--ink);line-height:1.25}
+.kpi .k-val.blue{color:var(--accent)} .kpi .k-val.ok{color:var(--ok)} .kpi .k-val.purple{color:var(--hero)}
+.kpi .k-sub{font-size:11.3px;color:var(--muted);margin-top:4px;font-family:var(--mono)}
+
+.assets-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:16px 0 4px}
+@media(max-width:860px){.assets-grid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:480px){.assets-grid{grid-template-columns:1fr}}
+.asset-card{display:flex;flex-direction:column;justify-content:space-between;gap:6px;background:var(--surface-2);border:1px solid var(--rule);border-radius:11px;padding:12px 13px;text-decoration:none;color:var(--ink);transition:.15s}
+.asset-card:hover{border-color:var(--accent);box-shadow:0 4px 14px rgba(37,99,235,.09)}
+.asset-title{font-family:var(--mono);font-size:12.5px;font-weight:700;color:var(--accent)}
+.asset-desc{font-size:12px;color:var(--muted);line-height:1.45}
+
+.callout{border-radius:12px;padding:16px 18px;margin:16px 0 18px;border:1px solid var(--rule)}
+.callout-warn{background:var(--warn-soft);border-color:color-mix(in srgb,var(--warn) 45%,var(--rule))}
+.callout-info{background:var(--accent-soft);border-color:color-mix(in srgb,var(--accent) 40%,var(--rule))}
+.callout-title{font-weight:700;font-size:14.5px;margin-bottom:8px;color:var(--warn)}
+.callout ol{margin:0;padding-left:20px}
+.callout li{margin:5px 0}
+
+section.card{background:var(--surface);border:1px solid var(--rule);border-radius:15px;padding:24px 26px;margin-bottom:18px;scroll-margin-top:64px}
+h2{font-family:var(--head);font-size:20px;margin:0 0 14px;padding-bottom:10px;border-bottom:1px solid var(--rule);display:flex;align-items:center;gap:8px}
+.sec-num{font-family:var(--mono);font-size:13px;font-weight:700;color:var(--accent);background:var(--accent-soft);padding:2px 8px;border-radius:6px}
+h3{font-family:var(--head);font-size:16px;margin:20px 0 10px;color:var(--ink)}
+p{margin:8px 0 12px}
+ul,ol{margin:8px 0 14px;padding-left:22px}
+li{margin:5px 0}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+code{font-family:var(--mono);font-size:12.8px;background:var(--inline-bg);color:var(--inline-ink);padding:1px 5px;border-radius:5px}
+
+.code-wrap{margin:12px 0 16px;border-radius:11px;overflow:hidden;border:1px solid var(--rule);background:var(--code-bg)}
+.code-bar{display:flex;justify-content:space-between;align-items:center;padding:6px 12px;background:rgba(255,255,255,.05);border-bottom:1px solid rgba(255,255,255,.08);font-family:var(--mono);font-size:11.5px;color:#94A3B8}
+.copy-btn{background:rgba(255,255,255,.1);color:#E2E8F0;border:1px solid rgba(255,255,255,.18);border-radius:6px;padding:2px 9px;font-size:11.5px;cursor:pointer;font-family:var(--sans)}
+.copy-btn:hover{background:var(--accent);border-color:var(--accent);color:#fff}
+pre{margin:0;padding:14px 16px;overflow-x:auto;font-family:var(--mono);font-size:12.4px;line-height:1.58;color:var(--code-ink)}
+pre code{background:none;color:inherit;padding:0;font-size:inherit}
+
+.tbl-wrap{overflow-x:auto;margin:12px 0 16px;border:1px solid var(--rule);border-radius:10px}
+table{width:100%;border-collapse:collapse;font-size:13.2px}
+th,td{padding:9px 11px;border-bottom:1px solid var(--rule);text-align:left;vertical-align:top}
+th{background:var(--surface-2);font-weight:700;white-space:nowrap}
+tr:last-child td{border-bottom:none}
+th.num,td.num{text-align:right;font-family:var(--mono);white-space:nowrap}
+.tag-fixed{display:inline-block;padding:1px 7px;border-radius:6px;font-family:var(--mono);font-size:11.5px;font-weight:700;background:var(--hero-soft);color:var(--hero)}
+.tag-warn{display:inline-block;padding:1px 7px;border-radius:6px;font-family:var(--mono);font-size:11.5px;font-weight:700;background:var(--bad-soft);color:var(--bad)}
+
+figure.fig{margin:16px 0 18px;padding:0}
+figure.fig svg{display:block;width:100%;height:auto}
+figure.fig figcaption{font-size:12.5px;color:var(--muted);margin-top:8px;text-align:center}
+
+footer{text-align:center;color:var(--muted);font-size:12.5px;margin-top:28px;padding-top:16px;border-top:1px solid var(--rule)}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <div class="topbar-in">
+    <nav class="nav" aria-label="Section navigation">
+      <a href="../">← 목록</a>
+      <a href="#sec-1">§1 PR·스택</a>
+      <a href="#sec-2">§2 30B 구조·750B 대조</a>
+      <a href="#sec-3">§3 16n 동일 고정표</a>
+      <a href="#sec-4">§4 런칭 레시피</a>
+      <a href="#sec-5">§5 검증·실측 기준선</a>
+      <a href="#sec-6">§6 금지 설정</a>
+    </nav>
+    <button class="theme-btn" type="button" onclick="toggleTheme()">🌙 테마 전환</button>
+  </div>
+</div>
+
+<div class="wrap">
+  <header class="hero">
+    <div class="eyebrow">
+      <span class="pill pill-blue">PUBLIC HANDOFF · 2026-12-14</span>
+      <span class="pill pill-purple">P=26 · C=12 (L26..37) · k=2 · PP=1</span>
+      <span class="pill pill-ok">PR #15 · #40 · #36 공용 호환</span>
+    </div>
+    <h1>K-EXAONE3 30B LoopRes v1 (k=2, Expert-Tied) 1M<br/>학습 실전 인계서 — 16노드 검증 세팅 100% 고정판</h1>
+    <p class="lead">기존 16노드 30B 실험(All-Tied 9,750스텝 완료 · Expert-Tied 660스텝 실측)과 <strong>Loop 반복 구간 · LoopRes v1 구조 · Expert-Tied 공유 경계 · Controller LR · 배치/옵티마이저 세팅이 단 1개도 달라지지 않도록</strong> 핵심 설정과 <a href="../k3-750b-120n-loopres-1m-handoff-20261213/">750B 120노드 인계서</a> 대비 차이점을 한 페이지로 정리했습니다.</p>
+
+    <div class="kpis">
+      <div class="kpi">
+        <div class="k-lbl">30B 반복 구간 (물리 50L)</div>
+        <div class="k-val purple">P=26 · C=12 · Coda=12</div>
+        <div class="k-sub">L26..L37 (SWA 9 + ESA 3) · 3블록×4층 · k=2</div>
+      </div>
+      <div class="kpi">
+        <div class="k-lbl">병렬화 · 실행 모드</div>
+        <div class="k-val blue">PP=1 · CP=4 · EP=8</div>
+        <div class="k-sub">loop_unrolled_pp=false · KV=4 → CP 상한 4</div>
+      </div>
+      <div class="kpi">
+        <div class="k-lbl">Expert-Tied 비용 (16n 실측)</div>
+        <div class="k-val ok">+0.93% Param · 0% 속도손실</div>
+        <div class="k-sub">79.38s vs 79.50s · VRAM +0.6~1.3 GB · KV 0%</div>
+      </div>
+      <div class="kpi">
+        <div class="k-lbl">Loss 개선 (Step 561–660)</div>
+        <div class="k-val purple">-0.00545 (1.73배)</div>
+        <div class="k-sub">vs 기존 Loop · All-Tied 대비 -0.00230 (98.7% 우위)</div>
+      </div>
+    </div>
+
+    <div class="assets-grid">
+      <a class="asset-card" href="30b-loopres-expert-tied-1m-handoff.md" download>
+        <div class="asset-title">⬇ Markdown 원문 (.md)</div>
+        <div class="asset-desc">30B 공개용 정제 마크다운 다운로드 (오프라인 참고 · 복사용)</div>
+      </a>
+      <a class="asset-card" href="https://github.com/LG-AI-EXAONE-Lab/exaone-kernels/pull/15" target="_blank" rel="noopener noreferrer">
+        <div class="asset-title">↗ exaone-kernels #15</div>
+        <div class="asset-desc">ca7a1fb7ff · 1M Flash-MSA + opt-in L6 (R3_SEL_PIPE+MAX)</div>
+      </a>
+      <a class="asset-card" href="https://github.com/LG-AI-EXAONE-Lab/Megatron-LM/pull/40" target="_blank" rel="noopener noreferrer">
+        <div class="asset-title">↗ Megatron-LM #40</div>
+        <div class="asset-desc">1401957e3e · 30B PP=1 In-Place LoopRes + Expert-Tied 공용 지원</div>
+      </a>
+      <a class="asset-card" href="https://github.com/LG-AI-EXAONE-Lab/Megatron-Bridge/pull/36" target="_blank" rel="noopener noreferrer">
+        <div class="asset-title">↗ Megatron-Bridge #36</div>
+        <div class="asset-desc">bdbf4f709b · 50L Warmstart/DCP + Expert-Tied + Turn-9 가드</div>
+      </a>
+    </div>
+  </header>
+
+  <div class="callout callout-warn">
+    <div class="callout-title">핵심 요약 — 기존 16노드 30B 실험과 달라지지 않으려면 이 4가지를 먼저 확인</div>
+    <ol>
+      <li><strong>30B 반복 구간 절대 고정 (<code>P=26, C=12, Coda=12</code>, <code>fixed:2</code>)</strong>: 30B(물리 50층)은 <code>ced_split_layer=26</code>과 <code>LLLG</code> 4층 주기 · 인덱서 공유 그룹(<code>29:33f:37k</code>)에 맞춰 <strong><code>L26..L37</code> (12층 = SWA 9 + ESA/CED 3, 4층×3블록)</strong>만 <code>k=2</code>로 반복합니다. 750B 값(<code>P=38, C=20</code>)이나 <code>uniform:1-4</code>를 쓰면 완전히 다른 실험이 됩니다.</li>
+      <li><strong>30B는 <code>PP=1</code> In-Place Loop (<code>loop_unrolled_pp=false</code>) + <code>CP=4</code> 상한</strong>: 750B용 Option C(<code>loop_unrolled_pp=true</code>, <code>PP=16/20</code>, <code>CP=8</code>, <code>LOOP_DIRECT_SKIP_P2P=1</code>) 설정을 그대로 가져오면 즉시 실패합니다. 30B는 <code>num_key_value_heads=4</code>이므로 <code>cp_comm_type=a2a</code> 상한이 <code>CP=4</code>입니다.</li>
+      <li><strong>사일런트 오설정 3대 주범 차단</strong>: ① <code>model.loop_reset_message=true</code> (기본 <code>false</code> — 빠지면 다른 LoopRes), ② <code>export LOOP_CONTROLLER_LR=6e-3</code> (누락 시 <code>3e-5</code>로 200배 느리게 학습), ③ <code>model.loop_weight_sharing=experts_and_ced_kv</code> (기본 <code>all</code> — 빠지면 All-Tied로 학습).</li>
+      <li><strong>통합 Stacked PR(<code>#15/#40/#36</code>) 30B 호환성 확인 완료</strong>: 최신 통합 PR은 <code>loop_unrolled_pp=false</code>로 30B <code>PP=1</code>을 그대로 지원합니다. 단, 50층 No-Loop 트렁크에서 warmstart할 때 PR <code>#36</code> Turn-9 P0 가드 때문에 <strong><code>checkpoint.load_main_params_from_ckpt=false</code></strong>를 반드시 함께 명시하고, PR <code>#40</code>에 추가된 실험 플래그(<code>loopres_key_rmsnorm</code> 등 4종)는 모두 기본값(<code>false/1</code>)을 유지하십시오.</li>
+    </ol>
+  </div>
+
+  <!-- §1 -->
+  <section class="card" id="sec-1">
+    <h2><span class="sec-num">§1</span> 통합 Stacked PR 및 체크아웃</h2>
+    <h3>1.1 권장 통합 Stacked PR 3건 (<code>--base hj/sprint4-512k-perf</code> · 30B <code>PP=1</code> + 750B 공용)</h3>
+    <div class="tbl-wrap"><table><thead><tr>
+      <th>저장소</th>
+      <th>PR / 브랜치</th>
+      <th>커밋 SHA</th>
+      <th>30B <code>PP=1</code> 적용 시 핵심 확인점</th>
+    </tr></thead><tbody>
+      <tr>
+        <td><code>LG-AI-EXAONE-Lab/exaone-kernels</code></td>
+        <td><a href="https://github.com/LG-AI-EXAONE-Lab/exaone-kernels/pull/15" target="_blank" rel="noopener noreferrer">PR <code>#15</code></a> · <code>bong/loopres-1m-opt-on-pr13</code></td>
+        <td><code>ca7a1fb7ff</code></td>
+        <td>1M Flash-MSA + opt-in <code>L6</code>(<code>R3_SEL_PIPE/MAX</code>, 기본 <code>0/0</code>)</td>
+      </tr>
+      <tr>
+        <td><code>LG-AI-EXAONE-Lab/Megatron-LM</code></td>
+        <td><a href="https://github.com/LG-AI-EXAONE-Lab/Megatron-LM/pull/40" target="_blank" rel="noopener noreferrer">PR <code>#40</code></a> · <code>bong/loopres-1m-opt-on-pr38</code></td>
+        <td><code>1401957e3e</code></td>
+        <td><code>loop_unrolled_pp=false</code>(기본)로 30B <code>PP=1</code> In-Place Loop + <code>experts_and_ced_kv</code> 동일 지원; 신규 실험 플래그 4종은 기본 <code>false/1</code> 유지</td>
+      </tr>
+      <tr>
+        <td><code>LG-AI-EXAONE-Lab/Megatron-Bridge</code></td>
+        <td><a href="https://github.com/LG-AI-EXAONE-Lab/Megatron-Bridge/pull/36" target="_blank" rel="noopener noreferrer">PR <code>#36</code></a> · <code>bong/loopres-1m-opt-on-pr35</code></td>
+        <td><code>bdbf4f709b</code></td>
+        <td>50L 트렁크 warmstart 시 Turn-9 P0 가드로 <strong><code>checkpoint.load_main_params_from_ckpt=false</code></strong> 필수</td>
+      </tr>
+      <tr>
+        <td><code>LG-AI-EXAONE-Lab/transformers</code></td>
+        <td><code>k3_arch_update_loop</code></td>
+        <td><code>a2a3a1e</code></td>
+        <td>30B Expert-Tied HF 추론 지원 (<code>iter_0000500</code> CPU 실로드 <code>missing=0/unexpected=0</code> 검증)</td>
+      </tr>
+    </tbody></table></div>
+
+    <div class="code-wrap"><div class="code-bar"><span>bash — 체크아웃 (공유 Lustre 하드링크 금지: --no-hardlinks 필수)</span><button class="copy-btn" type="button" onclick="copyCode(this)">복사</button></div><pre><code>mkdir -p "${STACK_ROOT:?}/run_30b_stack" &amp;&amp; cd "${STACK_ROOT:?}/run_30b_stack"
+git clone --no-hardlinks -b bong/loopres-1m-opt-on-pr13 https://github.com/LG-AI-EXAONE-Lab/exaone-kernels.git
+git clone --no-hardlinks -b bong/loopres-1m-opt-on-pr38 https://github.com/LG-AI-EXAONE-Lab/Megatron-LM.git
+git clone --no-hardlinks -b bong/loopres-1m-opt-on-pr35 https://github.com/LG-AI-EXAONE-Lab/Megatron-Bridge.git</code></pre></div>
+  </section>
+
+  <!-- §2 -->
+  <section class="card" id="sec-2">
+    <h2><span class="sec-num">§2</span> 30B LoopRes v1 구조 &amp; 750B 인계서 핵심 대조</h2>
+    <p><code>EXAONE-5 30B-A3B</code>(물리 <strong>50층</strong>, <code>H=2048, Q=32, KV=4, E=128, topk=6, sliding_window=128, LLLG</code>)은 <code>ced_split_layer=26</code> 직후의 CED Decoder 전반부 <strong>12층(<code>L26..L37</code>)</strong>을 Core로 잡아 <code>k=2</code>회 반복합니다(가상 <strong>62층</strong>). 학습은 <code>PP=1</code>에서 <strong>In-Place Loop(<code>loop_unrolled_pp=false</code>)</strong>로 실행됩니다.</p>
+
+    <figure class="fig">
+      <svg viewBox="0 0 960 236" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="30B 50L to 62 virtual layers LoopRes v1 Expert-Tied architecture">
+        <rect x="0" y="0" width="960" height="236" rx="12" fill="var(--surface-2)" stroke="var(--rule)"/>
+        <text x="20" y="28" font-family="var(--head)" font-size="13.5" font-weight="700" fill="var(--ink)">EXAONE-5 30B-A3B LoopRes v1 (물리 50L → 가상 62L) &amp; Expert-Tied (experts_and_ced_kv)</text>
+        <text x="20" y="46" font-family="var(--mono)" font-size="11" fill="var(--muted)">ced_split_layer = P = 26 | Core = L26..L37 (12층 = SWA 9 + ESA 3, 3블록×4층, share_map 29:33f:37k 정확 일치) | PP=1 In-Place</text>
+
+        <rect x="20" y="66" width="206" height="68" rx="10" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.5"/>
+        <text x="123" y="91" text-anchor="middle" font-family="var(--head)" font-size="13" font-weight="700" fill="var(--accent)">Prelude (Encoder)</text>
+        <text x="123" y="109" text-anchor="middle" font-family="var(--mono)" font-size="11" fill="var(--ink)">L0..L25 (26층) · V0..V25</text>
+        <text x="123" y="124" text-anchor="middle" font-family="var(--mono)" font-size="10" fill="var(--muted)">H_26 1회 계산 (CED K/V 고정)</text>
+
+        <line x1="226" y1="100" x2="252" y2="100" stroke="var(--muted)" stroke-width="2"/>
+        <polygon points="252,95 261,100 252,105" fill="var(--muted)"/>
+
+        <rect x="262" y="66" width="218" height="68" rx="10" fill="var(--ok-soft)" stroke="var(--ok)" stroke-width="1.5"/>
+        <text x="371" y="91" text-anchor="middle" font-family="var(--head)" font-size="13" font-weight="700" fill="var(--ok)">Core Pass 1 (12층)</text>
+        <text x="371" y="109" text-anchor="middle" font-family="var(--mono)" font-size="11" fill="var(--ink)">L26..L37 · SWA 9 + ESA 3</text>
+        <text x="371" y="124" text-anchor="middle" font-family="var(--mono)" font-size="10" fill="var(--muted)">3블록 Δ0..2 + h_in 생성 (L29,33,37)</text>
+
+        <line x1="480" y1="100" x2="506" y2="100" stroke="var(--muted)" stroke-width="2"/>
+        <polygon points="506,95 515,100 506,105" fill="var(--muted)"/>
+
+        <rect x="516" y="66" width="222" height="68" rx="10" fill="var(--hero-soft)" stroke="var(--hero)" stroke-width="1.5"/>
+        <text x="627" y="91" text-anchor="middle" font-family="var(--head)" font-size="13" font-weight="700" fill="var(--hero)">Core Pass 2 (Expert-Tied)</text>
+        <text x="627" y="109" text-anchor="middle" font-family="var(--mono)" font-size="11" fill="var(--ink)">L26..L37 재실행 · V38..V49</text>
+        <text x="627" y="124" text-anchor="middle" font-family="var(--mono)" font-size="10" fill="var(--muted)">Experts 96.07%+CED KV 공유 · +0.93% 분리</text>
+
+        <line x1="738" y1="100" x2="764" y2="100" stroke="var(--muted)" stroke-width="2"/>
+        <polygon points="764,95 773,100 764,105" fill="var(--muted)"/>
+
+        <rect x="774" y="66" width="166" height="68" rx="10" fill="var(--warn-soft)" stroke="var(--warn)" stroke-width="1.5"/>
+        <text x="857" y="91" text-anchor="middle" font-family="var(--head)" font-size="13" font-weight="700" fill="var(--warn)">Coda (12층)</text>
+        <text x="857" y="109" text-anchor="middle" font-family="var(--mono)" font-size="11" fill="var(--ink)">L38..L49 · V50..V61</text>
+        <text x="857" y="124" text-anchor="middle" font-family="var(--mono)" font-size="10" fill="var(--muted)">41:45f:49k + LM Head</text>
+
+        <path d="M 371 134 C 371 174, 627 174, 627 134" fill="none" stroke="var(--hero)" stroke-width="2" stroke-dasharray="6,4"/>
+        <polygon points="622,140 627,134 632,140" fill="var(--hero)"/>
+        <rect x="366" y="153" width="266" height="24" rx="6" fill="var(--surface)" stroke="var(--hero)"/>
+        <text x="499" y="169" text-anchor="middle" font-family="var(--mono)" font-size="10.5" font-weight="600" fill="var(--hero)">loop_reset_message=true · LoopController(Δ0..2, h_in)</text>
+
+        <rect x="20" y="191" width="920" height="32" rx="8" fill="var(--surface)" stroke="var(--rule)"/>
+        <text x="34" y="211" font-family="var(--mono)" font-size="10.8" fill="var(--ink)">Step-0: gamma=0, loopres_gain=0, Pass2=Pass1 clone =&gt; No-Loop Bit-Exact  |  Controller Adam LR=6e-3  |  1M 추론 KV 증가 0%</text>
+      </svg>
+      <figcaption>그림 1. 30B 물리 50층의 LoopRes v1 (P=26, C=12, Coda=12, k=2) 반복 구조 및 Expert-Tied 공유 경계.</figcaption>
+    </figure>
+
+    <h3>2.1 Expert-Tied (<code>loop_weight_sharing=experts_and_ced_kv</code>) 공유 vs 분리 경계</h3>
+    <div class="tbl-wrap"><table><thead><tr>
+      <th>구분</th>
+      <th>Core (<code>L26..L37</code>) 모듈</th>
+      <th>Pass 1 ↔ Pass 2</th>
+      <th>설계 근거</th>
+    </tr></thead><tbody>
+      <tr>
+        <td><strong>공유 (Tied)</strong></td>
+        <td><code>mlp.experts</code> (128 experts × 12층)</td>
+        <td>동일 객체 공유</td>
+        <td>Core 가중치의 <strong>96.07%</strong> — 중복 VRAM 0</td>
+      </tr>
+      <tr>
+        <td><strong>공유 (Tied)</strong></td>
+        <td>ESA 3층(<code>L29, L33, L37</code>): <code>linear_ced_kv</code>, <code>k_layernorm</code>, <code>core_attention.indexer</code></td>
+        <td>동일 객체 공유</td>
+        <td>고정 <code>H_26</code> + <code>loop_msa_selection=fixed</code> → <strong>1M 추론 KV 캐시 증가 0%</strong></td>
+      </tr>
+      <tr>
+        <td><strong>분리 (Untied)</strong></td>
+        <td>전 12층 <code>mlp.router</code>(<code>weight</code>+<code>expert_bias</code>), <code>mlp.shared_experts</code>, <code>input/pre_mlp/q_layernorm</code> + SWA 9층 <code>linear_qkv/linear_proj/k_layernorm</code> + ESA 3층 <code>linear_qkv(Q)/linear_proj</code></td>
+        <td>Pass별 독립 (<code>loop_pass_layers.0.{0..11}.*</code>, Megatron 129 / HF 153 tensors)</td>
+        <td>추가 파라미터 <strong><code>+0.286B (+0.93% of 30.91B)</code></strong>, 학습 VRAM <code>+0.6~1.3 GB</code>, 스텝 시간 변화 <code>0%</code></td>
+      </tr>
+    </tbody></table></div>
+
+    <h3>2.2 30B vs 750B 핵심 차이 대조표 (750B 레시피 복붙 실수 방지)</h3>
+    <div class="tbl-wrap"><table><thead><tr>
+      <th>항목</th>
+      <th>30B (본 인계서 · 16노드 검증)</th>
+      <th>750B (<a href="../k3-750b-120n-loopres-1m-handoff-20261213/">120노드 인계서</a>)</th>
+      <th>혼동 시 문제</th>
+    </tr></thead><tbody>
+      <tr>
+        <td>물리 층수 / <code>P</code> / <code>C</code> / <code>Coda</code></td>
+        <td><strong><code>50L</code> / <code>P=26</code> / <code>C=12</code> / <code>Coda=12</code></strong></td>
+        <td><code>78L</code> / <code>P=38</code> / <code>C=20</code> / <code>Coda=20</code></td>
+        <td><code>ced_split_layer</code> 및 인덱서 공유 그룹 불일치</td>
+      </tr>
+      <tr>
+        <td>LoopRes 블록 수 (<code>block_size=4</code>)</td>
+        <td><strong>3블록</strong> (<code>12 / 4</code>)</td>
+        <td>5블록 (<code>20 / 4</code>)</td>
+        <td>게이트 · 잔차 구조 불일치</td>
+      </tr>
+      <tr>
+        <td>파이프라인 실행 모드</td>
+        <td><strong><code>PP=1</code>, <code>loop_unrolled_pp=false</code> (In-Place)</strong></td>
+        <td><code>PP=16/20</code>, <code>loop_unrolled_pp=true</code></td>
+        <td><code>PP=1</code>에서 <code>unrolled_pp=true</code> 즉시 에러</td>
+      </tr>
+      <tr>
+        <td>병렬화 (<code>TP / PP / CP / EP</code>)</td>
+        <td><strong><code>1 / 1 / 4 (a2a) / 8</code></strong> (16n → <code>DP=32</code>)</td>
+        <td><code>1 / 16~20 / 8 / 8</code> (<code>DP=7/6</code>)</td>
+        <td>30B는 <code>KV=4</code>라 <code>CP=8</code> 불가</td>
+      </tr>
+      <tr>
+        <td>Skip-P2P 환경변수</td>
+        <td>불필요 (<code>PP=1</code>)</td>
+        <td><code>LOOP_DIRECT_SKIP_P2P=1</code> 필수</td>
+        <td>30B에서는 미사용</td>
+      </tr>
+      <tr>
+        <td>기준 배치 · 스케줄</td>
+        <td><strong><code>GBS=128, MBS=1, LR=3e-5</code></strong> (cosine <code>10,424</code>, warmup <code>100</code>)</td>
+        <td><code>GBS=480~560, MBS=1</code></td>
+        <td>스텝당 토큰량 · LR 스케줄 차이</td>
+      </tr>
+    </tbody></table></div>
+  </section>
+
+  <!-- §3 -->
+  <section class="card" id="sec-3">
+    <h2><span class="sec-num">§3</span> 기존 16노드 실험 100% 동일 세팅 고정표</h2>
+    <h3>3.1 Loop · LoopRes v1 · Expert-Tied 필수 고정 플래그 (단 1개도 변경 금지)</h3>
+    <div class="tbl-wrap"><table><thead><tr>
+      <th>설정 키</th>
+      <th>16노드 고정값</th>
+      <th>코드 기본값</th>
+      <th>누락 / 변경 시 위험</th>
+    </tr></thead><tbody>
+      <tr><td><code>model.loop_prelude_layers</code></td><td><span class="tag-fixed">26</span></td><td><code>0</code></td><td>30B <code>ced_split_layer=26</code> 경계 불일치</td></tr>
+      <tr><td><code>model.loop_core_layers</code></td><td><span class="tag-fixed">12</span></td><td><code>0</code></td><td><code>L26..L37</code> 및 <code>29:33f:37k</code> 정렬 깨짐</td></tr>
+      <tr><td><code>model.loop_max_count</code></td><td><span class="tag-fixed">2</span></td><td><code>1</code></td><td>루프 비활성화 또는 패스 수 변경</td></tr>
+      <tr><td><code>model.loop_count_train</code></td><td><span class="tag-fixed">fixed:2</span></td><td><code>fixed:1</code></td><td><code>uniform:1-4</code> 사용 시 구버전 기존 Loop 세팅</td></tr>
+      <tr><td><code>model.loop_count_eval</code></td><td><span class="tag-fixed">2</span></td><td><code>None</code></td><td>평가/추론 <code>k</code> 불일치 방지</td></tr>
+      <tr><td><code>model.loop_sample_seed</code></td><td><span class="tag-fixed">0</span></td><td><code>0</code></td><td>시드 고정</td></tr>
+      <tr><td><code>model.loop_unrolled_pp</code></td><td><span class="tag-fixed">false</span></td><td><code>false</code></td><td><code>PP=1</code> In-Place 모드 고정</td></tr>
+      <tr><td><code>model.loop_weight_sharing</code></td><td><span class="tag-fixed">experts_and_ced_kv</span></td><td><code>all</code></td><td><span class="tag-warn">누락 시 All-Tied로 학습</span> (All-Tied 재현 시에만 <code>all</code>)</td></tr>
+      <tr><td><code>model.loop_bptt_depth</code> / <code>carry</code></td><td><span class="tag-fixed">1</span> / <span class="tag-fixed">first</span></td><td><code>0</code> / <code>first</code></td><td><code>k=2</code>에서 Pass 1·2 모두 추적 (기존 16n 동일)</td></tr>
+      <tr><td><code>model.loop_msa_selection</code> / <code>indexer_kl</code></td><td><span class="tag-fixed">fixed</span> / <span class="tag-fixed">scaled</span></td><td><code>fixed</code> / <code>scaled</code></td><td>Pass 2 블록 선택 재사용(추론 KV 0% 전제)</td></tr>
+      <tr><td><code>model.loop_reset_message</code></td><td><span class="tag-fixed">true</span></td><td><code>false</code></td><td><span class="tag-warn">치명적 함정</span> — 빠지면 Pass 2 잔차 리셋 꺼짐</td></tr>
+      <tr><td><code>model.loopback_retention</code> / <code>warmup_steps</code></td><td><span class="tag-fixed">1.0</span> / <span class="tag-fixed">0</span></td><td><code>1.0</code> / <code>0</code></td><td>잔차 유지 계수 고정</td></tr>
+      <tr><td><code>model.loopres_enabled</code> / <code>block_size</code></td><td><span class="tag-fixed">true</span> / <span class="tag-fixed">4</span></td><td><code>false</code> / <code>4</code></td><td>LoopRes v1 본체(4층×3블록) 활성</td></tr>
+      <tr><td><code>model.loopres_{pass_specific,scale_aligned,intra_pass,readout}</code></td><td><span class="tag-fixed">모두 false</span></td><td><code>false</code></td><td>v2/변형 기능 비활성 (순수 v1 고정)</td></tr>
+      <tr><td>PR <code>#40</code> 신규 실험 플래그 4종<br/><small><code>loopres_key_rmsnorm</code>, <code>loopres_struct_bias</code>, <code>loopres_reverse_exit_gate</code>, <code>loopres_num_heads</code></small></td><td><span class="tag-fixed">false / false / false / 1</span></td><td>동일</td><td>신규 실험 옵션으로 구조가 달라지는 것 차단</td></tr>
+      <tr><td><code>export LOOP_CONTROLLER_LR</code> (환경변수)</td><td><span class="tag-fixed">6e-3</span></td><td>미설정(<code>3e-5</code>)</td><td><span class="tag-warn">치명적 함정</span> — 누락 시 Controller LR 200배 저하</td></tr>
+    </tbody></table></div>
+
+    <h3>3.2 본체 Optimizer · 정밀도 · Recompute 고정값</h3>
+    <ul>
+      <li><strong>데이터 · 시드 · 배치:</strong> <code>seq_length=1048576</code> (packed <code>1048576</code>, <code>pad_seq_to_mult=128</code>), <code>GBS=128</code>, <code>MBS=1</code>, <code>rng.seed=1235</code>, <code>dataset.seed=1235</code></li>
+      <li><strong>옵티마이저 · 스케줄러:</strong> <code>muon</code> (<code>use_layer_wise_distributed_optimizer=true</code>, <code>momentum=0.95</code>, <code>nesterov=true</code>, <code>extra_scale_factor=0.2</code>, <code>scale_mode=spectral</code>, <code>router_use_adam=true</code>, <code>scalar_optimizer=adam</code>), <code>lr=3e-5</code>, <code>min_lr=0.0</code>, <code>cosine</code>, <code>lr_warmup_iters=100</code>, <code>lr_decay_iters=10424</code>, <code>weight_decay=0.1</code>, <code>clip_grad=1.0</code>, <code>grad_norm_skip_threshold=250.0</code></li>
+      <li><strong>정밀도:</strong> <code>bf16=true</code>, <code>fp8=e4m3</code>, <code>fp8_recipe=mxfp8</code>, 양끝 1층 BF16(<code>first_last_layers_bf16=true</code>), <code>fp8_param_gather=true</code>, <code>reuse_grad_buf_for_mxfp8_param_ag=true</code></li>
+      <li><strong><code>PP=1</code> 메모리 · Recompute:</strong> <code>recompute_granularity=full</code>, <code>recompute_method=uniform</code>, <code>recompute_num_layers=1</code>, <code>recompute_input_cpu_offload=true</code>, <code>pipeline_input_cpu_offload=false</code>, <code>moe_expert_chunks=1</code>, <code>moe_expert_capacity_factor=3.0</code>, <code>moe_shared_expert_overlap=false</code>, <code>overlap_moe_expert_parallel_comm=false</code>, <code>ddp.overlap_grad_reduce=false</code>, <code>ddp.check_for_nan_in_grad=true</code></li>
+    </ul>
+  </section>
+
+  <!-- §4 -->
+  <section class="card" id="sec-4">
+    <h2><span class="sec-num">§4</span> 복사-붙여넣기용 30B 런칭 레시피 &amp; 체크포인트 규칙</h2>
+    <h3>4.1 필수 환경변수 + Hydra 오버라이드 배열</h3>
+    <div class="code-wrap"><div class="code-bar"><span>bash — (A) 환경변수 (Loop Controller LR + 1M 커널 + IB 안전 핀)</span><button class="copy-btn" type="button" onclick="copyCode(this)">복사</button></div><pre><code># ===== Loop Controller &amp; 1M 연산 필수 환경변수 =====
+export LOOP_CONTROLLER_LR=6e-3                 # ★ 필수! 누락 시 Controller LR 3e-5 (200배 저하)
+export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True,per_process_memory_fraction:0.95
+export MEGATRON_CKPT_OFFLOAD=1 MEGATRON_CKPT_OFFLOAD_STATS=2000
+export MEGATRON_PP_OFFLOAD_CHUNK_INPUT=1
+export HJ_QKNORM_FUSED=1 HJ_QKNORM_ROPE_FUSED=1
+export MSA_FWD_BACKEND=fa4bs MSA_FWD_MEMO=meta
+export MEGATRON_MSA_CP_ROWCOPY=1 MEGATRON_MSA_FSEL_REUSE=1 MSA_SELECT_QSPLIT=1 MSA_OWN_BLOCK_DENSE=1
+export MSA_MERGE_DESTINATION_MAJOR=1 MSA_MERGE_DIRECT=1 MSA_SELECT_LSE=1
+export MSA_ROWDOT_TRITON=1 MSA_FAST_COPY=1 MSA_BWD_PX_ASYNC=1 MSA_BWD_TEACHER_ROTATE=1 MSA_BWD_PX_DQ_ONCE=1
+export NVTE_CUTEDSL_FUSED_GROUPED_MLP=1
+export NVTE_NORM_FWD_USE_CUDNN=0 NVTE_NORM_BWD_USE_CUDNN=0 NVTE_BWD_LAYERNORM_SM_MARGIN=0
+export TORCH_NCCL_ASYNC_ERROR_HANDLING=1 TORCH_NCCL_HIGH_PRIORITY=1 TORCH_NCCL_AVOID_RECORD_STREAMS=1
+export CUDA_DEVICE_MAX_CONNECTIONS=1           # 기존 16노드 기준선
+
+# ===== 통신 · InfiniBand 안전 핀 (컨테이너 spcx 및 이종 서브넷 차단) =====
+export NCCL_NET_PLUGIN=none                    # ★ 무조건 덮어쓰기 (${:-none} 금지)
+export NCCL_NVLS_ENABLE=0                      # 1M CP NVLink5 보호
+export NCCL_IB_HCA=mlx5_1,mlx5_2,mlx5_4,mlx5_9 # 컴퓨트 전용 HCA로 고정
+export NCCL_SOCKET_IFNAME=bond0 GLOO_SOCKET_IFNAME=bond0
+# (26.08.1 다중 리프 환경에서는 NCCL_NET=IB NCCL_IB_DISABLE=0 NCCL_NET_SHARED_BUFFERS=0 5-Pin 가드 함께 권장)</code></pre></div>
+
+    <div class="code-wrap"><div class="code-bar"><span>bash — (B) 30B LoopRes v1 (k=2, Expert-Tied) Hydra 오버라이드 배열</span><button class="copy-btn" type="button" onclick="copyCode(this)">복사</button></div><pre><code>LOOP_30B_OVERRIDES=(
+  # 병렬화 &amp; PP=1 메모리/Recompute
+  model.pipeline_model_parallel_size=1
+  model.pipeline_model_parallel_layout=null
+  model.tensor_model_parallel_size=1
+  model.context_parallel_size=4
+  model.expert_model_parallel_size=8
+  model.recompute_granularity=full
+  model.recompute_method=uniform
+  model.recompute_num_layers=1
+  model.recompute_input_cpu_offload=true
+  model.pipeline_input_cpu_offload=false
+  model.moe_expert_chunks=1
+  model.moe_expert_capacity_factor=3.0
+  model.moe_shared_expert_overlap=false
+  model.overlap_moe_expert_parallel_comm=false
+  model.moe_hybridep_recompute_skip_combine=true
+  model.cp_swa_halo_exchange=true
+  model.moe_token_drop_fused=true
+  model.moe_router_gating_split_bf16_bwd=true
+  model.moe_router_recompute_input=true
+  model.recompute_qkv_qk_norm=true
+  model.moe_fused_mlp_bf16_act_recompute=true
+  model.msa_xstage_trim_receive=true
+  model.msa_xstage_free_ced_relay=true
+  model.msa_xstage_free_indexer_stash=true
+  ddp.overlap_grad_reduce=false
+  ddp.check_for_nan_in_grad=true
+  dist.distributed_timeout_minutes=60
+  checkpoint.also_save_hf_checkpoint=false
+
+  # ★ Loop &amp; LoopRes v1 (k=2, Expert-Tied) 고정 파라미터 (기존 16노드 실험 100% 동일)
+  model.loop_prelude_layers=26
+  model.loop_core_layers=12
+  model.loop_max_count=2
+  model.loop_unrolled_pp=false
+  model.loop_weight_sharing=experts_and_ced_kv   # All-Tied 재현 시에만 all
+  model.loop_count_train=fixed:2
+  model.loop_count_eval=2
+  model.loop_sample_seed=0
+  model.loop_bptt_depth=1
+  model.loop_bptt_carry=first
+  model.loop_msa_selection=fixed
+  model.loop_msa_indexer_kl=scaled
+  model.loop_reset_message=true
+  model.loopback_retention=1.0
+  model.loopback_retention_warmup_steps=0
+  model.loopres_enabled=true
+  model.loopres_block_size=4
+  model.loopres_pass_specific=false
+  model.loopres_scale_aligned=false
+  model.loopres_intra_pass=false
+  model.loopres_readout=false
+  model.loop_health_interval=10
+)</code></pre></div>
+
+    <h3>4.2 체크포인트 Warmstart vs Resume 분기 규칙</h3>
+    <div class="tbl-wrap"><table><thead><tr>
+      <th>시나리오</th>
+      <th>필수 플래그</th>
+      <th>동작 / 가드</th>
+    </tr></thead><tbody>
+      <tr>
+        <td><strong>50L No-Loop 트렁크 최초 시작</strong></td>
+        <td><code>--pretrained-checkpoint /path/to/trunk_ckpt</code> + <code>checkpoint.finetune=true</code> <code>checkpoint.load_optim=false</code> <code>checkpoint.load_rng=false</code> <code>checkpoint.load_main_params_from_ckpt=false</code></td>
+        <td><code>LoopController</code> zero-init + Pass-2 비공유 129개 텐서 Pass-1 자동 복제 → Step-0 No-Loop bit-exact</td>
+      </tr>
+      <tr>
+        <td><strong>Expert-Tied 체크포인트 재개</strong></td>
+        <td><code>checkpoint.finetune=false</code> <code>checkpoint.load_optim=true</code> <code>checkpoint.load_rng=true</code> <code>checkpoint.pretrained_checkpoint=null</code> <code>checkpoint.load=/path/to/checkpoints</code> <code>checkpoint.ckpt_step=&lt;STEP&gt;</code></td>
+        <td>옵티마이저 · RNG · iteration 완전 복원</td>
+      </tr>
+      <tr>
+        <td><strong>All-Tied → Expert-Tied 전환</strong></td>
+        <td><code>checkpoint.finetune=true</code> <code>checkpoint.load_optim=false</code> <code>checkpoint.load_main_params_from_ckpt=false</code></td>
+        <td><code>load_optim=true</code>는 Bridge가 fail-closed 거부</td>
+      </tr>
+    </tbody></table></div>
+    <p><em>로그 위치 참고: Megatron <code>iteration ... | lm loss:</code>는 <code>print_rank_last</code>로 마지막 랭크 로그에 기록되며, <code>Initialized untied</code> · 메모리 · <code>Step Time</code>은 Rank 0 로그에 기록됩니다.</em></p>
+  </section>
+
+  <!-- §5 -->
+  <section class="card" id="sec-5">
+    <h2><span class="sec-num">§5</span> 기동 전 검증 게이트 &amp; 기존 16노드 실측 기준선</h2>
+    <h3>5.1 3-Step 스모크 필수 합격 기준 (Golden Check)</h3>
+    <div class="tbl-wrap"><table><thead><tr>
+      <th>검증 항목</th>
+      <th>합격 기준</th>
+      <th>기존 16노드 Expert-Tied 실측값</th>
+    </tr></thead><tbody>
+      <tr>
+        <td>Core 레이어 &amp; 블록 구성</td>
+        <td><code>ced_core_layers == 3</code>, <code>swa_core_layers == 9</code>, <code>blocks == 3</code></td>
+        <td><code>3 / 9 / 3</code> · <code>Initialized untied pass-2+ core weights (129 tensors)</code></td>
+      </tr>
+      <tr>
+        <td>Step-0 Pass 1↔2 초기 일치</td>
+        <td><code>init_pass1_vs_pass2_diffs == 0.0</code> (router / attn_proj / shared_mlp)</td>
+        <td><code>0.0 / 0.0 / 0.0</code></td>
+      </tr>
+      <tr>
+        <td>Step-0 No-Loop Parity</td>
+        <td><code>k=1, 2</code> 모두 <code>logit_abs_max == 0.0</code>, <code>lm_loss_abs_delta == 0.0</code>, <code>msa_id_mismatches == 0</code></td>
+        <td><code>0.0 / 0.0 / 0</code> (<code>lm_loss=0.831024</code>)</td>
+      </tr>
+      <tr>
+        <td>Step-1 Loss &amp; Controller LR</td>
+        <td>동일 입력(<code>seed=1235</code>, <code>GBS=128</code>) 시 <strong><code>lm_loss == 0.848631</code></strong>, <code>reader_lr == 6e-3</code>, 3블록 <code>loopres_gain</code> grad &gt; 0</td>
+        <td><code>0.848631</code>, <code>lr=6.0e-3</code>, <code>gain_grad=[2272, 1912, 2896]</code></td>
+      </tr>
+      <tr>
+        <td>Step 2–3 Pass 분화 개시</td>
+        <td><code>pass1_vs_pass2_diffs &gt; 0</code> (Router · Attn Proj · Shared MLP 모두 분화)</td>
+        <td>Step 2: <code>3.05e-5 ~ 6.10e-5</code> · Step 3: <code>6.10e-5 ~ 1.22e-4</code></td>
+      </tr>
+    </tbody></table></div>
+
+    <h3>5.2 기존 16노드 30B 실측 기준선 (<code>128× B200</code>, <code>1M</code>, <code>GBS=128</code>)</h3>
+    <div class="tbl-wrap"><table><thead><tr>
+      <th>지표</th>
+      <th>기존 Loop PP1 (<code>uniform:1-4</code>)</th>
+      <th>LoopRes v1 All-Tied (<code>fixed:2</code>)</th>
+      <th>LoopRes v1 Expert-Tied (<code>fixed:2</code>)</th>
+    </tr></thead><tbody>
+      <tr>
+        <td>진행 스텝 / 상태</td>
+        <td>3,451스텝 (1에폭)</td>
+        <td><strong>9,750스텝 완료</strong> (2EP/3EP 평가 완료)</td>
+        <td><strong>660스텝</strong> (<code>iter_0000500</code> HF 변환 검증 완료)</td>
+      </tr>
+      <tr>
+        <td>스텝 시간 (median)</td>
+        <td>—</td>
+        <td><code>79.50 s</code> (<code>21,353 TF/G</code>)</td>
+        <td><strong><code>79.38 s</code> (<code>21,387 TF/G</code>)</strong> · 오버헤드 <code>0%</code></td>
+      </tr>
+      <tr>
+        <td>피크 VRAM (<code>after 2 iters</code>)</td>
+        <td>—</td>
+        <td><code>141.0–142.4 GB</code> alloc / <code>143.3–145.0 GB</code> res</td>
+        <td><strong><code>141.6–143.0 GB</code> alloc / <code>144.5–145.7 GB</code> res</strong> (<code>+0.6~1.3 GB</code>, <code>0</code> retries)</td>
+      </tr>
+      <tr>
+        <td>Step 1 LM Loss</td>
+        <td><code>0.84863</code></td>
+        <td><code>0.84863</code></td>
+        <td><code>0.84863</code> (동일 배치 순서 일치)</td>
+      </tr>
+      <tr>
+        <td>Step 660 LM Loss (20스텝 평균)</td>
+        <td><code>0.81457</code></td>
+        <td><code>0.81095</code> (<code>-0.00362</code>)</td>
+        <td><strong><code>0.80869</code> (<code>-0.00588</code>)</strong></td>
+      </tr>
+      <tr>
+        <td>최근 100스텝 평균 Δ (Step 561–660)</td>
+        <td>기준 (<code>0</code>)</td>
+        <td><code>-0.00315</code></td>
+        <td><strong><code>-0.00545</code> (<code>1.73배</code>)</strong> · All-Tied 대비 <code>-0.00230</code> (Step 200–660 98.7% 우위)</td>
+      </tr>
+      <tr>
+        <td>다운스트림 벤치마크 참고</td>
+        <td>—</td>
+        <td>2EP(7,000): <code>+1.47%p</code> (9승 4패)<br/>3EP(9,750): <strong><code>+1.65%p</code> (12승 2패)</strong></td>
+        <td>본학습 확장 및 서빙 연동 대기</td>
+      </tr>
+    </tbody></table></div>
+  </section>
+
+  <!-- §6 -->
+  <section class="card" id="sec-6">
+    <h2><span class="sec-num">§6</span> 절대 금지 설정 (Anti-Patterns — 16노드 실험과 달라지는 함정)</h2>
+    <div class="tbl-wrap"><table><thead><tr>
+      <th>금지 설정 / 실수</th>
+      <th>발생 문제</th>
+      <th>올바른 고정값</th>
+    </tr></thead><tbody>
+      <tr>
+        <td><code>model.loop_reset_message</code> 누락 (기본 <code>false</code>)</td>
+        <td>Pass 2 진입 시 잔차 리셋이 꺼져 <strong>완전히 다른 LoopRes 모델</strong>로 학습</td>
+        <td><strong><code>model.loop_reset_message=true</code></strong></td>
+      </tr>
+      <tr>
+        <td><code>LOOP_CONTROLLER_LR=6e-3</code> 환경변수 누락</td>
+        <td>Controller가 본체 LR <code>3e-5</code>로 200배 느리게 학습되어 게이트 미개방</td>
+        <td><strong><code>export LOOP_CONTROLLER_LR=6e-3</code></strong></td>
+      </tr>
+      <tr>
+        <td><code>model.loop_weight_sharing</code> 미지정 (기본 <code>all</code>)</td>
+        <td>Expert-Tied가 아니라 <strong>All-Tied</strong>로 조용히 실행</td>
+        <td><strong><code>model.loop_weight_sharing=experts_and_ced_kv</code></strong></td>
+      </tr>
+      <tr>
+        <td>750B 값(<code>P=38, C=20</code>, <code>unrolled_pp=true</code>, <code>CP=8</code>) 복사</td>
+        <td>30B <code>50L / ced_split=26 / KV=4</code>와 충돌하거나 잘못된 레이어 반복</td>
+        <td><strong><code>P=26, C=12, unrolled_pp=false, CP=4</code></strong></td>
+      </tr>
+      <tr>
+        <td><code>model.loop_count_train=uniform:1-4</code> 사용</td>
+        <td>LoopRes v1이 아닌 구버전 가변-k Loop 세팅</td>
+        <td><strong><code>model.loop_count_train=fixed:2</code></strong></td>
+      </tr>
+      <tr>
+        <td>PR <code>#40</code> 신규 실험 플래그(<code>key_rmsnorm</code>, <code>struct_bias</code>, <code>reverse_exit_gate</code>, <code>pass_specific</code> 등) 활성화</td>
+        <td>기존 16노드 검증 LoopRes v1과 다른 아키텍처로 분기</td>
+        <td><strong>모두 <code>false</code> / <code>num_heads=1</code> 유지</strong></td>
+      </tr>
+      <tr>
+        <td>트렁크 warmstart에 <code>load_main_params_from_ckpt=true</code> / <code>finetune=false</code></td>
+        <td>PR <code>#36</code> Turn-9 P0 가드 에러 또는 불완전 옵티마이저 상태</td>
+        <td><strong><code>finetune=true load_optim=false load_rng=false load_main_params_from_ckpt=false</code></strong></td>
+      </tr>
+      <tr>
+        <td><code>NCCL_NET_PLUGIN=spcx</code> 방치 / <code>NCCL_NVLS_ENABLE=1</code></td>
+        <td>컨테이너 <code>spcx</code> 플러그인 IB 데이터 오염 · 1M CP NVLink 대역폭 저하</td>
+        <td><strong><code>NCCL_NET_PLUGIN=none</code> · <code>NCCL_NVLS_ENABLE=0</code></strong></td>
+      </tr>
+      <tr>
+        <td>공유 Lustre 스토리지 하드링크 생성 (<code>cp -al</code>, 일반 <code>git clone</code>)</td>
+        <td>스토리지 메타데이터 손상 위험</td>
+        <td><strong><code>git clone --no-hardlinks</code></strong>, <code>cp -a</code>, <code>rsync -a</code></td>
+      </tr>
+    </tbody></table></div>
+  </section>
+
+  <footer>
+    K-EXAONE3 30B LoopRes v1 (k=2, Expert-Tied) 1M Training Handoff · Verified against 16-node runs &amp; PR #15/#40/#36 · 2026-12-14 KST
+  </footer>
+</div>
+
+<script>
+function toggleTheme(){
+  const r=document.documentElement;
+  const cur=r.getAttribute('data-theme');
+  const dark=window.matchMedia('(prefers-color-scheme:dark)').matches;
+  const next=cur?(cur==='dark'?'light':'dark'):(dark?'light':'dark');
+  r.setAttribute('data-theme',next);
+  try{localStorage.setItem('handoff-30b-theme',next)}catch(e){}
+}
+try{
+  const saved=localStorage.getItem('handoff-30b-theme');
+  if(saved) document.documentElement.setAttribute('data-theme',saved);
+}catch(e){}
+function copyCode(btn){
+  const code=btn.closest('.code-wrap').querySelector('pre code').innerText;
+  navigator.clipboard.writeText(code).then(()=>{
+    const old=btn.textContent;
+    btn.textContent='복사됨 ✓';
+    setTimeout(()=>btn.textContent=old,1400);
+  });
+}
+</script>
+</body>
+</html>
