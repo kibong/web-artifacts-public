@@ -1178,6 +1178,16 @@ footer{text-align:center;color:var(--muted);font-size:12.5px;margin-top:28px;pad
               • <b>현재 16 GPU 가동</b>: 2노드 16×B200 <b>실전 극한 엣지케이스 5종 스위트</b> 실행 중 — ① 단일 1M 문서(<code>1×1M</code>) + 95% 프롬프트 마스크(CP 7/8 랭크 유효 토큰 0개 극한 조건: <code>edge1_base</code> 완료, <code>edge1_opt</code> 진행 중), ② 초극단 패킹(<code>4096×256</code>, SWA <code>_MAX_SEGMENTS</code> 분할), ③ Tier-1 + Patch 6(1-SWA) + KL 스텝 동시 결합. 완료 즉시 <b>50스텝(각 4억 토큰) Baseline OFF vs Tier-1 ON 장기 수렴 궤적 일치성 검증</b>으로 자동 연계 예정.
             </td>
           </tr>
+          <tr>
+            <td class="num">07:00</td>
+            <td><span class="pill pill-ok">극한 엣지케이스 통과</span> <code>1×1M</code> 7/8랭크 0-토큰 <code>-9.9%</code> · <code>4096×256</code> 초극단 패킹 <code>-16.4%</code></td>
+            <td>
+              • <b>2노드 16×B200 실전 극한 엣지케이스 스위트 통과 (4/5 완료, 전 런 <code>retries=0</code>, <code>drift=0.0</code>, 6자리 완전 일치)</b>:<br/>
+              &nbsp;&nbsp;- <b>엣지 1 (단일 <code>1×1M</code> 무분할 문서 + 95% 프롬프트 마스크 — CP 7/8 랭크 유효 토큰 0개)</b>: <code>17.61 → 15.87s</code> (<b><code>-9.90%</code></b>), <code>PP0 107.9→104.3G (-3.6G)</code>, <code>PP1 110.9→102.6G (-8.3G)</code>, <b><code>lm_loss=[1.645986, 1.646475]</code> 6자리 완전 일치</b> → Patch 3가 <code>n_active==0</code> 랭크에서 무행·무NaN 동작함을 16×B200 실전 입증.<br/>
+              &nbsp;&nbsp;- <b>엣지 2 (<code>4096×256</code> 초극단 단문 패킹 — SWA cuDNN <code>_MAX_SEGMENTS</code> 분할 + Patch 8)</b>: <code>16.58 → 13.86s</code> (<b><code>-16.40%</code></b>), <b><code>lm_loss=[13.171274, 13.171347]</code> 6자리 완전 일치</b>.<br/>
+              • <b>현재 16 GPU 가동</b>: 5번 마지막 엣지 런(<code>edge3_p6swa1_kl_opt</code>: Tier-1 + Patch 6 단일 SWA + KL <code>kl_interval=1</code> 결합) 완료 직전(~3분 남음). 완료 즉시 <b>50스텝(각 4억 토큰) Baseline OFF vs Tier-1 ON 장기 수렴 궤적 일치성 검증</b> 착수 예정(~08:25 완료 목표).
+            </td>
+          </tr>
         </tbody>
       </table>
     </div>
