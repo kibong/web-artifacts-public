@@ -1208,6 +1208,20 @@ footer{text-align:center;color:var(--muted);font-size:12.5px;margin-top:28px;pad
               &nbsp;&nbsp;- <b>35~38스텝 누적 수렴 일치 확인</b>: step 35 <code>13.16994 vs 13.16994</code>(5자리 일치), step 38 <code>13.17088 vs 13.17087</code>(<code>1e-5</code> BF16 반올림 오차 내 완벽 추적). 완료 즉시 최종 야간 종합 요약표·패치 무결성 최종 점검·GPU 클린 반환으로 마무리 예정.
             </td>
           </tr>
+          <tr class="row-ok">
+            <td class="num">08:05<br/><b>최종 완료</b></td>
+            <td><span class="pill pill-ok">야간 자율 완료</span> 50스텝(8.4억 토큰) <code>-11.83%</code>·<code>5.9e-5</code> 수렴 일치 &amp; 16 GPU 클린 반환</td>
+            <td>
+              • <b>50스텝(각 4.19억 토큰, 총 8.39억 토큰) 장기 수렴 궤적 일치성 최종 통과 (<code>Baseline OFF</code> vs <code>Tier-1 ON</code>, 2노드 16×B200, <code>8 MBs</code>, <code>kl_interval=10</code>, <code>long→mixed→ush</code>)</b>:<br/>
+              &nbsp;&nbsp;- <b>지속 가속률 (47개 정상상태 스텝 평균)</b>: <code>28.856s → 25.441s</code> (<b><code>-11.83%</code> 지속 단축</b>).<br/>
+              &nbsp;&nbsp;- <b>장기 수렴 정합성</b>: 50회 연속 BF16 옵티마이저 업데이트 누적 후에도 <b><code>max |Δlm_loss| = 5.9e-5 (상대오차 0.00045%)</code></b>, 최종 step 49 <code>13.171804 vs 13.171767</code>.<br/>
+              &nbsp;&nbsp;- <b>HBM·안정성</b>: <code>PP0 105.0→104.3G</code>, <b><code>PP1 106.4/117.5G → 102.8/112.9G (-3.6G alloc / -4.5G res)</code></b>, 전 100스텝(8.4억 토큰) × 16 GPU <b><code>retries=0</code></b>, <b><code>max_tied_drift=0.0</code></b>.<br/>
+              • <b>야간 전체 최종 배포 산출물 (<code>/data1/exaone/bong/k3_170s_opt/</code>)</b>:<br/>
+              &nbsp;&nbsp;- <b>패치 번들 3종</b> (<code>patches/{exaone-kernels,Megatron-LM,Megatron-Bridge}.patch</code>): 미수정 원본 <code>runtime.tar.gz</code> 클린 적용(<code>0 fuzz / 0 reject</code>), 수정 <code>.py</code> 14개 전수 <code>py_compile</code> 통과, CUDA 확장 클린 빌드 및 <code>OFF vs ON</code> 6자리 일치 확인.<br/>
+              &nbsp;&nbsp;- <b>120노드 최종 권고 요약</b>: <b><code>VPP=1</code> + B200 실측 전역 DP 최적 배치 <code>Et*4|t*5×18|t*4L</code> + Tier-1 0-HBM 스택</b>(<code>MSA_EARLY_HEAD_MERGE=1</code>, <code>PERF_MSA_RETAIN=auto</code>, <code>MEGATRON_LINEAR_CE_COMPACT_LOSS_ROWS=1</code>, <code>LOOPRES_SKIP_EXPERT_REPLAY=2</code>, <code>MEGATRON_CKPT_OFFLOAD_MIN_INFLIGHT=2</code>, <code>LOOP_SEPARATE_TIED_DDP_BUCKETS=1</code>, <code>PERF_SWA_GENERALIZE=1 + FOLD=on + ASYNC=both</code>, <code>LOOP_SKIP_P2P_WINDOW=2</code>) → 현행 <code>371.5s</code> 대비 <b>VPP=1 단독 <code>191.9s(초단문) / 208.5s(혼합)</code> (<code>-163~180s, 1.78~1.94×</code>, HBM 순 <code>-21~28 GiB</code>)</b>, Wave 3 <code>1F1B-W</code> 결합 시 <b><code>178.8s(초단문) / 192.9s(혼합)</code></b>. 상세 적용 명령 및 실측 기각 목록(<code>VPP=2</code>, <code>mcr=False</code>, <code>CP_KV_ASYNC</code>, <code>muon_ns_batch_bytes</code> 등)은 <code>README.md</code>에 완비.<br/>
+              • <b>하드웨어 정리 완료</b>: 2노드 16×B200 전 GPU <b><code>0% util / 0~4 MiB</code></b> 클린 반환 확인, 30분 정기 스케줄 종료.
+            </td>
+          </tr>
         </tbody>
       </table>
     </div>
