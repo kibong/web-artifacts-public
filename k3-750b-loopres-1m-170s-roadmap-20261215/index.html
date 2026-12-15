@@ -993,6 +993,18 @@ footer{text-align:center;color:var(--muted);font-size:12.5px;margin-top:28px;pad
               • <b>현재 16 GPU 가동</b>: 노드 A에서 <code>PP19</code> RAG(20% 유효) Patch 3 마지막 런, 노드 B에서 <code>PP16 (5L+2MSA)</code> 6단계 패치별 누적 절감 분해 ablation(<code>base → +P1 → +P2 → +P4/MoE → +P8/SWA → +c2</code>) 진행 중.
             </td>
           </tr>
+          <tr>
+            <td class="num">23:30</td>
+            <td><span class="pill pill-ok">실측 완료·최적화</span> 전 20스테이지 B200 보정 · PP20 솔버 <code>217.6s</code> 입증</td>
+            <td>
+              • <b><code>PP19</code> RAG(20% 유효) Patch 3 실측 완료</b>: <code>2729.3 → 2458.5 ms/MB (-270.8 ms/MB, -9.9%, 1F1B -26.8s)</code>, <code>check_val=13.17129</code> 완전 일치.<br/>
+              • <b><code>PP16 (5L+2MSA)</code> 6단계 패치별 누적 분해 ablation 완료 (초단문 SFT, 8×B200)</b>: <code>0_base 2257.3ms</code> → <code>+P1 2286.3ms</code>(초단문 <code>-1.4G</code>, 장문/혼합 <code>-23~28G</code>) → <code>+P2 2227.4ms (-29.9ms)</code> → <code>+P4/MoE 2178.7ms (-78.6ms)</code> → <b><code>+c2 2073.5ms (-183.8ms, 1F1B 223.5→205.3s, -18.2s)</code></b>, <code>check_val=52775.87109</code> 전 단계 일치.<br/>
+              • <b>전 스테이지 원형 보정 완료 (<code>PP00 E+3L/5L</code> · <code>PP19 2L+CE</code> · <code>6L+1MSA</code>) &amp; B200 실측 기반 PP20 1F1B 솔버 결과</b> (7개 실측 스테이지 오차 <code>±2.0~4.9%</code>, 현행 120노드 실측 <code>371.5s</code> 대비 0.08% 정합):<br/>
+              &nbsp;&nbsp;- <b>실측 컴포넌트 비용 (Tier-1 0-HBM)</b>: <code>1× SWA+MoE = 354.8ms</code>, <code>1× MSA+MoE = 674.5ms (1.90×)</code>, <code>Emb+2DenseMSA = 1140.0ms</code>, <b><code>Linear-CE(P3+) = 438.7ms (1.24× SWA)</code></b> / <code>P3- = 673.2ms (1.90×)</code> → 기존 <code>L=29 (2.9×)</code> 가정이 과대평가였음을 B200에서 직접 입증.<br/>
+              &nbsp;&nbsp;- <b>이산 이벤트 1F1B 시뮬레이션 (<code>P=20, M=80</code>)</b>: 현행 Candidate K 기준선 <code>365.2s</code>(버블 45.4%) → Candidate K + Tier-1 <code>317.6s (-47.6s)</code> → <b>신규 균등 배치 <code>[4, 5×18, 4]</code> 또는 <code>[5, 5×18, 3]</code>(<code>maxL=5</code>, 6층 스테이지 제거) + Tier-1(0-HBM): <code>233.2~233.9s</code>(버블 25.7%, <code>-132s / -36.1%</code>)</b> → <b>+ Tier-2(<code>chunks=2</code>): <code>217.6~218.2s (-147.6s / -40.4%</code>, VPP=1 단독)</b>.<br/>
+              • <b>현재 16 GPU 가동</b>: 실학습 동일 True SWA(<code>window=127</code>) + 멀티턴 마스크 기반 2노드 16×B200 최종 E2E ABBA v4(10개 런: 장문 ABBA, 초단문 + Patch 6 <code>MAX_LAYERS=1</code> 검증, KL 스텝) 실행 중 — 1번 런 <code>A1_base_long</code> 완료(<code>19.21s</code>, <code>retries=0</code>, <code>drift=0.0</code>). 완료 즉시 20스텝 이종 문서 장기 안정성 소크 테스트로 연결.
+            </td>
+          </tr>
         </tbody>
       </table>
     </div>
