@@ -968,6 +968,19 @@ footer{text-align:center;color:var(--muted);font-size:12.5px;margin-top:28px;pad
               • <b>현재 16 GPU 가동</b>: 노드 A에서 실제 120노드 PP20의 4종 핵심 스테이지(<code>5L+2MSA</code>, <code>5L+1MSA</code>, <code>4L+1MSA+CE</code>, <code>3L+1MSA+CE</code>, <code>window=127</code>) 직접 하드웨어 보정 실행 중, 노드 B에서 KL 스텝 Patch 1·2 검증 마무리 중. 완료 즉시 <code>window=127</code> 기준 2노드 16×B200 최종 E2E ABBA 및 10스텝 장기 안정성 테스트 진입 예정.
             </td>
           </tr>
+          <tr>
+            <td class="num">22:30</td>
+            <td><span class="pill pill-ok">실측 완료·진행</span> 120노드 PP20 스테이지별 B200 하드웨어 보정</td>
+            <td>
+              • <b>Patch 1·2 KL 스텝 8×B200 최종 정합성 확정</b>: <code>kl_p12</code> 클린 통과 — <b><code>peak_fwd 58.68 → 30.42 GiB (-28.26 GiB)</code></b>, <b><code>peak_bwd 60.49 → 36.69 GiB (-23.80 GiB)</code></b>, <b><code>y_max_diff=0.0</code>(비트 일치)</b>, <b><code>wgrad_rel_diff=1.94e-7</code></b>.<br/>
+              • <b>실학습 동일 True SWA (<code>window=127, window_attn_skip_freq</code>) 120노드 PP20 스테이지별 8×B200 하드웨어 보정 실측</b> (전 구성 <code>check_val</code> 100% 일치, 0 OOM):<br/>
+              &nbsp;&nbsp;- <code>5L+2MSA</code> (현행 PP16/18, 혼합 SFT 정상): <code>3848.9 → 3703.6 ms/MB</code> (1F1B <code>381.0 → 366.7s, -14.4s</code>), <b><code>peak_fwd 87.6 → 64.4 GiB (-23.3 GiB)</code>, <code>peak_bwd 94.6 → 85.0 GiB (-9.6 GiB)</code></b>.<br/>
+              &nbsp;&nbsp;- <code>5L+2MSA</code> (KL 스텝): <code>4119.9 → 3968.0 ms/MB</code> (1F1B <code>407.9 → 392.8s, -15.0s</code>), <code>peak_fwd -23.3 GiB</code>.<br/>
+              &nbsp;&nbsp;- <code>5L+1MSA</code> vs <code>5L+2MSA</code> 불균형 실측: <b>MSA 1층 추가만으로 <code>+370.7 ms/MB (+36.7s/1F1B)</code> 병목</b> 확인 → Patch 1(<code>-23.3 GiB</code>) 기반 PP20 균형 재배치의 핵심 효과를 B200 하드웨어에서 직접 입증.<br/>
+              &nbsp;&nbsp;- <code>5L+1MSA</code> 초단문 SFT(<code>2048×512</code>): 기준선 <code>2216.7 ms/MB (80MB = 177.3s)</code>로 실제 120노드 평균 활성시간(<code>178.4s</code>)과 0.6% 오차 내 정밀 일치.<br/>
+              • <b>현재 16 GPU 가동</b>: 초단문 <code>5L+1MSA opt</code>(노드 B 마지막 런) 및 <code>PP19 (4L+CE vs 3L+CE)</code> 보정(노드 A) 진행 중. 완료 즉시 <code>window=127</code> True SWA 기반 2노드 16×B200 최종 E2E ABBA 및 10스텝 장기 안정성 테스트 착수.
+            </td>
+          </tr>
         </tbody>
       </table>
     </div>
