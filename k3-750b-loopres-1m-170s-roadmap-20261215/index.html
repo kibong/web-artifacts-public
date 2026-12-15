@@ -1078,6 +1078,18 @@ footer{text-align:center;color:var(--muted);font-size:12.5px;margin-top:28px;pad
               • <b>현재 16 GPU 가동</b>: P2P 스윕 잔여 3개 런(<code>B4_p2p_win2</code>, <code>B5_p2p_overlap</code>, <code>A2_base_mixed_8mb</code>) 실행 중(~20분 소요). 완료 즉시 <b>Layer-Wise Distributed Muon 옵티마이저 스텝 벤치마크(<code>PERF_UNIT_CLIP=1</code>, <code>PERF_MUON_FUSE</code>, <code>muon_ns_batch_bytes</code>)</b> 및 <b>VPP=2 실측 HBM/속도 타당성 검증</b>으로 이어갈 예정.
             </td>
           </tr>
+          <tr>
+            <td class="num">03:00</td>
+            <td><span class="pill pill-ok">KL·Muon·P2P 확정</span> KL 스텝 <code>-6.8% / -20.9G</code> · Muon <code>0.51s</code> · P2P 스윕 완료</td>
+            <td>
+              • <b>2노드 16×B200 P2P 스윕 마무리</b>: <b><code>B4_p2p_win2 (LOOP_SKIP_P2P_WINDOW=2)</code></b>가 정상상태 <b><code>step2=25.90s (-11.05% vs 기준선, B1 대비 -117ms)</code></b>, <code>retries=0</code>, <code>drift=0.0</code>, <code>lm_loss=[13.170592, 13.170545]</code> 6자리 일치로 최속 기록(<code>PP0 +3.0G / PP1 +4.5G</code>). <code>overlap_p2p_comm=True</code>는 Megatron VPP=1 미지원(<code>ValueError</code>) 확인.<br/>
+              • <b>실학습 동일(<code>QK-Norm+NoPE</code>) KL 스텝(<code>kl_interval=1</code>) 전 스테이지 8×B200 보정 완료</b>:<br/>
+              &nbsp;&nbsp;- <b><code>5L+2MSA</code> 혼합 KL</b>: <code>base 2723.0ms (pk 83.4/92.8G)</code> → <b><code>Tier-1 opt 2538.7ms (-184.3 ms/MB, -6.8%, 1F1B -18.2s)</code></b>, <b><code>pk_fwd 62.5G (-20.9 GiB) / pk_bwd 87.6G (-5.3 GiB)</code></b>, <code>check_val=43022.22656</code> 일치.<br/>
+              &nbsp;&nbsp;- <code>5L+1MSA</code> 혼합 KL: <code>2108.2ms</code>(정상 대비 <code>+79.8ms/+3.9%</code>), <code>5L+2MSA</code> 초단문 KL: <code>2167.6ms</code>(<code>+51.0ms/+2.4%</code>), <code>PP19 4L+CE</code> 혼합 KL(<code>no_offload</code>): <code>2343.2ms</code>.<br/>
+              • <b>750B 5층 Layer-Wise Distributed Muon 옵티마이저 스텝 8×B200 실측 완료</b>: <code>PERF_MUON_FUSE=0, POLAR6=q5 (557.6ms)</code> → 현행 <b><code>FUSE=1, POLAR6=fast, nsb=0 (507.2ms, -9.0%, 0.51s/step)</code></b>, <code>PERF_UNIT_CLIP=1 (506.3ms)</code>, <code>weight_checksum=22476.9275</code> 완전 일치. <code>muon_ns_batch_bytes=64M/256M</code>은 <code>665.7/647.8ms</code>로 역효과(<code>0</code> 유지 권장) 확정.<br/>
+              • <b>현재 16 GPU 병렬 가동</b>: 노드 A에서 B200 런타임 노브 스윕(<code>NVTE_BWD_LAYERNORM_SM_MARGIN</code>, <code>CUDA_DEVICE_MAX_CONNECTIONS</code>, <code>MSA_FLASH_TASKS_PER_CHUNK</code>, <code>NVTE_NORM_FWD_USE_CUDNN</code>), 노드 B에서 <b><code>moe_expert_chunk_recompute=False</code> vs <code>True</code> × <code>chunks=16/4/2/1</code></b> 스윕(1층 transient HBM만으로 MoE 청크 3중 재계산 제거 가능성 실측) 진행 중.
+            </td>
+          </tr>
         </tbody>
       </table>
     </div>
