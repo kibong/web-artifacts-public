@@ -163,6 +163,7 @@ footer{text-align:center;color:var(--muted);font-size:12.5px;margin-top:28px;pad
       <a href="#bubble">6. 버블 돌파 3경로</a>
       <a href="#waterfall">7. 167.8s Waterfall</a>
       <a href="#waves">8. Wave 0~3 · 게이트</a>
+      <a href="#impl-log">9. 구현·실측 &amp; 진행 로그</a>
     </nav>
     <button class="theme-btn" type="button" onclick="toggleTheme()">🌙 테마 전환</button>
   </div>
@@ -779,9 +780,146 @@ footer{text-align:center;color:var(--muted);font-size:12.5px;margin-top:28px;pad
     </div>
   </section>
 
+  <!-- SECTION 9: 2-NODE IMPLEMENTATION, MEASUREMENTS & LIVE PROGRESS LOG -->
+  <section class="block" id="impl-log">
+    <div class="sec-head">
+      <h2><span class="badge b-ok">PART 9</span> 2노드 16×B200 패치 구현·실측 검증 &amp; 진행 로그</h2>
+      <span class="pill pill-ok">최근 갱신: 2026-12-15 19:45 KST (30분 단위 자동 업데이트)</span>
+    </div>
+    <p class="sec-desc">120노드 실학습 기준 런타임(<code>sprint4-pp20-v10-e5dd1343103123b5</code>)과 100% 동일한 격리 작업공간에서 5대 핵심 패치를 구현·검증하고, 클러스터에서 바로 <code>git apply</code> 할 수 있도록 패치 번들을 추출했습니다. 모든 신규 패치는 환경변수 opt-in(기본값 off)으로 기존 동작에 영향이 없습니다.</p>
+
+    <h3>클러스터 패치 번들 경로 &amp; 적용 명령</h3>
+    <div class="callout-ok">
+      <strong>작업공간 / 패치 번들 루트:</strong> <code>/data1/exaone/bong/k3_170s_opt/</code><br/>
+      <strong>저장소별 통합 패치 (<code>git apply --check</code> 0-conflict 검증 완료):</strong><br/>
+      • <code>/data1/exaone/bong/k3_170s_opt/patches/exaone-kernels.patch</code> (Patch 1 MSA 32G 조기 병합 + Patch 2 Byte-Budget/Tuple-Key RETAIN)<br/>
+      • <code>/data1/exaone/bong/k3_170s_opt/patches/Megatron-LM.patch</code> (Patch 3 Linear-CE 행 압축 + Patch 4b Offload 하한 + Patch 5 Tied DDP 버킷 분리)<br/>
+      • <code>/data1/exaone/bong/k3_170s_opt/patches/Megatron-Bridge.patch</code> (Patch 4a PP20 worker <code>LOOPRES_SKIP_EXPERT_REPLAY=2</code> 허용)<br/>
+      <strong>기능별 개별 패치:</strong> <code>01_msa_early_head_merge.patch</code>, <code>02_msa_retain_budget_tuple.patch</code>, <code>03_linear_ce_compact_loss_rows.patch</code>, <code>04_pp20_worker_allow_replay2.patch</code>, <code>04_05_offload_min_inflight_and_tied_ddp_buckets.patch</code><br/>
+      <strong>상세 적용 가이드 &amp; 벤치마크 JSON:</strong> <code>/data1/exaone/bong/k3_170s_opt/README.md</code> · <code>/data1/exaone/bong/k3_170s_opt/benchmarks/</code>
+    </div>
+
+    <h3>2노드 B200 1M CP8 / EP8 실측 결과 요약 (750B 프로덕션 폭)</h3>
+    <div class="tbl-wrap">
+      <table>
+        <thead>
+          <tr><th>패치 / 최적화 항목</th><th>활성 환경변수</th><th>실측 조건 (B200)</th><th>속도 변화 (실측)</th><th>HBM 변화 (실측)</th><th>정합성 검증</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><b>Patch 1: MSA Proxy-Head 조기 병합</b><br/><code>exaone-kernels.patch</code></td>
+            <td><code>MSA_EARLY_HEAD_MERGE=1</code></td>
+            <td>1M CP8 (<code>S=131K, H=64, Hp=8, topk=16</code>, 4×256K THD+CP)</td>
+            <td class="num"><code>545.0 → 544.6 ms</code><br/>(오버헤드 <b>0.0 ms</b>)</td>
+            <td class="num ok"><b><code>36.74 → 10.64 GiB</code><br/>(-26.10 GiB, -71%)</b></td>
+            <td><code>o_main/lse_main</code> <b>100% 비트 일치</b>, <code>dq_diff=0.0</code>, 엣지 4종 PASS</td>
+          </tr>
+          <tr>
+            <td><b>Wave 1A: MSA Bwd 순차 캐스트·KL 노메인</b><br/>(기존 코드 플래그)</td>
+            <td><code>MSA_BWD_CAST_SEQ=1</code><br/><code>MSA_BWD_SAL_APPLY_NOMAIN=1</code></td>
+            <td>동일 1M CP8 (일반 &amp; KL 스텝)</td>
+            <td class="num"><code>544.6 → 544.8 ms</code><br/>(동일)</td>
+            <td class="num ok"><code>bwd 13.66 → 11.16 GiB</code><br/>(<b>-2.50 GiB</b>)</td>
+            <td><code>o_bit_exact=True</code>, <code>dq_diff=0.0</code></td>
+          </tr>
+          <tr>
+            <td><b>Patch 2: Byte-Budget·Tuple-Key RETAIN</b><br/><code>exaone-kernels.patch</code></td>
+            <td><code>PERF_MSA_RETAIN=auto</code><br/><code>PERF_MSA_RETAIN_MAX_GIB=12</code></td>
+            <td>1M CP8 LoopRes 튜플 키 <code>(41,1)/(41,2)/(42,1)</code>, <code>2.03 GiB/슬롯</code></td>
+            <td class="num ok"><b>replay <code>59.4 → 0.09 ms</code> (-99.85%)</b><br/>총 MSA <code>-59.7 ms</code> (일반 -11.0% / KL -9.4%)</td>
+            <td class="num">예산 캡 엄격 준수<br/>(5G 예산 → 4.06G 보관, 초과 시 안전 폴백)</td>
+            <td><code>PERF_MSA_MODE=verify</code> 통과, <code>o_bit_exact=True</code>, KL <code>dqp/dkp</code> 16자리 일치</td>
+          </tr>
+          <tr>
+            <td><b>Patch 3: Linear-CE 손실 행 압축</b><br/><code>Megatron-LM.patch</code></td>
+            <td><code>MEGATRON_LINEAR_CE_COMPACT_LOSS_ROWS=1</code></td>
+            <td>PP19 프로덕션 <code>[131072, 6144] × [153600, 6144]</code>, <code>SAVE_LOGITS=0</code>, 58.6% SFT 유효 토큰</td>
+            <td class="num ok"><b><code>663.5 → 398.4 ms</code> (+40.0%)</b><br/>80MB 기준 PP19 <b>-21.2s/step</b></td>
+            <td class="num ok"><b><code>12.26 → 8.79 GiB</code><br/>(-3.47 GiB)</b></td>
+            <td><code>loss_diff=0.0</code>, <code>dh_diff=0.0</code>, <code>dw_rel=8.6e-5</code> (0%/100% 포함 13개 엣지 PASS)</td>
+          </tr>
+          <tr>
+            <td><b>Patch 4a + MoE EP=8 스윕</b><br/><code>Megatron-Bridge.patch</code> + 기존 플래그</td>
+            <td><code>LOOPRES_SKIP_EXPERT_REPLAY=2</code><br/><code>LOOPRES_STAGE_EP_SPLITS=1</code><br/><code>LOOPRES_DIRECT_EP_FC2=1</code><br/><code>HJ_MOE_FAST=1 PERF_EP_ROUTE=auto</code><br/><code>chunks=2 / chunk_tokens=393216</code></td>
+            <td>8×B200 <code>EP=8</code>, 256 experts (32/GPU), topk=6, TE CuTeDSL Fused GroupedMLP + HybridEP + MXFP8 + Full Recompute</td>
+            <td class="num ok"><code>replay=2</code> 단독: <b><code>252.5 → 226.3 ms</code> (+10.4%)</b><br/>+EP/chunks2: <b><code>224.1 ms</code> (+11.2%, -28.4 ms/layer-MB)</b></td>
+            <td class="num"><code>pk_fwd 34.02G / pk_bwd 57.02G</code><br/>(HBM 증가 0.0 GiB)</td>
+            <td><code>y_diff=0.0</code>, <code>dx_rel=0.0</code>, <code>wgrad_rel=1.4e-11</code> (<code>chunks=1</code>은 <code>240.4 ms</code>로 열세 → <code>chunks=2</code> 채택)</td>
+          </tr>
+          <tr>
+            <td><b>Patch 4b: 후반 스테이지 일반 Offload 생략</b><br/><code>Megatron-LM.patch</code></td>
+            <td><code>MEGATRON_CKPT_OFFLOAD_MIN_INFLIGHT=2</code></td>
+            <td>PP20 전 랭크(<code>0..19</code>) 조건 검증</td>
+            <td class="num">PP19 PCIe <code>1,200 GiB/step</code> 제거<br/>(2노드 E2E 실측 진행 중)</td>
+            <td class="num">PP19만 일반 ckpt 유지<br/>(LoopRes shared offload 보존)</td>
+            <td><code>PP00..18=True</code>, <code>PP19=False</code> 단위 검증 PASS</td>
+          </tr>
+          <tr>
+            <td><b>Patch 5: Tied/Untied DDP 버킷 분리</b><br/><code>Megatron-LM.patch</code></td>
+            <td><code>LOOP_SEPARATE_TIED_DDP_BUCKETS=1</code></td>
+            <td>4×B200 <code>PP=2, DP=2</code> 혼합 스테이지 (<code>Pre+Core1</code>, <code>Core2+Coda+Ctrl</code>)</td>
+            <td class="num">혼합 스테이지 untied 파라미터 <code>all-reduce → reduce-scatter</code> 복구</td>
+            <td class="num">추가 HBM 없음</td>
+            <td><code>tied_g_diff=0.0</code>, <code>post_step_w_diff=0.0</code>, <code>dp_drift=0.0</code> (DistOpt &amp; Plain DDP 모두 PASS)</td>
+          </tr>
+          <tr>
+            <td><b>비채택 확인 (정직 보고)</b></td>
+            <td><code>PERF_MSA_KERNEL=own</code><br/><code>HJ_EDGE_LAYOUT=1</code></td>
+            <td>1M CP8 4×256K 장문 &amp; 256×4K 단문 패킹</td>
+            <td class="num muted"><code>236.37 → 236.53 ms</code><br/>(노이즈 ±0.1 ms, 유의미 가속 없음)</td>
+            <td class="num muted">변화 없음</td>
+            <td>정합성 일치하나 이득 없어 필수 권장 목록에서 제외</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>핵심 작업 진행 로그 (30분 단위 갱신)</h3>
+    <!-- LIVE_LOG_START -->
+    <div class="tbl-wrap">
+      <table>
+        <thead>
+          <tr><th style="width:135px">시각 (KST)</th><th style="width:110px">단계</th><th>핵심 실행 내용 및 실측 로그</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="num">18:30</td>
+            <td><span class="pill pill-ok">완료</span> 환경 구축</td>
+            <td>120노드 기준선 런타임(<code>pp20-e5dd1343103123b5</code>)을 <code>/data1/exaone/bong/k3_170s_opt/</code>로 하드링크 없이 격리 추출·git 초기화, 2노드 16×B200 컨테이너 smoke test(PyTorch 2.14 nv26.08, <code>flash_msa</code>, <code>megatron.core</code>) 통과.</td>
+          </tr>
+          <tr>
+            <td class="num">18:40</td>
+            <td><span class="pill pill-ok">완료</span> Patch 1·2·3</td>
+            <td>
+              • <b>Patch 1 (MSA 조기 병합)</b>: SM100 CUDA 확장 클린 컴파일, 1M CP8 <code>peak HBM 36.74 → 10.64 GiB (-26.10 GiB)</code>, <code>o_bit_exact=True, dq_diff=0.0</code>.<br/>
+              • <b>Patch 2 (RETAIN 일반화)</b>: 1M CP8 <code>2.03 GiB/슬롯</code> LoopRes 튜플 키 보관·예산 캡 검증, replay <code>59.4 → 0.09 ms (-99.85%)</code>, KL 스텝 정합성 일치.<br/>
+              • <b>Patch 3 (Linear-CE 압축)</b>: 58.6% SFT 밀도 <code>663.5 → 398.4 ms (+40.0%, -21.2s/80MB)</code>, <code>HBM 12.26 → 8.79 GiB (-3.47 GiB)</code>, <code>loss/dh_diff=0.0</code>.
+            </td>
+          </tr>
+          <tr>
+            <td class="num">18:46</td>
+            <td><span class="pill pill-ok">완료</span> Patch 4·5 &amp; 패치 추출</td>
+            <td>4×B200 <code>PP=2, DP=2</code> 혼합 스테이지에서 Patch 5 Tied/Untied DDP 버킷 분리 검증(<code>tied_g_diff=0.0, post_step_w_diff=0.0, dp_drift=0.0</code>). 3개 저장소 패치 추출 및 기준선 대상 <code>git apply --check</code> 0-conflict 통과.</td>
+          </tr>
+          <tr>
+            <td class="num">19:08</td>
+            <td><span class="pill pill-ok">완료</span> 8-GPU MoE 스윕</td>
+            <td>8×B200 <code>EP=8</code> TE CuTeDSL Fused + HybridEP + MXFP8 7개 구성 스윕 완료: <code>baseline 252.5 ms → replay=2 226.3 ms (+10.4%) → +EP/chunks2 224.1 ms (+11.2%)</code>, <code>y_diff=0.0, dx_rel=0.0, wgrad_rel=1.4e-11</code>.</td>
+          </tr>
+          <tr>
+            <td class="num">19:45</td>
+            <td><span class="pill pill-blue">진행 중</span> 2노드 16GPU E2E</td>
+            <td>2노드 16×B200 750B-폭 1M LoopRes(<code>PP=2, CP=8, EP=8, k=2</code>) E2E ABBA 구동 중. <code>PP0</code> 4레이어 + P2P 통과 확인, <code>PP1</code> 첫 SWA 진입 시 <code>CUDA_LAUNCH_BLOCKING=1</code>로 <code>thd</code> CP 슬라이싱/커널 위치 핀포인트 디버깅 진행 중 (원인 해소 직후 정상 스텝 ABBA + KL 스텝 E2E 실측 완료 예정).</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <!-- LIVE_LOG_END -->
+  </section>
+
   <footer>
     K-EXAONE3 750B LoopRes (k=2, Expert-Tied) 1M SFT · 170s/step 돌파 엔지니어링 로드맵 · 2026-12-15<br/>
-    Antigravity × Codex 6.3 Astra Ultra 공동 읽기 전용 코드 감사 기반 · 공개 배포용 비식별화 완료
+    Antigravity × Codex 6.3 Astra Ultra 공동 읽기 전용 코드 감사 + 2노드 16×B200 실측 검증 · 공개 배포용 비식별화 완료
   </footer>
 </div>
 
