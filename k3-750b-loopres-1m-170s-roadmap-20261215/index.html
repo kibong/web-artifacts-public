@@ -1028,6 +1028,18 @@ footer{text-align:center;color:var(--muted);font-size:12.5px;margin-top:28px;pad
               • <b>현재 16 GPU 가동</b>: E2E ABBA v4 마지막 2개 런(<code>A_base_kl</code> vs <code>B1_opt_c16_kl</code>, KL 스텝) 실행 중(~16분 소요). 완료 즉시 20스텝 연속 이종 문서(<code>long → mixed → ush</code>, <code>kl_interval=5</code>) 장기 안정성·무누수 소크 테스트 착수 예정.
             </td>
           </tr>
+          <tr>
+            <td class="num">01:00</td>
+            <td><span class="pill pill-ok">장기 안정성 확정</span> E2E v4 10/10 완료 &amp; 20스텝 이종 문서 무누수 소크 통과</td>
+            <td>
+              • <b>2노드 16×B200 True-SWA (<code>window=127</code>) 1M E2E ABBA v4 10개 런 최종 완료</b> (10/10 <code>retries=0</code>, <code>drift=0.0</code>, <code>lm_loss</code> 6자리 완전 일치):<br/>
+              &nbsp;&nbsp;- <b>KL 스텝 (<code>kl_interval=1</code>, 장문 <code>4×256K</code>)</b>: <code>A_base_kl 20.56s (PP0 104.3G / PP1 105.8G)</code> → <b><code>B1_opt_c16_kl 18.94s (-7.9%, step2 16.47s)</code></b>, <b><code>PP0 97.9G (-6.4G) / PP1 95.6G (-10.2G)</code></b>, <code>lm_loss=[13.169257, 13.171934]</code> 완전 일치.<br/>
+              • <b>20스텝 연속 이종 문서(<code>long → mixed → ush</code> 순환, <code>kl_interval=5</code>) 장기 안정성·무누수 소크 테스트 클린 통과</b> (Tier-1 0-HBM 풀스택, 16×B200):<br/>
+              &nbsp;&nbsp;- <b>정상상태 스텝 초안정성</b>: <code>long</code> <code>15.00~15.04s</code>(±0.13%), <code>mixed</code> <code>20.05~20.11s</code>, <code>ush</code> <code>12.74~12.99s</code>; 정상 KL 스텝 추가 비용 <code>+0.24s(ush) / +1.25s(long) / +1.60s(mixed)</code>.<br/>
+              &nbsp;&nbsp;- <b>무누수·무재시도·무드리프트 확정</b>: <code>PP0</code> reserved <code>110.6 → 110.7 GiB</code>(step 3~19 <b><code>+0.0 GiB</code> 완전 고정</b>), <code>PP1</code> reserved <code>106.3 → 106.8 GiB</code>, 전 20스텝 × 16 GPU <b><code>steady_alloc_retries = 0</code></b>, <b><code>max_tied_drift = 0.0</code></b>.<br/>
+              • <b>현재 16 GPU 가동</b>: 2노드 병렬로 <b>최적화 후(Post-Opt) 심층 CUDA 커널 프로파일링</b> 진행 중(노드 A: <code>5L+2MSA</code> <code>ush/mixed × c16/c2</code>, 노드 B: <code>PP19 4L+1MSA+CE</code>). 남은 <code>2,073 ms/MB</code> 내부의 잔여 커널·통신·호스트 동기화 병목을 해부해 Wave 3 / Patch 9+ 타깃을 확정할 예정.
+            </td>
+          </tr>
         </tbody>
       </table>
     </div>
