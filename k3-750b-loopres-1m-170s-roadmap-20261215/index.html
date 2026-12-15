@@ -1090,6 +1090,19 @@ footer{text-align:center;color:var(--muted);font-size:12.5px;margin-top:28px;pad
               • <b>현재 16 GPU 병렬 가동</b>: 노드 A에서 B200 런타임 노브 스윕(<code>NVTE_BWD_LAYERNORM_SM_MARGIN</code>, <code>CUDA_DEVICE_MAX_CONNECTIONS</code>, <code>MSA_FLASH_TASKS_PER_CHUNK</code>, <code>NVTE_NORM_FWD_USE_CUDNN</code>), 노드 B에서 <b><code>moe_expert_chunk_recompute=False</code> vs <code>True</code> × <code>chunks=16/4/2/1</code></b> 스윕(1층 transient HBM만으로 MoE 청크 3중 재계산 제거 가능성 실측) 진행 중.
             </td>
           </tr>
+          <tr>
+            <td class="num">03:30</td>
+            <td><span class="pill pill-ok">대형 무코드 돌파</span> <code>moe_expert_chunk_recompute=False</code> <code>-195.8 ms/MB (-9.7%)</code> &amp; <code>181.4s</code> 실측</td>
+            <td>
+              • <b>핵심 무코드(Zero-Code) 최적화 발견 — <code>moe_expert_chunk_recompute=False</code> (전 구성 <code>check_val</code> 비트 일치)</b>:<br/>
+              &nbsp;&nbsp;- <code>recompute_granularity="full"</code> 하에서는 역전파 시 한 번에 <b>1개 층만 활성화</b>되므로, <code>moe_expert_chunk_recompute=False</code>로 MoE 청크 3중 재계산을 제거해도 추가 HBM은 <code>in_flight</code> 수와 무관한 <b>고정 transient <code>+15.5 GiB</code></b>에 불과함(Patch 1의 <code>-21~28 GiB</code> 절감 범위 내 → 기준선 대비 여전히 순 <code>-6~13 GiB</code> 여유).<br/>
+              &nbsp;&nbsp;- <b><code>5L+1MSA</code> 혼합 SFT (offload 유지)</b>: <code>c16+mcrON 2028.4ms</code> → <b><code>c4+mcrOFF 1832.6ms (-195.8 ms/MB, -9.65%, bwd 1463→1258ms, 1F1B 181.4s!)</code></b>, <code>pk 63.7/100.7G</code>.<br/>
+              &nbsp;&nbsp;- <b><code>5L+2MSA</code> 혼합 SFT (offload 유지)</b>: <code>c16+mcrON 2292.4ms</code> → <b><code>c4+mcrOFF 2145.8ms (-146.6 ms/MB, -6.4%, pk 66.1/103.1G)</code></b> (<code>c16+mcrOFF 2153.3ms, 108.6G</code> 대비 <b>속도·HBM(-5.5G) 동시 파레토 최적</b>) → <b><code>c1+mcrOFF 2127.1ms (-165.3 ms/MB, -7.2%, 109.4G)</code></b>.<br/>
+              &nbsp;&nbsp;- <b><code>5L+2MSA</code> 초단문 SFT (offload 유지)</b>: <code>c16+mcrON 2116.6ms</code> → <b><code>c4+mcrOFF 1947.3ms (-169.3 ms/MB, -8.0%, 1F1B 192.8s!)</code></b>, <code>pk 65.8/102.8G</code>.<br/>
+              • <b>B200 런타임 노브 스윕 완료 (6개 구성, 8×B200)</b>: 현행 <code>NVTE_BWD_LAYERNORM_SM_MARGIN=24</code>, <code>CUDA_DEVICE_MAX_CONNECTIONS=8</code>, <code>MSA_FLASH_TASKS_PER_CHUNK=256</code>, <code>NVTE_NORM_FWD_USE_CUDNN=0</code>이 최속(<code>2292.4ms</code>)임을 확정(<code>MC=16</code>은 <code>+47.9ms</code> 역효과).<br/>
+              • <b>현재 16 GPU 가동</b>: 양 노드에서 잔여 <code>mcr=False</code> 보정(<code>5L+1MSA ush</code>, <code>PP19 4L</code>, KL 스텝) 마무리 중(~6분 남음). 완료 즉시 <b>2노드 16×B200 <code>moe_expert_chunk_recompute=False</code> 8-MB 풀스택 E2E ABBA</b>(<code>c16/c4/c1</code> × 혼합/초단문) 착수 예정.
+            </td>
+          </tr>
         </tbody>
       </table>
     </div>
