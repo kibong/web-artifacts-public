@@ -1142,6 +1142,18 @@ footer{text-align:center;color:var(--muted);font-size:12.5px;margin-top:28px;pad
               • <b>현재 16 GPU 가동</b>: 9번 마지막 런(<code>B2_opt_c1_mcrOFF_ush</code>) 완료 직전(~1분 남음). 완료 즉시 <b>2노드 16×B200 <code>VPP=2</code> (<code>overlap_p2p_comm=True</code> 포함) vs <code>VPP=1</code> 실측 HBM·속도 타당성 비교</b> 착수 예정.
             </td>
           </tr>
+          <tr>
+            <td class="num">05:30</td>
+            <td><span class="pill pill-warn">VPP=2 실측 기각 확정</span> 2노드 16×B200 <code>VPP=2</code> 실측: <code>VPP=1</code>보다 느리고 HBM <code>+39.7G</code> 급증</td>
+            <td>
+              • <b>2노드 16×B200 실학습 동일(<code>QK-Norm+NoPE</code>) 8-MB 혼합 SFT <code>VPP=2</code> vs <code>VPP=1</code> 직접 실측 완료 (<code>retries=0</code>, <code>drift=0.0</code>)</b>:<br/>
+              &nbsp;&nbsp;- <b><code>VPP=1 (B1_opt_c16, LOOP_DIRECT_SKIP_P2P=1)</code></b>: <b><code>mean=28.20s, step2=25.95s</code></b>, <b><code>PP0=100.2/109.9G, PP1=98.0/107.2G</code></b>.<br/>
+              &nbsp;&nbsp;- <code>VPP=2 (batch_p2p, hop-by-hop 릴레이)</code>: <code>mean=33.08s (+17.3%), step2=30.86s (+18.9% 느림)</code>, <code>PP0=100.8/123.8G, PP1=116.4/125.4G</code>.<br/>
+              &nbsp;&nbsp;- <code>VPP=2 + overlap_p2p_comm=True</code>: <code>mean=28.66s, step2=26.43s</code>(batch 대비 <code>-4.43s</code> 개선됐으나 여전히 <code>VPP=1</code>보다 <code>+0.48s</code> 느림) — 반면 <b>HBM 피크가 <code>PP0 120.3/149.6G (+39.7 GiB reserved!)</code>, <code>PP1 122.4/130.2G (+24.4 GiB alloc)</code>으로 급증</b>.<br/>
+              • <b>120노드 최종 권고 확정</b>: <code>PP=2</code>에서도 <code>VPP=2</code>가 <code>LOOP_DIRECT_SKIP_P2P</code> 해제 비용 + HBM <code>+40 GiB</code> 급증으로 <code>VPP=1</code>에 열세임을 하드웨어에서 직접 입증. 따라서 <b>120노드는 <code>VPP=1 ([4, 5×18, 4] + Tier-1 0-HBM)</code> 유지 + Wave 3 <code>Zero-Bubble W-overlap</code>으로 170s 돌파</b>가 유일한 정답임을 확정.<br/>
+              • <b>현재 16 GPU 가동</b>: <code>VPP=2</code> 초단문 마지막 런(<code>vpp2_ush_overlapp2p</code>) 진행 중(~5분 남음). 완료 즉시 <b>최종 Wave 3 프로토타입/120노드 최종 패치 번들 회귀 테스트 및 2노드 16×B200 최종 30스텝 장기 소크 검증</b> 착수 예정.
+            </td>
+          </tr>
         </tbody>
       </table>
     </div>
