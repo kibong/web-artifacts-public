@@ -156,14 +156,14 @@
     <a class="card-title" href="./dsv41-flash-b200/">⚡ DeepSeek-V4.1-Flash-1214 (763B) · 8× HGX B200 추론 최적화 실행 가이드</a>
     <p class="card-summary">8×B200 실가중치(Wave 0 – Wave 5) 완전 독립 런북 · 단일 통합 패치(P1–P4+6f19edc) 1줄 적용 · Bulk c512 36,658.4 tok/s (4,582.3/GPU) · Thinking c512 70,366.5 · c1 1,117.2/u (0.90ms TPOT) · 512K×4 410.5/u (KV 2%) · GSM8K 97.5% · 0 에러</p>
   </article>
-  <article class="card" data-source="local" data-category="Serving / B300" data-search="dsv41-flash-b300 deepseek-v4.1-flash-1214 (763b) · 8× hgx b300 (sm103 · 288gb) 추론 최적화 실행 가이드 8×b300 sxm6 ac (sm103 · 148 sms · 267.7 gib usable / 288 gb nominal) live 실측 완료 런북 · 장문 추론 c1024 83,203.1 tok/s (10,400/gpu) · 16k c512 81,042.7 · 4k c512 71,775.6 · 1.23b kv · p4 shm -36.2% · gsm8k 195/200 (97.5%) · 10분 soak 22,432 reqs 0 err local html serving / b300 2026-12-15">
+  <article class="card" data-source="local" data-category="Serving / B300" data-search="dsv41-flash-b300 deepseek-v4.1-flash-1214 (763b) · 8× hgx b300 (sm103 · 288gb) 추론 최적화 실행 가이드 8×b300 sxm6 ac (sm103 · 148 sms · 267.7 gib usable / 288 gb nominal) live 골드 검증 완료 런북 · 추론 c1024 83,203.1 tok/s (10,400/gpu) · 16k c512 81,042.7 · 2×tp4 gpu-engram c1 1,175.1/u (stock 대비 4.54×) · 1.23b kv · p4 shm -36.2% · gsm8k 195/200 (97.5%) · 10분+5분 soak 0 err local html serving / b300 2026-12-15">
     <div class="card-top">
       <span class="badge badge-local">Local HTML</span>
       <span class="badge badge-cat">Serving / B300</span>
       <span class="date">2026-12-15</span>
     </div>
     <a class="card-title" href="./dsv41-flash-b300/">🚀 DeepSeek-V4.1-Flash-1214 (763B) · 8× HGX B300 (SM103 · 288GB) 추론 최적화 실행 가이드</a>
-    <p class="card-summary">8×B300 SXM6 AC (SM103 · 148 SMs · 267.7 GiB usable / 288 GB nominal) LIVE 실측 완료 런북 · 장문 추론 c1024 83,203.1 tok/s (10,400/GPU) · 16K c512 81,042.7 · 4K c512 71,775.6 · 1.23B KV · P4 SHM -36.2% · GSM8K 195/200 (97.5%) · 10분 Soak 22,432 reqs 0 err</p>
+    <p class="card-summary">8×B300 SXM6 AC (SM103 · 148 SMs · 267.7 GiB usable / 288 GB nominal) LIVE 골드 검증 완료 런북 · 추론 c1024 83,203.1 tok/s (10,400/GPU) · 16K c512 81,042.7 · 2×TP4 GPU-Engram c1 1,175.1/u (Stock 대비 4.54×) · 1.23B KV · P4 SHM -36.2% · GSM8K 195/200 (97.5%) · 10분+5분 Soak 0 err</p>
   </article>
   <article class="card" data-source="local" data-category="Serving / H200" data-search="dsv41-flash-h200 deepseek-v4.1-flash-1214 (763b / 15.2b) · 8× hgx h200 (sm90) 추론 가속 실행 가이드 8× h200 단일 노드 실가중치(510 gb) sglang + 11-패치 sm90 클린룸 최종 검증: coding 8t 16k c=128 5.30×(4,010 tok/s, 32/u), bulk 4k c=128 5.30×(3,393 tok/s, 0% hit), interactive c=1 2.24×(303 tok/s, tpot 3.07 ms), prefill -29.7%, cupti decode busy -16.8%, gsm8k 98.50% / 28k 16/16 / 3-cycle soak 0 err·retr + 32/32 post-recall local html serving / h200 2026-12-15">
     <div class="card-top">
