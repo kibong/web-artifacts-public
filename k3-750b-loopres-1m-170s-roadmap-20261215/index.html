@@ -1066,6 +1066,18 @@ footer{text-align:center;color:var(--muted);font-size:12.5px;margin-top:28px;pad
               • <b>현재 16 GPU 가동</b>: 2노드 16×B200 실학습 동일(<code>QK-Norm+NoPE</code>) 8-MB 혼합 SFT ABBA 및 P2P 스케줄 스윕(<code>batch_p2p_sync=0</code>, <code>LOOP_SKIP_P2P_WINDOW=2</code>, <code>overlap_p2p_comm=1</code>) 진행 중 — 1번 런 <code>A1_base_mixed_8mb</code> 완료(<code>31.36s, step2 29.12s, retries=0, drift=0.0</code>), 현재 <code>B1_opt_c16_mixed_8mb</code> 실행 중.
             </td>
           </tr>
+          <tr>
+            <td class="num">02:30</td>
+            <td><span class="pill pill-ok">혼합 8-MB E2E</span> 2노드 16×B200 실학습 동일(<code>QK-Norm+NoPE</code>) 혼합 SFT <code>-11.0%</code></td>
+            <td>
+              • <b>2노드 16×B200 실학습 동일(<code>qk_layernorm=True, no_rope_freq=msa_freq</code>) 8-MB 혼합 SFT E2E 중간 확정 (4/7 완료, 전 런 <code>retries=0</code>, <code>drift=0.0</code>, <code>lm_loss=[13.170592, 13.170545]</code> 6자리 완전 일치)</b>:<br/>
+              &nbsp;&nbsp;- <b><code>A1_base_mixed_8mb</code> (현행 기준선)</b>: <code>mean=31.36s</code>, 정상상태 <b><code>step2=29.12s</code></b>, <code>PP0=101.2/114.7G</code>, <code>PP1=102.7/112.1G</code>.<br/>
+              &nbsp;&nbsp;- <b><code>B1_opt_c16_mixed_8mb</code> (Tier-1 0-HBM 풀스택)</b>: <b><code>mean=28.37s (-9.5%)</code>, 정상상태 <code>step2=26.02s (-10.65%)</code></b>, <b><code>PP0=100.2/109.9G (-4.8G)</code>, <code>PP1=98.0/107.6G (-4.7G)</code></b>.<br/>
+              &nbsp;&nbsp;- <b><code>B2_opt_c2_mixed_8mb</code> (Tier-2 <code>chunks=2</code>)</b>: <code>mean=29.05s</code>, <code>step2=26.19s (-10.1%)</code>, <code>PP0=113.0G (+12.8G vs c16)</code>, <code>PP1=110.9G (+12.9G vs c16)</code> → 실제 1F1B 혼합 SFT E2E에서도 <b>Tier-1 <code>c16</code>이 속도·HBM 모두 우위</b> 확인.<br/>
+              &nbsp;&nbsp;- <b><code>B3_p2p_nosync</code> (<code>batch_p2p_sync=False</code> 추가)</b>: <code>mean=28.47s</code>, 정상상태 <b><code>step2=25.91s (-11.0%, B1 대비 -108ms / -13.5ms/MB)</code></b>, <code>PP0 res +7.4G</code>, <code>loss</code> 6자리 일치.<br/>
+              • <b>현재 16 GPU 가동</b>: P2P 스윕 잔여 3개 런(<code>B4_p2p_win2</code>, <code>B5_p2p_overlap</code>, <code>A2_base_mixed_8mb</code>) 실행 중(~20분 소요). 완료 즉시 <b>Layer-Wise Distributed Muon 옵티마이저 스텝 벤치마크(<code>PERF_UNIT_CLIP=1</code>, <code>PERF_MUON_FUSE</code>, <code>muon_ns_batch_bytes</code>)</b> 및 <b>VPP=2 실측 HBM/속도 타당성 검증</b>으로 이어갈 예정.
+            </td>
+          </tr>
         </tbody>
       </table>
     </div>
