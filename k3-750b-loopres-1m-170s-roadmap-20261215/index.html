@@ -1054,6 +1054,18 @@ footer{text-align:center;color:var(--muted);font-size:12.5px;margin-top:28px;pad
               • <b>현재 16 GPU 가동</b>: 초단문 <code>5L+2MSA no_offload</code> 마지막 런 완료 직전. 완료 즉시 <b>① <code>batch_p2p_sync=False</code> / <code>overlap_p2p_comm</code> / <code>LOOP_SKIP_P2P_WINDOW</code> 2노드 16×B200 통신 최적화 스윕</b> 및 <b>② Muon 옵티마이저 + <code>PERF_UNIT_CLIP=1</code> + <code>PERF_MUON_WINDOW=1</code> 실측</b> 트랙으로 착수 예정.
             </td>
           </tr>
+          <tr>
+            <td class="num">02:00</td>
+            <td><span class="pill pill-ok">VPP=1 200초 돌파</span> 실학습 동일(<code>QK-Norm+NoPE</code>) 전 스테이지 확정 &amp; 전역 최적 <code>[4, 5×18, 4]</code> 도출</td>
+            <td>
+              • <b>실학습 동일(<code>qk_layernorm=True, no_rope_freq=msa_freq</code>) <code>chunks=2</code> 및 <code>no_offload (Patch 4b)</code> 전체 스테이지 8×B200 실측 완료</b> (전 구성 <code>check_val</code> 100% 일치):<br/>
+              &nbsp;&nbsp;- <b>초단문 SFT (<code>2048×512</code>, VPP=1 단독 200초 돌파)</b>: <code>5L+2MSA offload c16 2116.6ms</code> → <b><code>offload c2 2019.3ms (1F1B 199.9s)</code></b> → <b><code>no_offload c16 1978.0ms (-138.6ms/MB, 1F1B 195.8s, +3.0G)</code></b> → <b><code>no_offload c2 1953.3ms (1F1B 193.4s)</code></b>; <code>5L+1MSA no_offload c2 1923.2ms (1F1B 190.4s)</code>; <code>PP19 4L+CE no_offload c2 2182.6ms</code>.<br/>
+              &nbsp;&nbsp;- <b>혼합 SFT (<code>512K+4×64K+32×4K+128×1K</code>)</b>: <code>5L+1MSA c16 2028.4ms → c2 1969.7ms (1F1B 195.0s)</code>, <code>5L+2MSA c16 2317.3ms → c2 2266.0ms → c2+no_offload 2193.2ms (1F1B 217.1s)</code>, <code>PP19 4L+CE no_offload 2215.6ms</code>, <code>PP19 3L+CE no_offload 1897.7ms</code>, <code>PP00 E+4L 2144.7ms</code>.<br/>
+              • <b>혼합·초단문 공통 전역 DP 최적 PP20 배치 확정: <code>[4, 5×18, 4]</code> (<code>Et*4|t*5×18|t*4L</code>, <code>maxL=5</code>)</b>:<br/>
+              &nbsp;&nbsp;- 실학습 동일 이산 이벤트 1F1B(<code>P=20, M=80</code>): 혼합 SFT <b><code>Candidate K+Tier1 309.8s</code> → <code>[4, 5×18, 4]+Tier1(0-HBM) 228.9s</code> → <code>+Tier2(c2) 223.3s</code></b>; 초단문 SFT <b><code>209.5s (Tier-1) → 199.9s (Tier-2) → 193.4s (Patch 4b)</code></b> (현행 <code>371.5s</code> 대비 <b>VPP=1 단독 <code>-148 ~ -178s</code> / 최대 <code>1.92×</code></b>; Wave 3 W-overlap으로 버블 <code>25% → 10~12%</code> 축소 시 <b><code>~173s (ush) / ~193s (mixed)</code></b>로 170s 목표권 진입).<br/>
+              • <b>현재 16 GPU 가동</b>: 2노드 16×B200 실학습 동일(<code>QK-Norm+NoPE</code>) 8-MB 혼합 SFT ABBA 및 P2P 스케줄 스윕(<code>batch_p2p_sync=0</code>, <code>LOOP_SKIP_P2P_WINDOW=2</code>, <code>overlap_p2p_comm=1</code>) 진행 중 — 1번 런 <code>A1_base_mixed_8mb</code> 완료(<code>31.36s, step2 29.12s, retries=0, drift=0.0</code>), 현재 <code>B1_opt_c16_mixed_8mb</code> 실행 중.
+            </td>
+          </tr>
         </tbody>
       </table>
     </div>
