@@ -1154,6 +1154,20 @@ footer{text-align:center;color:var(--muted);font-size:12.5px;margin-top:28px;pad
               • <b>현재 16 GPU 가동</b>: <code>VPP=2</code> 초단문 마지막 런(<code>vpp2_ush_overlapp2p</code>) 진행 중(~5분 남음). 완료 즉시 <b>최종 Wave 3 프로토타입/120노드 최종 패치 번들 회귀 테스트 및 2노드 16×B200 최종 30스텝 장기 소크 검증</b> 착수 예정.
             </td>
           </tr>
+          <tr>
+            <td class="num">06:00</td>
+            <td><span class="pill pill-ok">30스텝 소크·Wave 3 시뮬 확정</span> 8-MB 30스텝 무누수 통과 · <code>VPP=2</code> 초단문 기각 · <code>1F1B-W</code> 시뮬 완료</td>
+            <td>
+              • <b><code>VPP=2</code> 초단문 마지막 런 완료 (전 워크로드 <code>VPP=1</code> 절대 우위 확정)</b>: <code>vpp2_ush_overlapp2p 23.74s</code> (<code>VPP=1 22.37s</code> 대비 <b><code>+6.1%</code> 느림</b>), <b><code>PP0 119.9 / 150.6 GiB (+48.5 GiB reserved 급증)</code></b>.<br/>
+              • <b>B200 실측 기반 이산 이벤트 Wave 3 <code>1F1B-W</code> (Zero-Bubble W-Delay) 시뮬레이션 완료 (<code>P=20, M=80, [4, 5×18, 4] + Tier-1</code>)</b>:<br/>
+              &nbsp;&nbsp;- 초단문 SFT: 표준 1F1B <code>191.9s (버블 21.4%)</code> → <code>1F1B-W Q=1 184.4s (-7.5s)</code> → <code>Q=8 181.2s</code> → <b><code>Q=20 178.8s (-13.1s, 버블 15.7%)</code></b>.<br/>
+              &nbsp;&nbsp;- 혼합 SFT: 표준 1F1B <code>208.5s (버블 25.7%)</code> → <code>1F1B-W Q=1 200.4s (-8.1s)</code> → <code>Q=8 197.7s</code> → <b><code>Q=20 192.9s (-15.6s, 버블 19.7%)</code></b>.<br/>
+              • <b>최종 프로덕션 후보 30스텝 연속 이종 문서 소크 테스트 클린 통과 (<code>8 MBs</code>, <code>QK-Norm+NoPE</code>, True SWA <code>w=127</code>, <code>kl_interval=5</code>, <code>long→mixed→ush</code>, <code>LOOP_SKIP_P2P_WINDOW=2</code>, 2억 4천만 토큰 처리)</b>:<br/>
+              &nbsp;&nbsp;- 초안정 스텝 편차: <code>long 26.72~26.78s (±0.11%)</code>, <code>mixed 25.86~25.99s</code>, <code>ush 22.78~22.83s</code>; KL 추가 비용 <code>+0.39s(ush) / +2.85s(long) / +2.92s(mixed)</code>.<br/>
+              &nbsp;&nbsp;- <b>완전 무누수·무재시도·무드리프트</b>: <code>PP0</code> reserved <b><code>115.3G</code> (step 9~29 21스텝 연속 +0.00G)</b>, <code>PP1</code> reserved <b><code>113.2G</code> (step 15~29 +0.00G)</b>, 전 30스텝 × 16 GPU <b><code>retries=0</code></b>, <b><code>drift=0.0</code></b>.<br/>
+              • <b>배포 번들 &amp; 가이드 최신화 완료 + 현재 16 GPU 가동</b>: <code>/data1/exaone/bong/k3_170s_opt/README.md</code> 전면 개편 및 3개 레포 패치(<code>git apply --check</code> 0-conflict, 14개 <code>.py</code> <code>py_compile</code> 통과) 재출력 완료. 현재 미수정 원본 <code>runtime.tar.gz</code> 클린 해제 → 3개 <code>.patch</code> 적용 → CUDA 확장 클린 빌드 → 2노드 16×B200 <code>OFF vs ON</code> 정합성·속도 최종 회귀 테스트 실행 중.
+            </td>
+          </tr>
         </tbody>
       </table>
     </div>
