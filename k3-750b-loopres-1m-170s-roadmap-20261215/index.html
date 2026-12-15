@@ -792,10 +792,10 @@ footer{text-align:center;color:var(--muted);font-size:12.5px;margin-top:28px;pad
     <div class="callout-ok">
       <strong>작업공간 / 패치 번들 루트:</strong> <code>/data1/exaone/bong/k3_170s_opt/</code><br/>
       <strong>저장소별 통합 패치 (<code>git apply --check</code> 0-conflict 검증 완료):</strong><br/>
-      • <code>/data1/exaone/bong/k3_170s_opt/patches/exaone-kernels.patch</code> (Patch 1 MSA 32G 조기 병합 + Patch 2 Byte-Budget/Tuple-Key RETAIN)<br/>
-      • <code>/data1/exaone/bong/k3_170s_opt/patches/Megatron-LM.patch</code> (Patch 3 Linear-CE 행 압축 + Patch 4b Offload 하한 + Patch 5 Tied DDP 버킷 분리)<br/>
+      • <code>/data1/exaone/bong/k3_170s_opt/patches/exaone-kernels.patch</code> (Patch 1 MSA 32G 조기 병합 + Patch 2 Byte-Budget/Tuple-Key RETAIN + <code>kv_arrival</code> 연동)<br/>
+      • <code>/data1/exaone/bong/k3_170s_opt/patches/Megatron-LM.patch</code> (Patch 3 Linear-CE 행 압축 + Patch 4b Offload 하한 + Patch 5 Tied DDP 버킷 분리 + Patch 6 후반 선택적 Recompute 생략 + Patch 8 SWA CP=8 Halo Fold 일반화)<br/>
       • <code>/data1/exaone/bong/k3_170s_opt/patches/Megatron-Bridge.patch</code> (Patch 4a PP20 worker <code>LOOPRES_SKIP_EXPERT_REPLAY=2</code> 허용)<br/>
-      <strong>기능별 개별 패치:</strong> <code>01_msa_early_head_merge.patch</code>, <code>02_msa_retain_budget_tuple.patch</code>, <code>03_linear_ce_compact_loss_rows.patch</code>, <code>04_pp20_worker_allow_replay2.patch</code>, <code>04_05_offload_min_inflight_and_tied_ddp_buckets.patch</code><br/>
+      <strong>기능별 개별 패치:</strong> <code>01_msa_early_head_merge.patch</code>, <code>02_msa_retain_budget_tuple.patch</code>, <code>03_linear_ce_compact_loss_rows.patch</code>, <code>04_pp20_worker_allow_replay2.patch</code>, <code>04_05_06_offload_tied_ddp_and_selective_recompute.patch</code>, <code>08_swa_cp8_halo_fold_generalize.patch</code><br/>
       <strong>상세 적용 가이드 &amp; 벤치마크 JSON:</strong> <code>/data1/exaone/bong/k3_170s_opt/README.md</code> · <code>/data1/exaone/bong/k3_170s_opt/benchmarks/</code>
     </div>
 
@@ -839,12 +839,28 @@ footer{text-align:center;color:var(--muted);font-size:12.5px;margin-top:28px;pad
             <td><code>loss_diff=0.0</code>, <code>dh_diff=0.0</code>, <code>dw_rel=8.6e-5</code> (0%/100% 포함 13개 엣지 PASS)</td>
           </tr>
           <tr>
-            <td><b>Patch 4a + MoE EP=8 스윕</b><br/><code>Megatron-Bridge.patch</code> + 기존 플래그</td>
-            <td><code>LOOPRES_SKIP_EXPERT_REPLAY=2</code><br/><code>LOOPRES_STAGE_EP_SPLITS=1</code><br/><code>LOOPRES_DIRECT_EP_FC2=1</code><br/><code>HJ_MOE_FAST=1 PERF_EP_ROUTE=auto</code><br/><code>chunks=2 / chunk_tokens=393216</code></td>
-            <td>8×B200 <code>EP=8</code>, 256 experts (32/GPU), topk=6, TE CuTeDSL Fused GroupedMLP + HybridEP + MXFP8 + Full Recompute</td>
-            <td class="num ok"><code>replay=2</code> 단독: <b><code>252.5 → 226.3 ms</code> (+10.4%)</b><br/>+EP/chunks2: <b><code>224.1 ms</code> (+11.2%, -28.4 ms/layer-MB)</b></td>
-            <td class="num"><code>pk_fwd 34.02G / pk_bwd 57.02G</code><br/>(HBM 증가 0.0 GiB)</td>
-            <td><code>y_diff=0.0</code>, <code>dx_rel=0.0</code>, <code>wgrad_rel=1.4e-11</code> (<code>chunks=1</code>은 <code>240.4 ms</code>로 열세 → <code>chunks=2</code> 채택)</td>
+            <td><b>Patch 4a + Chunked MoE EP=8 스윕</b><br/><code>Megatron-Bridge.patch</code> + 기존 플래그<br/><span class="muted">(<code>EXAONE_L1_220_ENABLE=1</code> 실학습 동일)</span></td>
+            <td><code>LOOPRES_SKIP_EXPERT_REPLAY=2</code><br/><code>LOOPRES_STAGE_EP_SPLITS=1</code><br/><code>LOOPRES_DIRECT_EP_FC2=1</code><br/><code>HJ_MOE_FAST=1 PERF_EP_ROUTE=auto</code><br/>+ 선택: <code>chunks=2 / 393216</code></td>
+            <td>8×B200 <code>EP=8</code>, 256 experts (32/GPU), topk=6, TE CuTeDSL Fused GroupedMLP + HybridEP + MXFP8 + Chunked Overlap + Full Recompute</td>
+            <td class="num ok">동일 청크(<code>16/131K</code>): <b><code>340.1 → 285.4 ms</code> (+16.1%, -54.7 ms/L)</b><br/><code>chunks=2/393K</code>: <b><code>253.4 ms</code> (+25.5%, -86.7 ms/L)</b></td>
+            <td class="num ok"><code>16/131K</code>: <b><code>pk_fwd -1.43G / pk_bwd +0.0G</code></b> (32.67G)<br/><code>chunks=2</code>: <code>pk_bwd 45.43G</code> (+12.8G)</td>
+            <td>전 7종 구성 <code>y_diff=0.0</code>, <code>dx_rel=0.0</code> (<code>chunks=2</code>가 <code>chunks=1</code> 257.6ms보다 빠르며 HBM -9.3G 우위)</td>
+          </tr>
+          <tr>
+            <td><b>Patch 8 (신규 발굴): SWA CP=8 Halo Fold 일반화</b><br/><code>Megatron-LM.patch</code> (<code>08_swa_cp8...</code>)</td>
+            <td><code>PERF_SWA_GENERALIZE=1</code><br/><code>PERF_SWA_FOLD=on</code><br/>(<code>PERF_SWA_ASYNC=off</code> 권장)</td>
+            <td>8×B200 <code>CP=8</code> 1M THD (<code>window=4096, Hkv=8, D=128</code>), 98층 중 74개 SWA 레이어 대상 3종 분포</td>
+            <td class="num ok">장문 4×256K: <b><code>6.64 → 4.66 ms</code> (+29.9%)</b><br/>혼합 SFT: <b><code>37.95 → 12.46 ms</code> (+67.2%, 3.05×)</b><br/>단문 256×4K: <b><code>124.68 → 44.29 ms</code> (+64.5%, 2.81×)</b></td>
+            <td class="num ok">혼합 SFT: <b><code>8.31 → 3.13 GiB</code> (-5.19 GiB)</b><br/>단문 256×4K: <b><code>28.25 → 8.50 GiB</code> (-19.75 GiB)</b></td>
+            <td>전 6종 모드×3분포 <b>100% int16 비트 일치</b> (<code>diff=0.00e+00</code>), 내장 <code>PERF_SWA_FOLD=verify</code> 전 랭크 PASS</td>
+          </tr>
+          <tr>
+            <td><b>Patch 6: 후반 스테이지 선택적 Recompute 생략</b><br/><code>Megatron-LM.patch</code></td>
+            <td><code>MEGATRON_SKIP_RECOMPUTE_MAX_INFLIGHT=1</code><br/>(선택: <code>_SWA_ONLY=1</code>, <code>_MAX_LAYERS=K</code>)</td>
+            <td><code>PP19</code> (<code>in_flight=1</code>) 외곽 재계산 생략, MoE 청크 재계산 보존</td>
+            <td class="num">2노드 16GPU E2E ABBA 실측 대기</td>
+            <td class="num">in-flight=1 전용 (예상 +25~35 GiB)</td>
+            <td><code>git apply --check</code> 0-conflict 통과 (E2E 정합성 검증 예정)</td>
           </tr>
           <tr>
             <td><b>Patch 4b: 후반 스테이지 일반 Offload 생략</b><br/><code>Megatron-LM.patch</code></td>
@@ -913,8 +929,17 @@ footer{text-align:center;color:var(--muted);font-size:12.5px;margin-top:28px;pad
           </tr>
           <tr>
             <td class="num">20:00</td>
-            <td><span class="pill pill-blue">진행 중</span> 2노드 16GPU 1M ABBA</td>
-            <td>실학습 <code>compute.sh</code> 전체 환경(<code>EXAONE_L1_220_ENABLE=1</code>, <code>expandable_segments:True</code>, <code>CUDA_DEVICE_MAX_CONNECTIONS=8</code> 등)을 100% 그대로 <code>source</code>한 상태에서 2노드 16×B200 750B-폭 1M LoopRes (<code>PP=2, CP=8, EP=8, k=2</code>) E2E ABBA(정상 4런 + KL 2런) 본 측정 실행 중. 완료 즉시 <code>EXAONE_L1_220_ENABLE=1</code> 기준 8-GPU MoE 청크 재측정 및 야간 Track B(Patch 6 선택적 재계산 · Patch 7 CP KV async · Patch 8 SWA CP8 fold/async 일반화 · Patch 9 VPP1 Zero-Bubble B/W 분리) 순차 착수 예정.</td>
+            <td><span class="pill pill-ok">완료</span> 2노드 16GPU 1차 검증</td>
+            <td>실학습 <code>compute.sh</code>(<code>EXAONE_L1_220_ENABLE=1</code>) 적용 결과 PP1 할당 HBM이 <code>157.58 → 106.31 GiB (-51.27 GiB)</code>로 급감했으나, standalone 스크립트에서 <code>MSAWarmupState</code> 미설정으로 진단 로깅(<code>triton_sparse_kl.py:902</code>)이 매 MB 발동해 128G OOM 유발 → <code>msa_recall_interval=0</code> 및 <code>MSAWarmupState.set_iteration(step+1)</code>로 즉시 수정 완료.</td>
+          </tr>
+          <tr>
+            <td class="num">20:30</td>
+            <td><span class="pill pill-ok">대형 성과</span> Patch 8·Chunked MoE·Patch 6</td>
+            <td>
+              • <b>Patch 8 (SWA CP=8 Halo Fold 일반화 — 대형 발굴)</b>: 8×B200 1M CP=8 전 3종 분포에서 <b>100% int16 비트 일치(<code>diff=0.00e+00</code>)</b> 및 <code>PERF_SWA_FOLD=verify</code> 전 랭크 통과. 혼합 SFT 기준 <b><code>37.95 → 12.46 ms (+67.2%, 3.05×)</code> · HBM <code>-5.19 GiB</code></b>, 단문 256×4K 기준 <b><code>124.68 → 44.29 ms (+64.5%)</code> · HBM <code>-19.75 GiB</code></b> (5L 스테이지×80MB 기준 <b><code>-12.9s ~ -39.1s/step</code></b> 절감; <code>ASYNC=both</code>는 대량 halo에서 <code>ASYNC=off</code>보다 소폭 느려 <code>FOLD=on + ASYNC=off</code> 채택).<br/>
+              • <b>True Chunked MoE EP=8 1M 재스윕 (<code>EXAONE_L1_220_ENABLE=1</code>)</b>: 기준선(<code>16/131K, replay=1</code>) <b><code>340.1 ms</code></b> → 동일 청크 <code>replay2+ep_opt+hjfast</code> <b><code>285.4 ms (-16.1%, -54.7 ms/L, 추가 HBM 0 GiB)</code></b> → <code>chunks=2/393K</code> <b><code>253.4 ms (-25.5%, -86.7 ms/L, +12.8 GiB)</code></b> (5L×80MB 기준 <b><code>-21.9s ~ -34.7s/step</code></b>, 전 구성 <code>y_diff=0.0, dx_rel=0.0</code>).<br/>
+              • <b>Patch 6 구현 &amp; MSA 정합성 정밀 점검 중</b>: 후반 스테이지(<code>PP19</code>) 선택적 recompute 생략 구현 및 3개 레포 <code>git apply --check</code> 통과. 한편 8-GPU <code>MinimaxSparseAttention</code> CP=8 통합 테스트 중 ① <code>PERF_MSA_RETAIN=auto</code> + <code>MEGATRON_MSA_CP_KV_ASYNC=1</code> 조합 시 <code>_arrival.ensure_all()</code> 누락 버그를 조기 포착해 <code>flash_msa.py</code> 3줄 패치 완료, ② <code>norm_p12</code>에서 <code>y_max_diff=0.0</code>이나 <code>dx_rel_l2=0.825</code>가 관찰되어 현재 4-way 단일 플래그 원인 분리 ablation 실행 중(원인 완전 해소 전까지 Patch 1/2 통합 E2E 배포 보류 원칙 준수).
+            </td>
           </tr>
         </tbody>
       </table>
