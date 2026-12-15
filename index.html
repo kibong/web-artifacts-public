@@ -144,7 +144,7 @@
       <button type="button" class="pill" data-filter-source="local">Local HTML</button>
   </div>
 
-  <p class="count" id="count">총 9개 아티팩트</p>
+  <p class="count" id="count">총 10개 아티팩트</p>
 
   <section class="list" id="list">
   <article class="card" data-source="local" data-category="Serving / B200" data-search="dsv41-flash-b200 deepseek-v4.1-flash-1214 (763b) · 8× hgx b200 추론 최적화 실행 가이드 8×b200 실가중치(wave 0 – wave 5) 완전 독립 런북 · 단일 3-커밋 패치(p1/p2/p3) 1줄 적용 · bulk c512 36,658.4 tok/s (4,582.3/gpu) · coding c256 30,736.3 · c1 1,117.2/u (0.90ms tpot) · 512k×4 410.5/u (kv 2%) · gsm8k 97.5% · 0 에러 local html serving / b200 2026-12-15">
@@ -173,6 +173,15 @@
     </div>
     <a class="card-title" href="./dsv41-flash-h200/">⚡ DeepSeek-V4.1-Flash-1214 (763B / 15.2B) · 8× HGX H200 (SM90) 추론 가속 실행 가이드</a>
     <p class="card-summary">8× H200 단일 노드 실가중치(510 GB) SGLang + 11-패치 SM90 클린룸 최종 검증: Coding 8T 16K c=128 5.30×(4,010 tok/s, 32/u), Bulk 4K c=128 5.30×(3,393 tok/s, 0% hit), Interactive c=1 2.24×(303 tok/s, TPOT 3.07 ms), Prefill -29.7%, CUPTI Decode Busy -16.8%, GSM8K 98.50% / 28K 16/16 / 3-Cycle Soak 0 Err·Retr + 32/32 Post-Recall</p>
+  </article>
+  <article class="card" data-source="local" data-category="Training / 1M Optimization" data-search="k3-750b-loopres-1m-170s-roadmap-20261215 k-exaone3 750b loopres 1m — 371s → 170s/step 돌파 로드맵 (공동 코드 감사) 120노드 960×b200 750b loopres(k=2, expert-tied) 1m sft 학습의 371.5s/step(대기 52%) 해부 · 9대 가설 교정 · v10 플래그 56종 전수 감사 · msa 32gib 조기 해제 + pp20 균형 재배치 · linear-ce/msa retention/moe/offload/zb-1f1b·vpp2·gbs 비교 · 중복 없는 167.8s waterfall 및 wave 0~3 검증 게이트 local html training / 1m optimization 2026-12-15">
+    <div class="card-top">
+      <span class="badge badge-local">Local HTML</span>
+      <span class="badge badge-cat">Training / 1M Optimization</span>
+      <span class="date">2026-12-15</span>
+    </div>
+    <a class="card-title" href="./k3-750b-loopres-1m-170s-roadmap-20261215/">🚀 K-EXAONE3 750B LoopRes 1M — 371s → 170s/step 돌파 로드맵 (공동 코드 감사)</a>
+    <p class="card-summary">120노드 960×B200 750B LoopRes(k=2, Expert-Tied) 1M SFT 학습의 371.5s/step(대기 52%) 해부 · 9대 가설 교정 · V10 플래그 56종 전수 감사 · MSA 32GiB 조기 해제 + PP20 균형 재배치 · Linear-CE/MSA Retention/MoE/Offload/ZB-1F1B·VPP2·GBS 비교 · 중복 없는 167.8s Waterfall 및 Wave 0~3 검증 게이트</p>
   </article>
   <article class="card" data-source="local" data-category="Training / 1M LoopRes" data-search="k3-30b-loopres-1m-handoff-20261214 k-exaone3 30b loopres v1 (k=2, expert-tied) 1m 학습 실전 인계서 기존 16노드 30b 검증 실험(all-tied 9,750스텝 · expert-tied 660스텝)과 loop 반복 구간(p=26/c=12/coda=12, l26..37), loopres v1 플래그(loop_reset_message=true, block_size=4), expert-tied(experts_and_ced_kv), loop_controller_lr=6e-3, pp=1/cp=4 세팅이 달라지지 않도록 고정한 공개용 실전 인계서 및 pr #15/#40/#36 호환 가이드 local html training / 1m loopres 2026-12-14">
     <div class="card-top">

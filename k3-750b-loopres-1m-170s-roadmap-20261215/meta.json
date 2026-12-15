@@ -1,0 +1,9 @@
+{
+  "slug": "k3-750b-loopres-1m-170s-roadmap-20261215",
+  "title": "K-EXAONE3 750B LoopRes 1M — 371s → 170s/step 돌파 로드맵 (공동 코드 감사)",
+  "summary": "120노드 960×B200 750B LoopRes(k=2, Expert-Tied) 1M SFT 학습의 371.5s/step(대기 52%) 해부 · 9대 가설 교정 · V10 플래그 56종 전수 감사 · MSA 32GiB 조기 해제 + PP20 균형 재배치 · Linear-CE/MSA Retention/MoE/Offload/ZB-1F1B·VPP2·GBS 비교 · 중복 없는 167.8s Waterfall 및 Wave 0~3 검증 게이트",
+  "source": "local",
+  "category": "Training / 1M Optimization",
+  "date": "2026-12-15",
+  "icon": "🚀"
+}

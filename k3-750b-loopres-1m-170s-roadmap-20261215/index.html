@@ -1,0 +1,803 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="robots" content="noindex,nofollow" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>K-EXAONE3 750B LoopRes 1M — 371s → 170s/step 돌파 로드맵 (공동 코드 감사)</title>
+<style>
+:root{
+  --ground:#F5F7FB; --surface:#FFFFFF; --surface-2:#F8FAFC; --ink:#151B26; --muted:#566171; --rule:#D5DCE6;
+  --accent:#2563EB; --accent-soft:#EFF6FF;
+  --ok:#15803D; --ok-soft:#DCFCE7;
+  --purple:#7C3AED; --purple-soft:#F3E8FF;
+  --warn:#B45309; --warn-soft:#FEF3C7;
+  --hero:#E11D48; --hero-soft:#FFF1F2;
+  --teal:#0F766E; --teal-soft:#CCFBF1;
+  --code-bg:#0F172A; --code-ink:#E2E8F0; --inline-bg:#E8EEF6; --inline-ink:#0F172A;
+  --sans:"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,-apple-system,sans-serif;
+  --head:"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif;
+  --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --ground:#0B0F17; --surface:#121826; --surface-2:#171F30; --ink:#E6EBF3; --muted:#94A3B8; --rule:#273244;
+    --accent:#60A5FA; --accent-soft:#172554;
+    --ok:#4ADE80; --ok-soft:#132F21;
+    --purple:#A78BFA; --purple-soft:#261A47;
+    --warn:#FBBF24; --warn-soft:#34260E;
+    --hero:#FB7185; --hero-soft:#3B1222;
+    --teal:#2DD4BF; --teal-soft:#113A36;
+    --code-bg:#090D16; --code-ink:#E2E8F0; --inline-bg:#1E293B; --inline-ink:#F1F5F9;
+  }
+}
+:root[data-theme="dark"]{
+  --ground:#0B0F17; --surface:#121826; --surface-2:#171F30; --ink:#E6EBF3; --muted:#94A3B8; --rule:#273244;
+  --accent:#60A5FA; --accent-soft:#172554;
+  --ok:#4ADE80; --ok-soft:#132F21;
+  --purple:#A78BFA; --purple-soft:#261A47;
+  --warn:#FBBF24; --warn-soft:#34260E;
+  --hero:#FB7185; --hero-soft:#3B1222;
+  --teal:#2DD4BF; --teal-soft:#113A36;
+  --code-bg:#090D16; --code-ink:#E2E8F0; --inline-bg:#1E293B; --inline-ink:#F1F5F9;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--ground);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.72;padding:0 16px}
+.wrap{max-width:1100px;margin:0 auto;padding:20px 0 88px}
+
+.topbar{position:sticky;top:0;z-index:40;background:color-mix(in srgb,var(--ground) 90%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--rule);margin:0 -16px 22px;padding:10px 16px}
+.topbar-in{max-width:1100px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.nav{display:flex;gap:3px;flex-wrap:wrap}
+.nav a{text-decoration:none;color:var(--muted);font-size:12.2px;font-weight:600;padding:5px 8px;border-radius:8px}
+.nav a:hover{color:var(--accent);background:var(--accent-soft)}
+.theme-btn{background:var(--surface);border:1px solid var(--rule);color:var(--ink);font-family:var(--sans);font-size:12.5px;font-weight:600;padding:5px 11px;border-radius:8px;cursor:pointer}
+.theme-btn:hover{border-color:var(--accent);color:var(--accent)}
+
+header.hero{background:var(--surface);border:1px solid var(--rule);border-radius:18px;padding:30px 30px 26px;margin-bottom:20px;box-shadow:0 6px 24px rgba(15,23,42,.05)}
+.eyebrow{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.pill{display:inline-block;padding:3px 10px;border-radius:999px;font-size:11.5px;font-weight:700;font-family:var(--mono)}
+.pill-blue{background:var(--accent-soft);color:var(--accent)}
+.pill-ok{background:var(--ok-soft);color:var(--ok)}
+.pill-purple{background:var(--purple-soft);color:var(--purple)}
+.pill-red{background:var(--hero-soft);color:var(--hero)}
+.pill-warn{background:var(--warn-soft);color:var(--warn)}
+.pill-teal{background:var(--teal-soft);color:var(--teal)}
+h1{font-family:var(--head);font-size:27px;line-height:1.32;margin:0 0 10px;letter-spacing:-.02em}
+.lead{margin:0;color:var(--muted);font-size:15px;max-width:920px}
+
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:20px}
+@media(max-width:860px){.kpis{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:500px){.kpis{grid-template-columns:1fr}}
+.kpi{background:var(--surface-2);border:1px solid var(--rule);border-radius:13px;padding:14px 15px}
+.kpi .lbl{font-size:11.5px;font-weight:700;color:var(--muted);margin-bottom:4px}
+.kpi .val{font-family:var(--head);font-size:21px;font-weight:800;line-height:1.22}
+.kpi .val.blue{color:var(--accent)} .kpi .val.ok{color:var(--ok)} .kpi .val.purple{color:var(--purple)} .kpi .val.red{color:var(--hero)} .kpi .val.warn{color:var(--warn)}
+.kpi .sub{font-size:11.8px;color:var(--muted);margin-top:5px;line-height:1.45}
+
+section.block{background:var(--surface);border:1px solid var(--rule);border-radius:16px;padding:26px 28px;margin-bottom:20px;scroll-margin-top:64px}
+.sec-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding-bottom:12px;margin-bottom:18px;border-bottom:1px solid var(--rule)}
+.sec-head h2{font-family:var(--head);font-size:20px;margin:0;display:flex;align-items:center;gap:10px}
+.badge{font-family:var(--mono);font-size:12px;font-weight:700;padding:3px 9px;border-radius:7px}
+.b-blue{background:var(--accent-soft);color:var(--accent)}
+.b-ok{background:var(--ok-soft);color:var(--ok)}
+.b-purple{background:var(--purple-soft);color:var(--purple)}
+.b-red{background:var(--hero-soft);color:var(--hero)}
+.b-warn{background:var(--warn-soft);color:var(--warn)}
+.b-teal{background:var(--teal-soft);color:var(--teal)}
+.sec-desc{margin:0 0 16px;color:var(--muted);font-size:14.2px}
+h3{font-family:var(--head);font-size:16.2px;margin:20px 0 8px;color:var(--ink)}
+
+figure.fig{margin:14px 0 8px;padding:0}
+figure.fig svg{display:block;width:100%;height:auto}
+figure.fig figcaption{font-size:12.4px;color:var(--muted);margin-top:8px;text-align:center}
+
+.cards{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+@media(max-width:780px){.cards{grid-template-columns:1fr}}
+.cards-3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+@media(max-width:900px){.cards-3{grid-template-columns:1fr}}
+.opt-card{background:var(--surface-2);border:1px solid var(--rule);border-radius:13px;padding:16px 18px;display:flex;flex-direction:column;gap:9px}
+.opt-card.full{grid-column:1 / -1}
+.opt-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.opt-title{font-family:var(--head);font-size:15.2px;font-weight:700;margin:0;line-height:1.35}
+.impact{font-family:var(--mono);font-size:11.5px;font-weight:700;padding:3px 8px;border-radius:8px;white-space:nowrap}
+.imp-blue{background:var(--accent-soft);color:var(--accent)}
+.imp-ok{background:var(--ok-soft);color:var(--ok)}
+.imp-purple{background:var(--purple-soft);color:var(--purple)}
+.imp-red{background:var(--hero-soft);color:var(--hero)}
+.imp-warn{background:var(--warn-soft);color:var(--warn)}
+.imp-teal{background:var(--teal-soft);color:var(--teal)}
+
+.ba-list{display:flex;flex-direction:column;gap:7px;font-size:13.6px}
+.ba-row{display:grid;grid-template-columns:66px 1fr;gap:8px;align-items:baseline}
+.ba-tag{font-size:11px;font-weight:700;border-radius:6px;padding:1px 6px;text-align:center;font-family:var(--mono)}
+.t-prob{background:var(--hero-soft);color:var(--hero)}
+.t-fix{background:var(--accent-soft);color:var(--accent)}
+.t-res{background:var(--ok-soft);color:var(--ok)}
+.t-warn{background:var(--warn-soft);color:var(--warn)}
+.opt-foot{margin-top:auto;padding-top:8px;border-top:1px dashed var(--rule);font-family:var(--mono);font-size:11.2px;color:var(--muted);display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+
+code{font-family:var(--mono);font-size:12.2px;background:var(--inline-bg);color:var(--inline-ink);padding:1px 5px;border-radius:5px}
+pre{background:var(--code-bg);color:var(--code-ink);padding:14px 16px;border-radius:11px;overflow-x:auto;font-family:var(--mono);font-size:12.4px;line-height:1.58;margin:10px 0}
+pre code{background:transparent;color:inherit;padding:0;font-size:inherit}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+
+.tbl-wrap{overflow-x:auto;border:1px solid var(--rule);border-radius:11px;margin:10px 0 6px}
+table{width:100%;border-collapse:collapse;font-size:13.2px}
+th,td{padding:9px 11px;border-bottom:1px solid var(--rule);text-align:left;vertical-align:top}
+th{background:var(--surface-2);font-weight:700;white-space:nowrap}
+tr:last-child td{border-bottom:none}
+td.num,th.num{text-align:right;font-family:var(--mono);white-space:nowrap}
+tr.row-hi td{background:color-mix(in srgb,var(--accent-soft) 55%,transparent)}
+tr.row-ok td{background:color-mix(in srgb,var(--ok-soft) 55%,transparent)}
+tr.row-red td{background:color-mix(in srgb,var(--hero-soft) 45%,transparent)}
+
+.callout{background:var(--warn-soft);border:1px solid color-mix(in srgb,var(--warn) 45%,var(--rule));border-radius:12px;padding:14px 18px;font-size:13.6px;margin-top:14px}
+.callout strong{color:var(--warn)}
+.callout-red{background:var(--hero-soft);border:1px solid color-mix(in srgb,var(--hero) 45%,var(--rule));border-radius:12px;padding:14px 18px;font-size:13.6px;margin-top:14px}
+.callout-red strong{color:var(--hero)}
+.callout-blue{background:var(--accent-soft);border:1px solid color-mix(in srgb,var(--accent) 45%,var(--rule));border-radius:12px;padding:14px 18px;font-size:13.6px;margin-top:14px}
+.callout-blue strong{color:var(--accent)}
+
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.tab-btn{background:var(--surface-2);border:1px solid var(--rule);color:var(--muted);font-family:var(--sans);font-size:12.6px;font-weight:700;padding:6px 12px;border-radius:9px;cursor:pointer;transition:.12s}
+.tab-btn:hover{border-color:var(--accent);color:var(--accent)}
+.tab-btn.active{background:var(--accent);border-color:var(--accent);color:#fff}
+.tab-panel{display:none}
+.tab-panel.active{display:block}
+
+footer{text-align:center;color:var(--muted);font-size:12.5px;margin-top:28px;padding-top:16px;border-top:1px solid var(--rule)}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <div class="topbar-in">
+    <nav class="nav" aria-label="Section navigation">
+      <a href="../">← 목록</a>
+      <a href="#myths">1. 9대 가설 교정</a>
+      <a href="#physics">2. 170s 물리·대기 해부</a>
+      <a href="#pp-msa">3. MSA 32G &amp; PP 재배치</a>
+      <a href="#flags">4. V10 플래그 56종 감사</a>
+      <a href="#active">5. 활성 작업 6대 레버</a>
+      <a href="#bubble">6. 버블 돌파 3경로</a>
+      <a href="#waterfall">7. 167.8s Waterfall</a>
+      <a href="#waves">8. Wave 0~3 · 게이트</a>
+    </nav>
+    <button class="theme-btn" type="button" onclick="toggleTheme()">🌙 테마 전환</button>
+  </div>
+</div>
+
+<div class="wrap">
+  <header class="hero">
+    <div class="eyebrow">
+      <span class="pill pill-blue">120노드 960×B200 · 1M SFT</span>
+      <span class="pill pill-purple">Antigravity × Codex 6.3 Astra Ultra 공동 코드 감사</span>
+      <span class="pill pill-ok">2026-12-15 · 정직한 조건부 로드맵</span>
+    </div>
+    <h1>K-EXAONE3 750B LoopRes 1M 학습<br/><code>371.5s → ≤ 170s/step</code> 돌파 엔지니어링 로드맵</h1>
+    <p class="lead">실제 운영 중인 120노드 <code>PP20 · CP8 · EP8 · DP6 · GBS480</code> 기준선(<code>371.5 s/step</code>, 대기 ~52%)의 런타임 코드 전체를 직접 감사하여, <strong>① B200 하드웨어상 170s 가능성 증명 · ② 9대 기존 가설 교정 · ③ 56개 V10 플래그 전수 분류 · ④ 중복 없는 167.84s Waterfall &amp; 실패 조건 · ⑤ Wave 0→3 검증 계획</strong>을 한 문서에 정리했습니다.</p>
+
+    <div class="kpis">
+      <div class="kpi">
+        <div class="lbl">현재 기준선 (Candidate K)</div>
+        <div class="val red">371.5 s/step</div>
+        <div class="sub">117.1 B/day · 2,216 nom. TF/G<br/>평균 실작업 178.4s · <b>전체 대기 51.9%</b></div>
+      </div>
+      <div class="kpi">
+        <div class="lbl">Wave 1 목표 (PP 균형)</div>
+        <div class="val blue">243 ~ 263 s</div>
+        <div class="sub">165 ~ 179 B/day (+41~53%)<br/>MSA 32G 조기 해제 + Peak-60 재배치</div>
+      </div>
+      <div class="kpi">
+        <div class="lbl">Wave 2~3 현실 목표</div>
+        <div class="val purple">185 ~ 206 s</div>
+        <div class="sub">211 ~ 235 B/day (+80~101%)<br/>보존·MoE·오프로드·부분 재계산·B/W 분리</div>
+      </div>
+      <div class="kpi">
+        <div class="lbl">도전 목표 (≤169.87s)</div>
+        <div class="val ok">167.84 s/step</div>
+        <div class="sub"><b>259.1 B/day</b> (2.21×) · 4,903 nom. TF/G<br/>조건: 활성 작업 -23% + 잔여 버블 ≤6%</div>
+      </div>
+    </div>
+
+    <div class="callout-blue">
+      <strong>핵심 판단 (정직한 선 긋기):</strong> <code>170 s/step</code>(<code>≥ 256 B packed tok/day</code> 엄밀 기준 <code>≤ 169.87 s</code>)은 <strong>B200 산술 성능상 충분히 가능한 영역</strong>(실제 Sparse 연산량 기준 FP8 peak의 ~27%)이지만, <strong>현재 코드의 설정 변경만으로 달성할 근거는 없습니다.</strong> 가장 큰 단일 레버는 <b>PP 재배치(-121s)</b>이고, 그다음은 <b>재계산·메모리 이동·Linear-CE(-30~50s)</b>, 마지막 결정타가 <b>19.2% PP 버블 깨기(-22s+)</b>입니다.
+    </div>
+  </header>
+
+  <!-- SECTION 1: 9 MYTH BUSTERS -->
+  <section class="block" id="myths">
+    <div class="sec-head">
+      <h2><span class="badge b-red">PART 1</span> 런타임 코드 전수 감사로 바로잡은 9대 핵심 가설</h2>
+      <span class="pill pill-red">실제 코드·로그 대조 완료</span>
+    </div>
+    <p class="sec-desc">추측으로 실험 순서를 짜면 120노드 GPU 시간을 크게 낭비할 수 있습니다. 실제 런타임 코드와 960개 랭크 로그를 직접 감사해 수정한 9가지 핵심 사실입니다.</p>
+
+    <div class="tbl-wrap">
+      <table>
+        <thead>
+          <tr><th>#</th><th>처음 가졌던 가설</th><th>실제 런타임 코드·로그 감사 결과</th><th>의사결정 영향</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="num"><b>1</b></td>
+            <td><code>sft512</code> V10 플래그를 켜면 큰 폭으로 가속된다</td>
+            <td>56개 항목 중 다수는 <b>런타임 소비자가 없거나</b>(<code>PERF_RMS6144/QK_ROPE/EP_FAST</code> 등) 이미 다른 이름으로 활성 상태, 17개는 <code>VPP2·CP16·비루프</code> 전용</td>
+            <td><span class="pill pill-warn">선별 이식 필수</span></td>
+          </tr>
+          <tr class="row-red">
+            <td class="num"><b>2</b></td>
+            <td><code>MSA_BWD_TASK_INTERLEAVE=1</code>은 안전한 속도 옵션이다</td>
+            <td><code>msa_backward_cutedsl.py</code>가 task 순서를 재정렬하지만 <code>triton_sparse_kl.py</code>는 원본 순서 메타데이터를 읽음 → <b>KL 스텝(100마다) saliency 오누적 위험!</b></td>
+            <td><span class="pill pill-red">즉시 OFF 유지</span></td>
+          </tr>
+          <tr class="row-red">
+            <td class="num"><b>3</b></td>
+            <td><code>LOOP_SKIP_CED_P2P=1</code>을 켜면 P2P가 빨라진다</td>
+            <td>단일 producer(<code>PP06</code>)에서 12개 스테이지로 fan-out → <code>PP06</code> 랭크당 송신량이 <code>120 GiB → 1,440 GiB/step</code>(<b>12배 폭증</b>) + backward 수신 버퍼 증가</td>
+            <td><span class="pill pill-red">OFF 유지 권고</span></td>
+          </tr>
+          <tr>
+            <td class="num"><b>4</b></td>
+            <td>MSA 32 GiB만 풀면 <code>PERF_MSA_RETAIN</code>이 바로 돈다</td>
+            <td><code>flash_msa.py:193</code>의 <code>_SLOT_BYTES = 520 MiB</code> 제한(1M CP8 실제 슬롯은 <b>2,080 MiB</b>) + 정수 key만 파싱(LoopRes core는 <b><code>(layer, loop_idx)</code> 튜플 key</b>) → 현재 조용히 탈락!</td>
+            <td><span class="pill pill-blue">PP20 일반화 패치</span></td>
+          </tr>
+          <tr>
+            <td class="num"><b>5</b></td>
+            <td>MSA retention을 켜면 CP AllGather도 사라진다</td>
+            <td><code>flash_msa.py:1421–1433</code>이 memo hit 시에도 backward용 KV 확보를 위해 <code>ensure_all()</code> 호출 → <b>main attention replay만 제거</b>, K/V AG/RS는 잔존</td>
+            <td><span class="pill pill-warn">기대치 과대계상 금지</span></td>
+          </tr>
+          <tr>
+            <td class="num"><b>6</b></td>
+            <td><code>moe_expert_chunks=16</code>이라 16번씩 GEMM을 쪼갠다</td>
+            <td><code>16</code>은 상한 캡일 뿐. 960개 랭크 첫 호출 로그 전수 집계 결과 <b>실제 중앙값 6회(평균 6.23, 범위 3~10)</b>. <code>chunks=1</code>은 wrapper 자체를 우회</td>
+            <td><span class="pill pill-blue">4→2→1 순차 스윕</span></td>
+          </tr>
+          <tr>
+            <td class="num"><b>7</b></td>
+            <td><code>model.delay_wgrad_compute=false</code>라 #220이 꺼져 있다</td>
+            <td><code>overlap_dispatch_backward_with_experts_wgrad=true</code> 경로가 #220을 정상 활성화(마지막 chunk W-grad만 지연). <code>model.delay_wgrad_compute=true</code>로 바꾸면 오히려 <b>assertion 충돌</b></td>
+            <td><span class="pill pill-ok">현재 설정 유지</span></td>
+          </tr>
+          <tr>
+            <td class="num"><b>8</b></td>
+            <td><code>PP19</code> PCIe 스톨은 <code>pipeline_input_cpu_offload</code> 때문이다</td>
+            <td><code>pp_input_offload.py</code>는 <code>warmup ≥ 2</code> 조건 → <b><code>PP18·PP19</code>는 이미 비활성</b>. <code>PP19</code> PCIe <code>1,200 GiB/step</code>의 정체는 <b><code>recompute_input_cpu_offload</code></b>(일반 hidden 7.5 GiB/MB)</td>
+            <td><span class="pill pill-blue">PP19 ckpt GPU 보존</span></td>
+          </tr>
+          <tr>
+            <td class="num"><b>9</b></td>
+            <td><code>VPP2</code>나 <code>GBS 720/960</code>으로 쉽게 버블을 줄인다</td>
+            <td><code>loop.py:877–888</code>이 LoopRes에서 EP overlap을 명시 거부 + 40-chunk VPP2는 단순 배치 시 오히려 느려짐(<code>6,367 &gt; 5,828</code>). GBS 확대는 <code>render.py/rank.sh/check.py</code> 및 resume 정책 모두 차단</td>
+            <td><span class="pill pill-purple">ZB-1F1B 1순위 검토</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- SECTION 2: PHYSICS & 52% WAIT -->
+  <section class="block" id="physics">
+    <div class="sec-head">
+      <h2><span class="badge b-blue">PART 2</span> 170초의 물리적 가능성 &amp; 현재 371.5초(대기 52%) 해부</h2>
+      <span class="pill pill-blue">실제 Sparse FLOPs ≈ FP8 Peak의 27%</span>
+    </div>
+    <p class="sec-desc">로그에 찍히는 <code>4,840 TF/G</code>(@170s)가 B200 FP8 Dense Peak(<code>~4,500 TF/G</code>)를 넘기 때문에 불가능해 보일 수 있지만, FLOPs 집계 코드(<code>flop_utils.py:620–678</code>)를 검증한 결과 <strong>명목 FLOPs의 85.38%가 Sparse MSA를 1M Full Attention으로 과다 계산한 착시</strong>입니다.</p>
+
+    <figure class="fig">
+      <svg viewBox="0 0 980 265" role="img" aria-label="371.5s Step Breakdown and Nominal vs Actual Sparse FLOPs">
+        <defs>
+          <linearGradient id="gAct" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#2563EB"/><stop offset="100%" stop-color="#3B82F6"/></linearGradient>
+          <linearGradient id="gImb" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#E11D48"/><stop offset="100%" stop-color="#F43F5E"/></linearGradient>
+          <linearGradient id="gBub" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#D97706"/><stop offset="100%" stop-color="#F59E0B"/></linearGradient>
+          <linearGradient id="gRes" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#7C3AED"/><stop offset="100%" stop-color="#8B5CF6"/></linearGradient>
+        </defs>
+        <!-- Panel 1: 371.5s Wait Breakdown -->
+        <text x="16" y="24" font-size="14" font-weight="800" fill="currentColor">A. 현재 기준선 371.50초 시간 구성 (960 GPU 평균 기준: 전체 대기 51.98%)</text>
+        <!-- Total width 940px = 371.5s -->
+        <rect x="16" y="38" width="451" height="44" rx="7" fill="url(#gAct)"/>
+        <rect x="470" y="38" width="345" height="44" rx="7" fill="url(#gImb)"/>
+        <rect x="818" y="38" width="103" height="44" rx="7" fill="url(#gBub)"/>
+        <rect x="924" y="38" width="40" height="44" rx="7" fill="url(#gRes)"/>
+        <text x="241" y="57" text-anchor="middle" font-size="12.5" font-weight="800" fill="#fff">평균 스테이지 활성 작업 178.40s (48.0%)</text>
+        <text x="241" y="73" text-anchor="middle" font-size="10.8" fill="#DBEAFE">이미 178.4s — 여기서 TensorActive는 32.1%</text>
+        <text x="642" y="57" text-anchor="middle" font-size="12.5" font-weight="800" fill="#fff">PP 스테이지 불균형 136.33s (36.7%)</text>
+        <text x="642" y="73" text-anchor="middle" font-size="10.8" fill="#FFE4E6">PP19(98)·PP17(87) vs 평균 55.55</text>
+        <text x="869" y="57" text-anchor="middle" font-size="11.5" font-weight="800" fill="#fff">버블 40.7s</text>
+        <text x="869" y="73" text-anchor="middle" font-size="10.2" fill="#FEF3C7">11.0%</text>
+        <text x="944" y="64" text-anchor="middle" font-size="10.5" font-weight="800" fill="#fff">16.1s</text>
+        <!-- Bracket for 52% wait -->
+        <path d="M472 89 L472 96 L962 96 L962 89" fill="none" stroke="#E11D48" stroke-width="1.6"/>
+        <text x="717" y="112" text-anchor="middle" font-size="12" font-weight="700" fill="#E11D48">총 비활성·대기·잔여 구간 = 193.10초 (51.98%)</text>
+
+        <!-- Panel 2: Nominal vs Real FLOPs -->
+        <text x="16" y="148" font-size="14" font-weight="800" fill="currentColor">B. 로그 명목 FLOPs (822.85 PFLOP/GPU/step) vs 실제 Sparse 연산량 (123~164 PFLOP)</text>
+        <!-- Bar 1: Nominal 822.85 -->
+        <text x="16" y="176" font-size="12" font-weight="700" fill="currentColor">명목 (로그)</text>
+        <rect x="115" y="160" width="121" height="24" rx="5" fill="#2563EB"/>
+        <rect x="239" y="160" width="710" height="24" rx="5" fill="#94A3B8" opacity="0.55"/>
+        <text x="175" y="176" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">GEMM+SWA 120.3</text>
+        <text x="594" y="176" text-anchor="middle" font-size="11.5" font-weight="700" fill="currentColor">MSA를 1M Dense Attention으로 계산한 허수 702.56 PFLOP (85.38%)</text>
+
+        <!-- Bar 2: Actual Sparse (no replay) 123.04 -->
+        <text x="16" y="210" font-size="12" font-weight="700" fill="currentColor">실제 (순수)</text>
+        <rect x="115" y="194" width="124" height="24" rx="5" fill="#15803D"/>
+        <text x="249" y="210" font-size="12" font-weight="700" fill="#15803D">~123.04 PFLOP → @170s = 0.724 PF/s/GPU (B200 FP8 4.5 PF/s의 16.1%)</text>
+
+        <!-- Bar 3: Actual Sparse + Full Replay 164.05 -->
+        <text x="16" y="244" font-size="12" font-weight="700" fill="currentColor">실제 (+재계산)</text>
+        <rect x="115" y="228" width="166" height="24" rx="5" fill="#0F766E"/>
+        <text x="291" y="244" font-size="12" font-weight="700" fill="#0F766E">~164.05 PFLOP → @170s(활성 137s 기준) = 1.20 PF/s/GPU (B200 FP8 peak의 ~26.7%)</text>
+      </svg>
+      <figcaption>실제 98층 1M 학습(topk=16×128=2,048 keys)의 물리적 산술 요구량은 B200 FP8 피크의 ~27% 수준. 병목은 산술 한계가 아니라 PP 불균형, 메모리 이동, 재계산, 통신 및 동기화다.</figcaption>
+    </figure>
+
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>목표 지표</th><th class="num">기준선 (371.5s)</th><th class="num">170.00s</th><th class="num">엄밀 합격선 (169.87s)</th><th>비고</th></tr></thead>
+        <tbody>
+          <tr><td>Packed Tokens / step</td><td class="num">503.32 M</td><td class="num">503.32 M</td><td class="num">503.32 M</td><td><code>480 × 1,048,576</code></td></tr>
+          <tr><td>Packed Throughput (B/day)</td><td class="num">117.06 B/d</td><td class="num">255.80 B/d</td><td class="num"><b>256.00 B/d</b></td><td><code>43,486.54 / T_step</code></td></tr>
+          <tr><td>Loss Tokens / day (58.6%)</td><td class="num">68.6 B/d</td><td class="num">149.9 B/d</td><td class="num">150.0 B/d</td><td>실측 평균 유효 loss 비율 58.6%</td></tr>
+          <tr><td>Nominal TF/G (로그 기준)</td><td class="num">2,215 TF/G</td><td class="num">4,840 TF/G</td><td class="num">4,844 TF/G</td><td><code>822.852 PFLOP/GPU/step</code></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- SECTION 3: MSA 32 GiB & PP20 REBALANCE -->
+  <section class="block" id="pp-msa">
+    <div class="sec-head">
+      <h2><span class="badge b-ok">PART 3</span> 가장 큰 단일 레버: MSA 32 GiB 조기 해제 + PP20 균형 재배치</h2>
+      <span class="pill pill-ok">예상 -108 ~ -121 s/step (Wave 1)</span>
+    </div>
+    <p class="sec-desc">현재 배치(Candidate K)가 <code>PP19(98)·PP17(87)</code>로 치우친 유일한 이유는 <code>PP07/14/15/16</code>의 MSA OOM을 피하기 위해서였습니다. 먼저 <code>deferred_outputs</code> 32 GiB 피크를 걷어내야 20개 스테이지를 평탄하게 펼 수 있습니다.</p>
+
+    <h3>3.1 <code>sparse_flash_varlen.py</code> 32 GiB 누적 구조 &amp; 안전한 헤드별 조기 해제 설계</h3>
+    <div class="cards">
+      <div class="opt-card">
+        <div class="opt-top"><h4 class="opt-title">원인: <code>deferred_outputs</code> 끝까지 GPU 잔류</h4><span class="impact imp-red">최대 32.0 GiB + 0.5G LSE</span></div>
+        <div class="ba-list">
+          <div class="ba-row"><span class="ba-tag t-prob">구조</span><span><code>sparse_flash_varlen.py:719–783</code> — <code>MSA_MERGE_DESTINATION_MAJOR=1</code> + <code>MSA_MERGE_DIRECT=1</code>에서 매 chunk(256 tasks, 최대 ~0.5 GiB)의 <code>remote_out</code>을 리스트에 누적 후 전체 루프 종료 뒤에야 <code>output(2 GiB)</code> 할당 및 일괄 병합.</span></div>
+          <div class="ba-row"><span class="ba-tag t-fix">계산</span><span><code>131,072 × 8 proxy × 16 topk × 8 main/proxy × 128 × 2B = 정확히 32.0 GiB</code> (16은 선택 블록 상한). causal history가 긴 뒤쪽 CP 랭크일수록 30+ GiB에 육박.</span></div>
+          <div class="ba-row"><span class="ba-tag t-res">CP8 경로</span><span>단일 노드 CP8은 <code>split=False</code> 경로. 단, <code>split=True</code>(2-phase) 일반화 시 phase 0/1이 같은 proxy를 양분하므로 <code>edge_positions</code> 재매핑 및 <code>own_first</code> 조건 보존 필수.</span></div>
+        </div>
+        <div class="opt-foot"><span>flash_msa/sparse_flash_varlen.py:378–434,719–783</span><span>reverse_index_cuda.cu:832–898</span></div>
+      </div>
+      <div class="opt-card">
+        <div class="opt-top"><h4 class="opt-title">패치: Proxy-Head 단위 즉시 병합·해제</h4><span class="impact imp-ok">최대 24 ~ 28 GiB 회수</span></div>
+        <div class="ba-list">
+          <div class="ba-row"><span class="ba-tag t-fix">방식</span><span><code>(batch, proxy_head)</code> 단위 완결 구간을 정의해 해당 proxy의 모든 remote task 완료 즉시 <code>output</code>에 병합(기존 slot 순서·FP32 누적 순서 bit-exact 유지) 후 storage 즉시 반환.</span></div>
+          <div class="ba-row"><span class="ba-tag t-res">HBM</span><span>8 proxy 기준 1 proxy씩 처리 시 remote 생존량 <code>32 GiB → 4 GiB</code>(<b>-28 GiB</b>), 2 proxy씩 처리 시 <code>8 GiB</code>(<b>-24 GiB</b>). <code>reverse_index_cuda.cu</code>에 <code>dst_begin/count</code> 범위 제어 추가.</span></div>
+          <div class="ba-row"><span class="ba-tag t-warn">주의</span><span>32 GiB 전액 회수 가정 금지(보수적 예산 20~24 GiB). 이 패치 자체의 직접 시간 절감은 <b>0초</b>로 계상하고, PP 재배치·retention의 기반 HBM으로 사용.</span></div>
+        </div>
+        <div class="opt-foot"><span>검증: o_main/lse_main bit-exact + own-only/zero-remote</span><span>backward 원본 metadata 불변</span></div>
+      </div>
+    </div>
+
+    <h3>3.2 PP20 98층 Minimax 최적 재배치 3개 후보 (리프 0-crossing 유지)</h3>
+    <figure class="fig">
+      <svg viewBox="0 0 980 280" role="img" aria-label="PP20 Stage Cost Comparison: Candidate K vs Candidate 1 vs Candidate 3">
+        <!-- Y axis: 0..100 -> y=230..30 (scale 2px per unit) -->
+        <line x1="50" y1="230" x2="960" y2="230" stroke="currentColor" stroke-opacity="0.3"/>
+        <line x1="50" y1="110" x2="960" y2="110" stroke="#15803D" stroke-dasharray="4 4" stroke-opacity="0.7"/>
+        <text x="44" y="114" text-anchor="end" font-size="11" font-weight="700" fill="#15803D">60</text>
+        <line x1="50" y1="119" x2="960" y2="119" stroke="#566171" stroke-dasharray="2 3" stroke-opacity="0.5"/>
+        <text x="44" y="124" text-anchor="end" font-size="10.5" fill="currentColor" opacity="0.7">55.6</text>
+        <line x1="50" y1="34" x2="960" y2="34" stroke="#E11D48" stroke-dasharray="4 4" stroke-opacity="0.6"/>
+        <text x="44" y="38" text-anchor="end" font-size="11" font-weight="700" fill="#E11D48">98</text>
+        <text x="44" y="234" text-anchor="end" font-size="10.5" fill="currentColor" opacity="0.6">0</text>
+
+        <!-- Legend -->
+        <rect x="65" y="6" width="12" height="12" rx="2" fill="#E11D48" opacity="0.85"/>
+        <text x="82" y="16" font-size="11.5" font-weight="700" fill="currentColor">현재 Candidate K (Peak 98 · 371.5s)</text>
+        <rect x="315" y="6" width="12" height="12" rx="2" fill="#2563EB"/>
+        <text x="332" y="16" font-size="11.5" font-weight="700" fill="currentColor">후보 1 최속 Minimax (Peak 60 · 250.1s)</text>
+        <rect x="595" y="6" width="12" height="12" rx="2" fill="#7C3AED"/>
+        <text x="612" y="16" font-size="11.5" font-weight="700" fill="currentColor">후보 3 1:1 Core 대칭 (Peak 64 · 263.2s)</text>
+
+        <!-- 20 stages x 45px each starting x=56 -->
+        <!-- Costs:
+          K:  [75,60,64,69,59,69,50,37,41,41,46,41,46,50,41,37,27,87,73,98]
+          C1: [57,55,50,60,55,59,60,59,55,55,55,50,55,55,55,59,60,50,55,52]
+          C3: [57,55,50,60,55,50,50,60,55,50,50,60,55,50,50,60,64,64,55,61]
+        -->
+        <g id="ppBars"></g>
+        <script><![CDATA[
+          (function(){
+            const g = document.getElementById('ppBars');
+            const K  = [75,60,64,69,59,69,50,37,41,41,46,41,46,50,41,37,27,87,73,98];
+            const C1 = [57,55,50,60,55,59,60,59,55,55,55,50,55,55,55,59,60,50,55,52];
+            const C3 = [57,55,50,60,55,50,50,60,55,50,50,60,55,50,50,60,64,64,55,61];
+            const ns = 'http://www.w3.org/2000/svg';
+            for(let i=0;i<20;i++){
+              const x = 58 + i*45;
+              [[K[i], '#E11D48', 0, 0.82], [C1[i], '#2563EB', 12, 0.95], [C3[i], '#7C3AED', 24, 0.85]].forEach(([v, col, dx, op])=>{
+                const r = document.createElementNS(ns, 'rect');
+                r.setAttribute('x', x+dx);
+                r.setAttribute('y', 230 - v*2);
+                r.setAttribute('width', 10.5);
+                r.setAttribute('height', v*2);
+                r.setAttribute('rx', 2);
+                r.setAttribute('fill', col);
+                r.setAttribute('opacity', op);
+                g.appendChild(r);
+              });
+              const t = document.createElementNS(ns, 'text');
+              t.setAttribute('x', x+17);
+              t.setAttribute('y', 248);
+              t.setAttribute('text-anchor', 'middle');
+              t.setAttribute('font-size', '10.5');
+              t.setAttribute('font-family', 'ui-monospace,monospace');
+              t.setAttribute('fill', 'currentColor');
+              t.textContent = 'P'+String(i).padStart(2,'0');
+              g.appendChild(t);
+            }
+          })();
+        ]]></script>
+        <text x="505" y="270" text-anchor="middle" font-size="11.5" fill="currentColor" opacity="0.72">동일 98층 합계 비용 1,111 (평균 55.55) · 후보 1 적용 시 최장 스테이지 98 → 60 (-38.8%)</text>
+      </svg>
+      <figcaption>이벤트 기반 1F1B 시뮬레이터 결과: Candidate K(8,853 cost units, 371.5s) → 후보 1(5,828 units, 250.1s), 후보 2(6,023 units, 257.9s), 후보 3(6,155 units, 263.2s).</figcaption>
+    </figure>
+
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>배치</th><th>레이어 분배 (20 stages, 합 98)</th><th class="num">Peak 비용</th><th class="num">모형 시간</th><th>장점 / 트레이드오프</th></tr></thead>
+        <tbody>
+          <tr class="row-red"><td><b>현재 Candidate K</b></td><td><code>[5,5,6,6,6,6,5,3,4,4,4,4,4,5,4,3,3,8,7,6]</code></td><td class="num">98</td><td class="num">371.50 s</td><td>실측 안정, 단 <code>PP19(98)·PP17(87)</code> 극단 병목</td></tr>
+          <tr class="row-ok"><td><b>후보 1 (최속)</b></td><td><code>[3,5,5,5,5,6,5,6,5,5,5,5,5,5,5,6,5,5,5,2]</code></td><td class="num"><b>60</b></td><td class="num"><b>250.06 s</b></td><td>전역 최소(<code>50~60</code>, <code>1.08×</code>). <code>PP16</code>에 MSA 2층·경계 걸침 있어 HBM 검증 필수</td></tr>
+          <tr><td><b>후보 2 (안전)</b></td><td><code>[3,6,5,6,5,6,6,5,5,6,5,4,5,5,5,5,3,5,5,3]</code></td><td class="num">64</td><td class="num">257.89 s</td><td><code>PP16</code> 3층·MSA 0층 유지. MSA 조기 해제 여유가 기대보다 적을 때 보수적 대안</td></tr>
+          <tr class="row-hi"><td><b>후보 3 (대칭)</b></td><td><code>[3,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,6,6,5,3]</code></td><td class="num">64</td><td class="num">263.19 s</td><td><code>V38/58/78</code> 경계 보존, Core1↔Core2 <b>1:1 대칭(tied pair 4쌍)</b> — 정합성·운영 최깔끔</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="callout">
+      <strong>LM-head 가중치(<code>L=29</code>) 민감도 경고:</strong> 후보 1의 예상 시간은 실제 <code>Linear-CE</code> 비용에 따라 크게 달라집니다 — <code>L=10</code>이면 <b>275.6s</b>, <code>L=18</code>이면 <b>275.0s</b>, <code>L=29</code>이면 <b>250.1s</b>, <code>L=38</code>이면 <b>236.6s</b>. 따라서 <b>Wave 0에서 <code>PP19</code> Linear-CE 실측 시간 계측</b>이 재배치 전 최우선 과제입니다.
+    </div>
+  </section>
+
+  <!-- SECTION 4: 56 FLAGS AUDIT -->
+  <section class="block" id="flags">
+    <div class="sec-head">
+      <h2><span class="badge b-purple">PART 4</span> V10 · <code>compute.sh</code> 56개 최적화 플래그 전수 감사</h2>
+      <span class="pill pill-purple">외부 env 덮어쓰기 불가 → 전용 PP20 프로파일 필요</span>
+    </div>
+    <p class="sec-desc">실행 경로(<code>batch.sh → node.sh → rank.sh → v10.py → worker.py</code>)상 외부 shell export는 제거되고 <code>v10.py</code>가 덮어씁니다. 모든 플래그를 실제 구현 코드 기준으로 4개 그룹으로 분류했습니다.</p>
+
+    <div class="tabs" role="tablist">
+      <button class="tab-btn active" onclick="showTab('tabA', this)">A. 즉시 시험 가능 (14종)</button>
+      <button class="tab-btn" onclick="showTab('tabB', this)">B. PP20/CP8 일반화 필요 (11종)</button>
+      <button class="tab-btn" onclick="showTab('tabC', this)">C. VPP1·LoopRes 비호환 (17종)</button>
+      <button class="tab-btn" onclick="showTab('tabD', this)">D. 이미 활성·소비자 없음·함정 (15종)</button>
+    </div>
+
+    <div id="tabA" class="tab-panel active">
+      <div class="tbl-wrap"><table>
+        <thead><tr><th>우선순위</th><th>플래그</th><th>실제 동작 및 PP20 CP8 적합성</th><th>구현 근거</th></tr></thead>
+        <tbody>
+          <tr class="row-ok"><td class="num">1</td><td><code>MSA_BWD_CAST_SEQ=1</code></td><td><b>신규 발굴 HBM 대어.</b> FP32 dQ/dK/dV(13 GiB)를 순차 BF16 캐스트 후 즉시 해제 (19.5 → 6.25 GiB 여지)</td><td><code>msa_backward_cutedsl.py:206–213,2902–2934</code></td></tr>
+          <tr class="row-ok"><td class="num">2</td><td><code>PERF_MSA_KERNEL=own</code></td><td>own-block 선택 판정 Triton 융합 (B=1, proxy=8, top16 조건 일치)</td><td><code>flash_msa.py:22–25,305–318</code>, <code>msa_fused.py:78–95</code></td></tr>
+          <tr class="row-ok"><td class="num">3</td><td><code>HJ_EDGE_LAYOUT=1</code></td><td>장문 edge backend BHSD 출력을 활용해 중간 layout 변환 감소</td><td><code>minimax_sparse.py:2017–2045</code></td></tr>
+          <tr class="row-ok"><td class="num">4</td><td><code>LOOPRES_STAGE_EP_SPLITS=1</code></td><td>동적 HybridEP의 CPU split counts를 한 번에 pinned H2D로 전달</td><td><code>moe_chunked_experts.py:213–225,564–576</code></td></tr>
+          <tr class="row-ok"><td class="num">5</td><td><code>LOOPRES_DIRECT_EP_FC2=1</code></td><td>위 split과 함께 사용. FC2 wrapper로 최종 버퍼 직접 기록 (<code>direct/copy</code> 적중률 확인 필수)</td><td><code>moe_chunked_experts.py:257–273,581–595</code>, <code>ep_fc2_out.py:132–227</code></td></tr>
+          <tr class="row-ok"><td class="num">6</td><td><code>HJ_MOE_FAST=1</code></td><td>expert bias count 계산 및 HybridEP signature 체크 비용 축소</td><td><code>router.py:1006–1024</code>, <code>fused_a2a.py:592–601</code></td></tr>
+          <tr class="row-ok"><td class="num">7</td><td><code>PERF_EP_ROUTE=auto</code></td><td>EP8·256 experts·top6·local32 충족. HybridEP ABI 지원 시 int16 compact routing 활성</td><td><code>compact_route.py:55–123</code>, <code>fused_a2a.py:669–690</code></td></tr>
+          <tr><td class="num">8</td><td><code>MEGATRON_MSA_CP_KV_ASYNC=1</code></td><td><b>신규 발굴.</b> CP8 단일 노드에서도 packed K/V 비동기 AG 가능 (중간 버퍼 HBM 확인 선행)</td><td><code>msa_cp_wide.py:85–95,341–363</code></td></tr>
+          <tr><td class="num">9</td><td><code>PERF_V10_NUMA=1</code></td><td>8-GPU PCI/NUMA/cpuset 핀닝 (노드 cpuset 검증 필수, 불일치 시 예외)</td><td><code>v10.py:14–57,190–191</code></td></tr>
+          <tr><td class="num">10</td><td><code>PERF_EP_TAIL=1</code></td><td>2~4 chunks 전환 후 expert 경계 보존하며 chunk 균형 개선</td><td><code>moe_chunked_experts.py:542–557</code>, <code>ep_tail.py:6–30</code></td></tr>
+          <tr><td class="num">11</td><td><code>MSA_BWD_SAL_APPLY_NOMAIN=1</code></td><td>KL 스텝 전용: persistent apply에서 미사용 main grad 버퍼 할당 생략</td><td><code>msa_backward_cutedsl.py:2710–2735</code></td></tr>
+          <tr><td class="num">12</td><td><code>PERF_STREAM_GUARD=1</code></td><td>routing tensor stream lifetime 안전 보호 (속도 이득은 별도 측정)</td><td><code>fused_a2a.py:604–605,663–668</code></td></tr>
+          <tr><td class="num">—</td><td><code>PERF_UNIT_CLIP=1</code></td><td>norm ≤ 0.99일 때 clipping 생략 — 현재 grad norm 최솟값 1.071이라 현 구간 효과 없음</td><td><code>grad_step_guard.py:79–91,189–201</code></td></tr>
+          <tr class="row-red"><td class="num">보류</td><td><code>LOOP_SKIP_CED_P2P=1</code></td><td>동작은 가능하나 <code>PP06</code> 12× fan-out(<code>1,440 GiB/step</code>)으로 <b>오히려 느려질 위험</b> → OFF 유지</td><td><code>loop.py:164–186</code>, <code>loop_skip_p2p.py:1042–1218</code></td></tr>
+        </tbody>
+      </table></div>
+    </div>
+
+    <div id="tabB" class="tab-panel">
+      <div class="tbl-wrap"><table>
+        <thead><tr><th>플래그</th><th>현재 막히는 조건</th><th>필요한 패치 및 근거</th></tr></thead>
+        <tbody>
+          <tr class="row-hi"><td><code>PERF_MSA_RETAIN</code></td><td>PP10 하드코딩 + <b><code>_SLOT_BYTES=520 MiB</code></b>(실제 2,080 MiB) + 정수 key(LoopRes는 tuple key)</td><td><code>flash_msa.py:176–212</code>, <code>loop.py:1230–1235</code> — 동적 PP20 매핑·바이트 예산·tuple key 지원</td></tr>
+          <tr class="row-hi"><td><code>LOOPRES_SKIP_EXPERT_REPLAY=2</code></td><td>커널은 inner FC2 skip 구현 완료, 단 <code>worker.py:192–195</code>가 값 <code>"1"</code>만 허용</td><td><code>moe_chunked_experts.py:439–452</code> — launcher 검증 완화 후 7.6 PFLOP/GPU/step 절감 검증</td></tr>
+          <tr><td><code>MSA_FWD_MEMO=full</code></td><td>전 랭크 무제한 저장 (PP00에서 <b>+81.25 GiB</b>!). <code>MSA_FWD_MEMO_MAX_GIB</code>는 소비자 없음</td><td><code>flash_msa.py:215–238,1397–1404</code> — 단독 ON 금지, per-stage byte cap으로 통합</td></tr>
+          <tr><td><code>HJ_ACT_OFFLOAD</code> / <code>PERF_S4_H2D_SLOTS=2</code></td><td>prefetch depth=1에서 미사용 + <b>768 MiB 제한</b>(현재 hidden 1장이 1.5 GiB)</td><td><code>ckpt_offload.py:519–569,802–810</code> — 1.5 GiB hidden 단위에 맞춰 상한 조정</td></tr>
+          <tr><td><code>PERF_SWA_FOLD=on</code> / <code>PERF_SWA_ASYNC=both</code></td><td>CP16·local ≤ 32,768 rows 제한</td><td><code>cp_swa_halo.py:223–235,485–601</code> — CP8 131,072행 direct packing/fold 일반화 + <code>verify</code> 비교</td></tr>
+          <tr><td><code>PERF_HALO_REPLAY=reuse</code></td><td>PP10 VPP2, non-loop, CP16 전용</td><td><code>cp_swa_halo.py:364–403</code> — 일반 checkpoint 경로에 cache lifetime 추가</td></tr>
+          <tr><td><code>PERF_EP_ADAPT</code></td><td><code>target=196608</code>·동적 chunk 3~4 전용 (현재 131072)</td><td><code>pp_adapt.py:10–21</code> — chunk target 196K/262K 스윕과 연계</td></tr>
+          <tr><td><code>HJ_CP_PREFILL</code> / <code>HJ_CP_OVERLAP</code> / <code>PERF_KV_RAIL</code></td><td>2노드×8 GPU (CP16) 전용</td><td><code>msa_cp_wide.py:201,373–389,505–552</code> — 단일 노드 CP8에서는 우선순위 낮음</td></tr>
+        </tbody>
+      </table></div>
+    </div>
+
+    <div id="tabC" class="tab-panel">
+      <div class="tbl-wrap"><table>
+        <thead><tr><th>플래그 그룹</th><th>비호환 원인 (코드 근거)</th></tr></thead>
+        <tbody>
+          <tr><td><code>HJ_REPLAY_FAST</code>, <code>PERF_ACT_PREFETCH=2</code>, <code>PERF_PP_AHEAD</code>, <code>PERF_V10_PP0</code></td><td>VPP2 interleaved EP-overlap schedule plan 전용 (<code>schedules.py:1715–1825</code>, <code>model_chunk_schedule_plan.py:698–1083</code>)</td></tr>
+          <tr><td><code>HJ_PP_COMPACT</code>, <code>S4_AB=*</code>, <code>PERF_S4_GRAD_TAIL</code></td><td>PP10/12 VPP2 non-loop, overlap P2P, non-batched P2P 전용 (<code>p2p_communication.py:291–319</code>, <code>schedules.py:1037–1054,2331–2349</code>)</td></tr>
+          <tr><td><code>PERF_EP_PREFETCH/JOIN/SHARED/ADD/GRAD_ADD</code>, <code>PERF_V10_EP</code></td><td>fine-grained schedule node + 별도 EP stream 필요; 기존 shared expert overlap과 충돌 (<code>ep_early.py:7–37,126–206</code>)</td></tr>
+          <tr><td><code>PERF_EP_DGRAD/DX/FC2_OUT/SKIP_COPY/WHOLE</code>, <code>PERF_V10_FC2</code></td><td><code>overlap_moe_expert_parallel_comm=true</code>, <code>!loop_unrolled_pp</code>, <code>loop_max_count==1</code> 요구 (<code>ep_dgrad.py:326–353</code>, <code>ep_replay.py:131–150</code>)</td></tr>
+          <tr class="row-red"><td><b>근본 제약 (<code>loop.py:877–888</code>)</b></td><td>Loop 모델이 <code>overlap_moe_expert_parallel_comm</code>, <code>full+block</code> recompute, 일반 <code>cpu_offloading</code>, <code>CUDA graphs</code>를 명시적 <code>ValueError</code>로 거부</td></tr>
+        </tbody>
+      </table></div>
+    </div>
+
+    <div id="tabD" class="tab-panel">
+      <div class="tbl-wrap"><table>
+        <thead><tr><th>플래그</th><th>실제 상태 / 함정 내용</th><th>근거</th></tr></thead>
+        <tbody>
+          <tr class="row-red"><td><code>MSA_BWD_TASK_INTERLEAVE=1</code></td><td><b>치명 정합성 함정!</b> task 재정렬 후 KL reduction이 원본 metadata 참조 → <b>KL 스텝(100마다) 오누적 위험, OFF 고정</b></td><td><code>msa_backward_cutedsl.py:216–229,2747</code>, <code>triton_sparse_kl.py:396–412</code></td></tr>
+          <tr><td><code>PERF_RMS6144</code>, <code>PERF_QK_ROPE</code>, <code>PERF_CP_VIEWS</code>, <code>PERF_PP_DIRECT</code>, <code>PERF_SWA_ROWS</code></td><td>런타임 소비자 없음 — 실제 구현은 <code>HJ_RMSNORM_FAST</code>, <code>HJ_QKNORM_ROPE_FUSED</code>, <code>MEGATRON_MSA_CP_ROWCOPY</code>, <code>LOOP_DIRECT_SKIP_P2P</code>로 <b>이미 활성</b></td><td><code>compute.sh:4–27</code>, <code>attention.py</code></td></tr>
+          <tr><td><code>PERF_EP_FAST</code>, <code>PERF_EP_RADIX</code>, <code>PERF_EP_REPLAY</code>, <code>S4_SPLIT</code>, <code>MSA_FWD_MEMO_MAX_GIB</code></td><td>tar 전체에서 설정 외 소비자 없음 (<code>MSA_FWD_MEMO_MAX_GIB</code>로 HBM 캡 불가!)</td><td><code>v10.py:100–143</code>, <code>flash_msa.py:215–238</code></td></tr>
+          <tr><td><code>PERF_MUON_WINDOW=1</code></td><td><code>optimizer_state_cpu_offload=false</code>라 현재 경로 미진입</td><td><code>optim_state_offload.py:349–359</code></td></tr>
+          <tr><td><code>PERF_V10_SAVE=1</code> / <code>USE_ACT_FUSION_FOR_DENSE</code></td><td><code>SAVE</code>는 <code>OPT_BUCKET_MB∈{128,256,512}</code> 없으면 오류; <code>ACT_FUSION</code>은 ckpt 파라미터 매핑 변경 위험</td><td><code>v10.py:178–181</code>, <code>checkpointing.py:2231</code></td></tr>
+        </tbody>
+      </table></div>
+    </div>
+  </section>
+
+  <!-- SECTION 5: 6 BIG ACTIVE-WORK LEVERS -->
+  <section class="block" id="active">
+    <div class="sec-head">
+      <h2><span class="badge b-teal">PART 5</span> 활성 작업(178.4s)을 23% 이상 깎는 6대 핵심 패치 영역</h2>
+      <span class="pill pill-teal">Wave 2 ~ Wave 3a 핵심 (-40 ~ -55s)</span>
+    </div>
+    <p class="sec-desc">PP 재배치만으로 <code>~250s</code>에 도달한 뒤 <code>170s</code>를 뚫으려면 병목 스테이지의 활성 작업을 <strong>최소 22~32% 추가 절감</strong>해야 합니다. 실제 코드에서 검증된 6대 영역입니다.</p>
+
+    <div class="cards">
+      <div class="opt-card">
+        <div class="opt-top"><h4 class="opt-title">1. Linear-CE Loss-Row Compaction (신규 대어!)</h4><span class="impact imp-ok">LM-head 행 수 -41%</span></div>
+        <div class="ba-list">
+          <div class="ba-row"><span class="ba-tag t-prob">현황</span><span><code>SAVE_LOGITS=0</code>에서 4회 GEMM 수행(<code>989.6 TFLOP/MB</code> → BF16 효율 40~65% 기준 <b>54~88s/step</b>!). 그런데 평균 유효 loss 토큰 비율은 <b>58.6%</b>뿐.</span></div>
+          <div class="ba-row"><span class="ba-tag t-fix">패치</span><span>유효 loss row만 compact해 LM-head GEMM 후 <code>dHidden</code>을 원위치 scatter (loss mask·<code>ignore_index</code>·per-token norm·FP32 dWeight 순서 동치 검증).</span></div>
+          <div class="ba-row"><span class="ba-tag t-res">효과</span><span>PP19 LM-head 시간을 ~41% 줄인 뒤 PP 레이아웃의 <code>L</code> 가중치까지 재최적화 가능.</span></div>
+        </div>
+        <div class="opt-foot"><span>gpt_model.py:798–808 · linear_cross_entropy/cublas/entry.py:98–201</span></div>
+      </div>
+
+      <div class="opt-card">
+        <div class="opt-top"><h4 class="opt-title">2. PP20-Aware MSA Retention 일반화</h4><span class="impact imp-blue">MSA replay 제거</span></div>
+        <div class="ba-list">
+          <div class="ba-row"><span class="ba-tag t-prob">제약</span><span><code>full</code>은 PP00에서 +81.25 GiB로 불가. 기존 <code>PERF_MSA_RETAIN</code>은 520 MiB 캡 + 정수 key라 LoopRes 1M CP8에서 미작동.</span></div>
+          <div class="ba-row"><span class="ba-tag t-fix">패치</span><span><code>rank//48</code> 기반 98층 매핑 + <code>(layer, loop_idx)</code> key + 실제 <code>2.03 GiB/slot</code> 바이트 예산 제어 구현 (여유 8G→3슬롯, 16G→7슬롯, 24G→11슬롯).</span></div>
+          <div class="ba-row"><span class="ba-tag t-warn">유의</span><span>CP K/V AllGather(10.5 GiB/MSA/MB)는 남으므로 main sparse forward replay 절감분만 정확히 계상.</span></div>
+        </div>
+        <div class="opt-foot"><span>flash_msa.py:176–258,1421–1433 · loop.py:1230–1235</span></div>
+      </div>
+
+      <div class="opt-card">
+        <div class="opt-top"><h4 class="opt-title">3. 후반 스테이지 Checkpoint Offload 해제 + 부분 재계산</h4><span class="impact imp-purple">PCIe 스톨 &amp; 4F→3F</span></div>
+        <div class="ba-list">
+          <div class="ba-row"><span class="ba-tag t-prob">현황</span><span><code>PP19</code>는 <code>in-flight=1</code>인데도 일반 hidden 입력 <code>7.5 GiB/MB</code>를 매번 D2H/H2D(<b>1,200 GiB/step</b> → 노출 시 21~32s!). full recompute 전체는 평균 활성의 1/4(<b>44.6s</b> 상한).</span></div>
+          <div class="ba-row"><span class="ba-tag t-fix">패치</span><span>① <code>PP19 → PP18 → PP17</code> 순으로 일반 hidden만 GPU 보존(LoopRes summary/CED offload는 유지) ② <code>full+uniform+1</code> 유지하되 <code>transformer_block.py:1499–1516</code>에 layer별 checkpoint 생략 정책 추가(기본 selective는 MSA <code>x is not None</code> assert 및 <code>vlm_step.py</code> 인자 충돌 회피!).</span></div>
+        </div>
+        <div class="opt-foot"><span>ckpt_offload.py:720–811 · transformer_block.py:1499–1576</span></div>
+      </div>
+
+      <div class="opt-card">
+        <div class="opt-top"><h4 class="opt-title">4. MoE Inner FC2 Skip(<code>=2</code>) &amp; Chunk <code>4→2→1</code> 스윕</h4><span class="impact imp-ok">7.6 PFLOP + GEMM 효율</span></div>
+        <div class="ba-list">
+          <div class="ba-row"><span class="ba-tag t-prob">실측</span><span>960개 랭크 실측 chunk 중앙값은 <code>6회</code>(3~10회). <code>LOOPRES_SKIP_EXPERT_REPLAY=1</code>은 outer replay만 생략하고 chunk backward의 inner FC2 forward는 잔존.</span></div>
+          <div class="ba-row"><span class="ba-tag t-fix">패치</span><span>① <code>worker.py:192–195</code> 검증을 열어 이미 구현된 <b><code>LOOPRES_SKIP_EXPERT_REPLAY=2</code></b> 활성화(~7.6 PFLOP/GPU/step 절감) ② MSA 32G 확보 후 <code>chunk_tokens</code> 확대 및 <code>4→2→1</code> 순차 스윕(1은 wrapper 우회하므로 마지막 검증).</span></div>
+        </div>
+        <div class="opt-foot"><span>moe_chunked_experts.py:439–452,534–537 · experts.py:725–742</span></div>
+      </div>
+
+      <div class="opt-card">
+        <div class="opt-top"><h4 class="opt-title">5. Tied / Untied DDP 버킷 분리 (Tail 절감)</h4><span class="impact imp-blue">불필요 AR 제거</span></div>
+        <div class="ba-list">
+          <div class="ba-row"><span class="ba-tag t-prob">발견</span><span><code>distributed_data_parallel.py:351–376</code>은 버킷 그룹에 tied 파라미터가 <b>하나라도 섞이면 그룹 전체에 <code>force_all_reduce=True</code></b>를 강제해 untied 파라미터까지 full AR 수행.</span></div>
+          <div class="ba-row"><span class="ba-tag t-fix">패치</span><span>Tied 파라미터 전용 버킷 그룹 분리 (단, 두 pass weight drift 0 및 reduction 순서 증명 필수).</span></div>
+          <div class="ba-row"><span class="ba-tag t-warn">참고</span><span><code>ddp.check_for_nan_in_grad=true</code>는 <code>PERF_SKIP_BAD_GRAD=1</code>이 끝단 1회 vote로 모아 처리하므로 <b>유지 권장</b>.</span></div>
+        </div>
+        <div class="opt-foot"><span>distributed_data_parallel.py:96–107,351–376 · grad_step_guard.py:161–201</span></div>
+      </div>
+
+      <div class="opt-card">
+        <div class="opt-top"><h4 class="opt-title">6. SWA Halo CP8 일반화 · MSA Host Fence · Muon 계측</h4><span class="impact imp-teal">72층 누적 절감</span></div>
+        <div class="ba-list">
+          <div class="ba-row"><span class="ba-tag t-fix">SWA</span><span>72개 SWA 층의 <code>index_select/stack/index_copy_</code>를 CP8용 direct row packing + reverse fold로 일반화(<code>PERF_SWA_FOLD=verify</code> 유지).</span></div>
+          <div class="ba-row"><span class="ba-tag t-fix">Fence</span><span><code>reverse_index_cuda.py:362–380</code>의 metadata D2H <code>current_stream.synchronize()</code>와 dynamic HybridEP dispatch host wait(PP19 960회/step) 실측 후 제거.</span></div>
+          <div class="ba-row"><span class="ba-tag t-fix">Muon</span><span><code>MUON_STEP_PROFILE=1</code>로 NS 시간 실측. <code>muon_ns_batch_bytes &gt; 0</code>은 2D SYRK/Polar6 이탈 위험 있어 <code>0/64/128/256 MiB</code> hit율 동시 점검.</span></div>
+        </div>
+        <div class="opt-foot"><span>cp_swa_halo.py:383–633 · reverse_index_cuda.py:362–380 · emerging_optimizers.py:537–575</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 6: BREAKING THE 19.2% BUBBLE -->
+  <section class="block" id="bubble">
+    <div class="sec-head">
+      <h2><span class="badge b-warn">PART 6</span> 19.2% PP 버블 돌파 — 3대 구조적 경로 정밀 비교</h2>
+      <span class="pill pill-warn">Wave 3: 190s → ≤ 170s 결정타</span>
+    </div>
+    <p class="sec-desc">고정 <code>120노드 · CP8 · VPP1 · GBS480</code>에서는 어떤 <code>PP</code>를 택해도 <code>M/PP = 4.0</code>이라 표준 1F1B 버블이 <b>19.19%</b>로 고정됩니다. 후보 1(Peak 60) 기준, 170초를 뚫기 위해 필요한 <b>누적 활성 작업 절감률</b>을 3개 경로별로 정확히 비교했습니다.</p>
+
+    <div class="cards-3">
+      <div class="opt-card">
+        <div class="opt-top"><h4 class="opt-title">경로 A: Zero-Bubble 1F1B (B/W 분리)</h4><span class="impact imp-ok">1순위 추천</span></div>
+        <div class="ba-list">
+          <div class="ba-row"><span class="ba-tag t-fix">원리</span><span>Backward를 <code>dX(B)</code>와 <code>dW(W)</code>로 분리해 <code>dX</code>를 먼저 보내고, 파이프라인 유휴 틈에 <code>W</code>를 채워 넣음. <b>VPP1·Direct Skip-P2P·리프 배치 전부 유지!</b></span></div>
+          <div class="ba-row"><span class="ba-tag t-res">실효치</span><span>단순 W 지연(대기열 1~8) 시뮬레이션: 버블 <code>17.6% → 12.6~13.9%</code>, 충분한 큐 <code>9.3%</code>. 1차 목표 <b>10~14%</b>, 고도화 시 <b>6~8%</b>(3~5%는 단방향 <code>PP16</code> 하한 5.29% 때문에 새 solver 필요).</span></div>
+          <div class="ba-row"><span class="ba-tag t-warn">과제</span><span>TE fused MLP/Attention dX·W 분리, W 대기열 HBM 바이트 예산, W 완료 후 DDP bucket ready 연결.</span></div>
+        </div>
+      </div>
+
+      <div class="opt-card">
+        <div class="opt-top"><h4 class="opt-title">경로 B: VPP2 Interleaved</h4><span class="impact imp-warn">2순위 (함정 주의)</span></div>
+        <div class="ba-list">
+          <div class="ba-row"><span class="ba-tag t-fix">이론</span><span>완전 균등 40-chunk 시 버블 <code>19.2% → 10.6%</code> (-9.6%).</span></div>
+          <div class="ba-row"><span class="ba-tag t-prob">코드 함정</span><span>① <code>VPP&gt;1</code>에서 <b><code>LOOP_DIRECT_SKIP_P2P</code> 자동 비활성</b>(hop-by-hop 복귀) ② <code>loop.py:879</code>가 EP overlap 거부 ③ 물리 Peak 59짜리 단순 40-chunk VPP2는 모의계산 <b>6,367 units로 VPP1 후보 1(5,828)보다 오히려 느림!</b> ④ 초기 rank warmup 58회 + <code>PP19→PP0</code> cross-leaf 추가.</span></div>
+          <div class="ba-row"><span class="ba-tag t-warn">전제</span><span>40-chunk 이벤트 기반 최적화 solver + VPP-aware direct skip 이식 필수.</span></div>
+        </div>
+      </div>
+
+      <div class="opt-card">
+        <div class="opt-top"><h4 class="opt-title">경로 C: GBS 확대 (720 / 960)</h4><span class="impact imp-purple">별도 학습 실험</span></div>
+        <div class="ba-list">
+          <div class="ba-row"><span class="ba-tag t-res">효과</span><span><code>GBS 720 (M=120)</code>: 버블 <b>13.67%</b> (480 환산 <b>-6.4%</b>). <code>GBS 960 (M=160)</code>: 버블 <b>10.61%</b> (480 환산 <b>-9.6%</b>) + 고정 optimizer 비용 분산.</span></div>
+          <div class="ba-row"><span class="ba-tag t-prob">제약</span><span><code>render.py/rank.sh/check.py</code>가 <code>(192, 480)</code> 고정 및 resume 시 GBS 변경 거부. 3-epoch step 수(4,028 → 2,685 / 2,014), LR decay·데이터 순서가 바뀌므로 <b>별도 학습 레시피 검증 필요</b>.</span></div>
+          <div class="ba-row"><span class="ba-tag t-warn">표기</span><span>실제 <code>s/step</code>(232s/296s)과 480샘플 환산 시간(155s/148s)을 반드시 분리 보고.</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="tbl-wrap" style="margin-top:14px">
+      <table>
+        <thead><tr><th>구조 경로 (후보 1 Peak=60, 비중첩 잔여 비용 R=10s 가정)</th><th class="num">256 B/day(169.87s) 달성에 필요한 누적 활성 작업 절감률</th><th>판정</th></tr></thead>
+        <tbody>
+          <tr><td><code>PP20 VPP1</code> 후보 1 유지 (버블 17.6~19.2%)</td><td class="num"><b>≥ 31.7%</b></td><td>커널·재계산만으로 도달 매우 빠듯</td></tr>
+          <tr><td>단순 B/W 분리 (지연 W 1개 초과 시 우선, 버블 13.9%)</td><td class="num"><b>≥ 28.6%</b></td><td>Wave 2 성과 + 부분 재계산 대폭 필요</td></tr>
+          <tr><td>이상적 <code>VPP2</code> (물리 Peak 60 완전 균등, 버블 10.6%)</td><td class="num"><b>≥ 25.8%</b></td><td>40-chunk solver + Direct Skip 이식 전제</td></tr>
+          <tr class="row-ok"><td><b>고도화 Zero-Bubble B/W 분리 (잔여 버블 6%)</b></td><td class="num"><b>≥ 22.0%</b></td><td><b>가장 현실적인 170초 돌파 조합</b></td></tr>
+          <tr class="row-red"><td>단순 40-chunk 불균형 <code>VPP2</code> (6,367 units)</td><td class="num">≥ 37.5%</td><td>역효과 — 절대 금지</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- SECTION 7: WATERFALL & SENSITIVITY -->
+  <section class="block" id="waterfall">
+    <div class="sec-head">
+      <h2><span class="badge b-ok">PART 7</span> 중복 없는 <code>371.50s → 167.84s</code> Waterfall &amp; 실패 조건</h2>
+      <span class="pill pill-ok">u = 0.040144 s/cost unit · 단일 예산 모델</span>
+    </div>
+    <p class="sec-desc">개별 최적화의 절감률을 단순 합산하지 않고, 동일 모형에서 <strong>누적 활성 작업 비율(<code>q</code>) · 잔여 비용(<code>R</code>) · 잔여 버블(<code>b</code>)</strong>을 한 번씩만 차감한 엄격한 Waterfall입니다. (3단계 이후는 실측치가 아닌 <b>필요 목표 예산</b>입니다.)</p>
+
+    <figure class="fig">
+      <svg viewBox="0 0 980 310" role="img" aria-label="Strict Non-Double-Counted Waterfall from 371.50s to 167.84s">
+        <!-- X axis: 0..400s -> x=255..945 (scale 1.725 px/s) -->
+        <!-- Target line at 169.87s -> x = 255 + 169.87*1.725 = 548.0 -->
+        <line x1="548" y1="22" x2="548" y2="274" stroke="#15803D" stroke-width="2" stroke-dasharray="5 4"/>
+        <text x="548" y="15" text-anchor="middle" font-size="11.5" font-weight="800" fill="#15803D">합격선 169.87s (256 B/day)</text>
+
+        <g font-size="12" font-weight="700" fill="currentColor">
+          <!-- Row 0: 371.50 -->
+          <text x="245" y="47" text-anchor="end">0. 현재 Candidate K</text>
+          <rect x="255" y="30" width="640.8" height="24" rx="5" fill="#E11D48"/>
+          <text x="903" y="47" font-family="ui-monospace,monospace" fill="#E11D48">371.50s (117 B/d)</text>
+
+          <!-- Row 1: 250.06 (-121.44) -->
+          <text x="245" y="83" text-anchor="end">1. MSA 32G + 후보 1 PP 재배치</text>
+          <rect x="255" y="66" width="431.4" height="24" rx="5" fill="#2563EB"/>
+          <rect x="686.4" y="66" width="209.4" height="24" rx="5" fill="#2563EB" opacity="0.18" stroke="#2563EB" stroke-dasharray="3 2"/>
+          <text x="791" y="82" text-anchor="middle" font-size="11" fill="#2563EB">-121.44s</text>
+          <text x="903" y="83" font-family="ui-monospace,monospace">250.06s (174 B/d)</text>
+
+          <!-- Row 2: 245.39 (-4.68) -->
+          <text x="245" y="119" text-anchor="end">2. 즉시 가능 커널·플래그 (-2%)</text>
+          <rect x="255" y="102" width="423.3" height="24" rx="5" fill="#3B82F6"/>
+          <text x="686" y="119" font-family="ui-monospace,monospace">245.39s (-4.68s)</text>
+
+          <!-- Row 3: 217.31 (-28.08) -->
+          <text x="245" y="155" text-anchor="end">3. Retention·MoE·Offload·CE (누적 -14%)</text>
+          <rect x="255" y="138" width="374.9" height="24" rx="5" fill="#7C3AED"/>
+          <rect x="629.9" y="138" width="48.4" height="24" rx="5" fill="#7C3AED" opacity="0.2" stroke="#7C3AED" stroke-dasharray="3 2"/>
+          <text x="686" y="155" font-family="ui-monospace,monospace">217.31s (-28.08s · 200 B/d)</text>
+
+          <!-- Row 4: 211.21 (-6.10) -->
+          <text x="245" y="191" text-anchor="end">4. Tied DDP 분리·Muon Tail (R→10s)</text>
+          <rect x="255" y="174" width="364.3" height="24" rx="5" fill="#8B5CF6"/>
+          <text x="627" y="191" font-family="ui-monospace,monospace">211.21s (-6.10s · 206 B/d)</text>
+
+          <!-- Row 5: 190.15 (-21.06) -->
+          <text x="245" y="227" text-anchor="end">5. 추가 Partial Recompute (누적 -23%)</text>
+          <rect x="255" y="210" width="328.0" height="24" rx="5" fill="#0F766E"/>
+          <rect x="583.0" y="210" width="36.3" height="24" rx="5" fill="#0F766E" opacity="0.2" stroke="#0F766E" stroke-dasharray="3 2"/>
+          <text x="627" y="227" font-family="ui-monospace,monospace">190.15s (-21.06s · 229 B/d)</text>
+
+          <!-- Row 6: 167.84 (-22.30) -->
+          <text x="245" y="263" text-anchor="end">6. Zero-Bubble B/W 분리 (버블 6%)</text>
+          <rect x="255" y="246" width="289.5" height="24" rx="5" fill="#15803D"/>
+          <rect x="544.5" y="246" width="38.5" height="24" rx="5" fill="#15803D" opacity="0.22" stroke="#15803D" stroke-dasharray="3 2"/>
+          <text x="591" y="263" font-family="ui-monospace,monospace" fill="#15803D">167.84s (-22.30s · 259.1 B/d ✓)</text>
+        </g>
+        <text x="500" y="298" text-anchor="middle" font-size="11.5" fill="currentColor" opacity="0.7">민감도 (활성 -23%, R=10s 고정): 잔여 버블 6% → 167.84s (통과) · 7% → 169.54s (통과) · 8% → 171.27s (미달) · 10% → 174.86s (미달)</text>
+      </svg>
+      <figcaption>Wave 1(250s) → Wave 2(211s) → Wave 3a(190s) → 도전 목표(167.84s). 170초 경계는 잔여 버블 7% vs 8%로 갈릴 만큼 민감하므로 Wave 2 실측 후 최종 구조 경로를 결정해야 한다.</figcaption>
+    </figure>
+  </section>
+
+  <!-- SECTION 8: WAVE 0-3 PLAN & VERIFICATION GATES -->
+  <section class="block" id="waves">
+    <div class="sec-head">
+      <h2><span class="badge b-blue">PART 8</span> 실행 순서 (Wave 0 → 1 → 2 → 3) &amp; 정합성·운영 게이트</h2>
+      <span class="pill pill-blue">동일 학습 가중치 · 고정 배치 · KL 스텝 필수 포함</span>
+    </div>
+
+    <div class="cards">
+      <div class="opt-card">
+        <div class="opt-top"><h4 class="opt-title">Wave 0 — 120노드 실측 계측 (최우선!)</h4><span class="impact imp-blue">의사결정 근거 확보</span></div>
+        <div class="ba-list">
+          <div class="ba-row"><span class="ba-tag t-fix">도구</span><span>이미 내장된 <code>LOOP_PP_STAGE_PROFILE=1</code> + <code>LOOP_PP_STAGE_PROFILE_ALL_RANKS=1</code> + <code>MUON_STEP_PROFILE=1</code>을 steady-state 전용 프로파일링 릴리스로 실행.</span></div>
+          <div class="ba-row"><span class="ba-tag t-res">필수 측정</span><span>① <b><code>PP19</code> Linear-CE 실측 시간</b>(<code>L=29</code> 오차 확인) ② 20개 스테이지별 F/B/replay 실측표 ③ <code>ckpt_offload_wait_ms</code>, metadata host fence, HybridEP host wait ④ 960랭크 최악 HBM 및 정상/KL 스텝 분리 측정.</span></div>
+        </div>
+      </div>
+
+      <div class="opt-card">
+        <div class="opt-top"><h4 class="opt-title">Wave 1 — HBM 확보 &amp; PP 재배치</h4><span class="impact imp-ok">목표 243 ~ 263 s</span></div>
+        <div class="ba-list">
+          <div class="ba-row"><span class="ba-tag t-fix">순서</span><span>① MSA head-wise early merge(<code>-24~28G</code>) → ② <code>MSA_BWD_CAST_SEQ=1</code> → ③ <code>PERF_MSA_KERNEL=own</code>, <code>HJ_EDGE_LAYOUT=1</code>, <code>STAGE_EP_SPLITS=1</code>, <code>DIRECT_EP_FC2=1</code>, <code>HJ_MOE_FAST=1</code>, <code>EP_ROUTE=auto</code> → ④ 후보 3/2 검증 후 <b>후보 1(Peak 60)</b> 승격.</span></div>
+          <div class="ba-row"><span class="ba-tag t-warn">HBM 기준</span><span>Steady 여유 <b>≥ 8 GiB</b>, KL·ckpt·opt 구간 <b>≥ 4 GiB</b>, 초기화 후 retry 증가 0, <code>PP12~16</code> 최악 rank 기준 판정 (decimal GB vs 178.35 GiB 혼동 주의!).</span></div>
+        </div>
+      </div>
+
+      <div class="opt-card">
+        <div class="opt-top"><h4 class="opt-title">Wave 2 — 활성 작업 8~16% 추가 절감</h4><span class="impact imp-purple">목표 207 ~ 241 s</span></div>
+        <div class="ba-list">
+          <div class="ba-row"><span class="ba-tag t-fix">항목</span><span>① PP19(→18→17) 일반 ckpt GPU 유지 ② PP20-aware MSA retention(바이트 예산·tuple key) ③ <code>LOOPRES_SKIP_EXPERT_REPLAY=2</code> ④ MoE chunk <code>4→2→1</code> ⑤ CP packed async KV AG ⑥ SWA CP8 fold 일반화 ⑦ Tied/untied DDP 버킷 분리 ⑧ <b>Linear-CE loss-row compaction</b>.</span></div>
+          <div class="ba-row"><span class="ba-tag t-res">판정</span><span>동일 레이아웃에서 누적 critical-path 실측으로만 채택.</span></div>
+        </div>
+      </div>
+
+      <div class="opt-card">
+        <div class="opt-top"><h4 class="opt-title">Wave 3 — 버블 돌파 &amp; 170s 도전</h4><span class="impact imp-red">목표 185~206s / 도전 167.8s</span></div>
+        <div class="ba-list">
+          <div class="ba-row"><span class="ba-tag t-fix">1순위</span><span><b>VPP1 기반 Zero-Bubble B/W 분리</b>(MoE→Attention 확장, 바이트 예산 W queue) + 후반 스테이지 SWA/MLP <b>선택적 checkpoint 생략</b>.</span></div>
+          <div class="ba-row"><span class="ba-tag t-fix">대안</span><span>Wave 2에서 활성 절감이 ≥25% 확인되면 VPP2(40-chunk solver + direct skip 이식) 또는 처리량 전용 GBS 확대(720/960) 비교.</span></div>
+        </div>
+      </div>
+    </div>
+
+    <h3>필수 정합성·운영 검증 게이트</h3>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>변경 영역</th><th>필수 검증 항목</th></tr></thead>
+        <tbody>
+          <tr><td>MSA early merge · retention · FSEL</td><td><code>o_main/lse_main</code> bit-exact, own-only/zero-remote 경계, <code>PERF_MSA_MODE=verify</code>, <code>FSEL_VERIFY=1</code> strict, <b>KL 스텝(<code>msa_kl_interval=100</code>) 필수 포함</b></td></tr>
+          <tr><td>MoE splits · FC2 direct · replay=2 · chunks</td><td><code>direct/copy</code> 카운터, FC2 BF16 bit 비교, expert별 grad 누적 순서, 최대 수신 rows(1.31M+) 안전성</td></tr>
+          <tr><td>Selective recompute · DDP · Muon · Schedule</td><td>CED K/V·indexer·shared summary 무결성, tied weight drift 0, deadlock/미완료 W 부재, 20+ 스텝 p50/p95/최악 rank 보고</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="callout-red">
+      <strong>운영 처리량 주의 (Checkpoint 저장 오버헤드):</strong> 현재 <code>async_save=false</code>, <code>save_interval_seconds=10800</code> 설정이므로 정상 스텝이 <code>169초</code>가 나와도 동기 checkpoint 저장 시간 + 100스텝마다의 KL 스텝 비용 때문에 실효 일일 처리량이 <code>256 B/day</code> 아래로 내려갈 수 있습니다. 최종 운영 목표에는 <code>async_save</code> 활성화 또는 추가 스텝 여유분을 반드시 함께 설계해야 합니다.
+    </div>
+  </section>
+
+  <footer>
+    K-EXAONE3 750B LoopRes (k=2, Expert-Tied) 1M SFT · 170s/step 돌파 엔지니어링 로드맵 · 2026-12-15<br/>
+    Antigravity × Codex 6.3 Astra Ultra 공동 읽기 전용 코드 감사 기반 · 공개 배포용 비식별화 완료
+  </footer>
+</div>
+
+<script>
+function toggleTheme(){
+  const r = document.documentElement;
+  const cur = r.getAttribute('data-theme');
+  const dark = cur ? cur === 'dark' : window.matchMedia('(prefers-color-scheme:dark)').matches;
+  r.setAttribute('data-theme', dark ? 'light' : 'dark');
+}
+function showTab(id, btn){
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  btn.classList.add('active');
+}
+</script>
+</body>
+</html>
