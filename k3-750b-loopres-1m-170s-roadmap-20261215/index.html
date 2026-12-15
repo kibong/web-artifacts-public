@@ -1040,6 +1040,20 @@ footer{text-align:center;color:var(--muted);font-size:12.5px;margin-top:28px;pad
               • <b>현재 16 GPU 가동</b>: 2노드 병렬로 <b>최적화 후(Post-Opt) 심층 CUDA 커널 프로파일링</b> 진행 중(노드 A: <code>5L+2MSA</code> <code>ush/mixed × c16/c2</code>, 노드 B: <code>PP19 4L+1MSA+CE</code>). 남은 <code>2,073 ms/MB</code> 내부의 잔여 커널·통신·호스트 동기화 병목을 해부해 Wave 3 / Patch 9+ 타깃을 확정할 예정.
             </td>
           </tr>
+          <tr>
+            <td class="num">01:30</td>
+            <td><span class="pill pill-ok">커널 프로파일·PCIe 실측</span> Post-Opt 프로파일 완료 &amp; 실학습 동일 PCIe 스톨 <code>-88.7 ms/MB</code> 입증</td>
+            <td>
+              • <b>최적화 후(Post-Opt) 심층 CUDA 커널 프로파일링 완료 (<code>5L+2MSA</code> · <code>PP19</code>, 8×B200)</b>:<br/>
+              &nbsp;&nbsp;- Patch 8 적용 후 SWA Halo 비중은 <b><code>10.3 ~ 15.2 ms/MB</code> (0.4~0.7%)</b>로 완전 소멸. 잔여 핵심 구성은 MoE GroupedGEMM(<code>~493ms</code>), Dense MXFP8 GEMM(<code>~442ms</code>), HybridEP NVLink(<code>~292ms</code>), 그리고 <b><code>recompute_input_cpu_offload</code>의 PCIe D2H+H2D(<code>305~408 ms/MB</code>)</b>.<br/>
+              &nbsp;&nbsp;- 프로파일러가 이전 혼합 SFT 보정에서 <code>qk_layernorm=False</code>로 인한 TE <code>fused_rope</code> 폴백을 즉시 포착 → 120노드 실학습 동일 <b><code>qk_layernorm=True + no_rope_freq=msa_freq</code> (26 MSA 전층 NoPE + <code>HJ_QKNORM_ROPE_FUSED=1</code>)</b> 조건으로 전 스테이지 재보정 실시.<br/>
+              • <b>실학습 동일(<code>QK-Norm + NoPE</code>) 혼합 SFT 전 스테이지 &amp; 노출 PCIe 스톨 실측 (8×B200, <code>check_val</code> 100% 일치)</b>:<br/>
+              &nbsp;&nbsp;- <code>5L+1MSA</code> (혼합): <b><code>2028.4 ms/MB</code></b> (<code>pk 60.1/85.2G</code>), <code>PP00 E+4L</code>: <b><code>2144.7 ms/MB</code></b> (<code>pk 54.9/74.0G</code>).<br/>
+              &nbsp;&nbsp;- <b><code>5L+2MSA</code> 노출 PCIe 스톨 직접 분해</b>: <code>offload_d1 2317.3ms</code> vs <code>offload_d2 2310.9ms (-6.4ms)</code> vs <b><code>no_offload(Patch 4b) 2228.6ms (-88.7 ms/MB, -3.8%, 1F1B -8.8s/step)</code></b> — 피크 HBM 증분은 단 <b><code>+3.0 GiB</code></b>(<code>87.6 → 90.6G</code>).<br/>
+              &nbsp;&nbsp;- <b><code>PP19 4L+CE</code></b>: <code>offload_d1 2286.8ms</code> → <b><code>no_offload 2215.6ms (-71.2 ms/MB, 1F1B -7.1s, +1.5 GiB)</code></b>; <b><code>PP19 3L+CE no_offload</code></b>는 <b><code>1897.7 ms/MB</code></b>(<code>pk 54.6/75.7G</code>)로 <code>5L+1MSA</code> 아래로 여유 확보.<br/>
+              • <b>현재 16 GPU 가동</b>: 초단문 <code>5L+2MSA no_offload</code> 마지막 런 완료 직전. 완료 즉시 <b>① <code>batch_p2p_sync=False</code> / <code>overlap_p2p_comm</code> / <code>LOOP_SKIP_P2P_WINDOW</code> 2노드 16×B200 통신 최적화 스윕</b> 및 <b>② Muon 옵티마이저 + <code>PERF_UNIT_CLIP=1</code> + <code>PERF_MUON_WINDOW=1</code> 실측</b> 트랙으로 착수 예정.
+            </td>
+          </tr>
         </tbody>
       </table>
     </div>
