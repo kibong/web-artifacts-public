@@ -1168,6 +1168,16 @@ footer{text-align:center;color:var(--muted);font-size:12.5px;margin-top:28px;pad
               • <b>배포 번들 &amp; 가이드 최신화 완료 + 현재 16 GPU 가동</b>: <code>/data1/exaone/bong/k3_170s_opt/README.md</code> 전면 개편 및 3개 레포 패치(<code>git apply --check</code> 0-conflict, 14개 <code>.py</code> <code>py_compile</code> 통과) 재출력 완료. 현재 미수정 원본 <code>runtime.tar.gz</code> 클린 해제 → 3개 <code>.patch</code> 적용 → CUDA 확장 클린 빌드 → 2노드 16×B200 <code>OFF vs ON</code> 정합성·속도 최종 회귀 테스트 실행 중.
             </td>
           </tr>
+          <tr>
+            <td class="num">06:30</td>
+            <td><span class="pill pill-ok">클린 타르볼 회귀 통과</span> 원본 <code>runtime.tar.gz</code> 패치 적용·클린 빌드 <code>OFF vs ON</code> 6자리 일치</td>
+            <td>
+              • <b>미수정 원본 <code>runtime.tar.gz</code> 클린 배포 리허설(<code>verify_fresh_tarball_apply.sh</code>) 100% 통과</b>:<br/>
+              &nbsp;&nbsp;- 원본 압축 해제 → 3개 <code>.patch</code> 파일 실전 적용(<code>patch -p1</code>, <b><code>0 fuzz / 0 reject</code></b>) → 수정 <code>.py</code> 14개 전수 <code>py_compile</code> 통과 → 신규 <code>TORCH_EXTENSIONS_DIR</code>에서 <code>reverse_index_cuda.cu</code> 클린 JIT 빌드 완료.<br/>
+              &nbsp;&nbsp;- <b>2노드 16×B200 실학습 동일(<code>QK-Norm+NoPE</code>) 4-MB 혼합 SFT 검증</b>: <b><code>fresh_apply_OFF (16.16s)</code> vs <code>fresh_apply_ON (14.55s, -9.93%)</code></b>, <b><code>lm_loss=[13.170556, 13.170951]</code> 6자리 완전 일치</b>, <code>retries=0</code>, <code>drift=0.0</code>, <code>PP0/PP1</code> reserved HBM 모두 기준선 이하 확인(임시 디렉터리 자동 정리 완료).<br/>
+              • <b>현재 16 GPU 가동</b>: 2노드 16×B200 <b>실전 극한 엣지케이스 5종 스위트</b> 실행 중 — ① 단일 1M 문서(<code>1×1M</code>) + 95% 프롬프트 마스크(CP 7/8 랭크 유효 토큰 0개 극한 조건: <code>edge1_base</code> 완료, <code>edge1_opt</code> 진행 중), ② 초극단 패킹(<code>4096×256</code>, SWA <code>_MAX_SEGMENTS</code> 분할), ③ Tier-1 + Patch 6(1-SWA) + KL 스텝 동시 결합. 완료 즉시 <b>50스텝(각 4억 토큰) Baseline OFF vs Tier-1 ON 장기 수렴 궤적 일치성 검증</b>으로 자동 연계 예정.
+            </td>
+          </tr>
         </tbody>
       </table>
     </div>
