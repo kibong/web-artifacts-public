@@ -1131,6 +1131,17 @@ footer{text-align:center;color:var(--muted);font-size:12.5px;margin-top:28px;pad
               • <b>실전 결론</b>: 120노드에서는 <b><code>moe_expert_chunk_recompute=True</code> + <code>chunks=16</code> + <code>LOOPRES_SKIP_EXPERT_REPLAY=2</code> (Tier-1 0-HBM)</b>가 unchunked와 동등한 속도를 내면서 <b>HBM <code>-32.6 GiB</code>를 절약</b>하는 절대 우위 구성. 잔여 4개 런(<code>A2_base</code> + 초단문 3개) 완료 후 다음 트랙(<code>VPP=2</code> 2노드 16×B200 실측 HBM/속도 타당성 검증) 착수 예정.
             </td>
           </tr>
+          <tr>
+            <td class="num">05:00</td>
+            <td><span class="pill pill-ok">8-MB ABBA·초단문 -17.0%</span> 혼합 ABBA 0.15% 대칭 확정 &amp; 초단문 8-MB <code>-17.0%</code> 실증</td>
+            <td>
+              • <b>2노드 16×B200 실학습 동일(<code>QK-Norm+NoPE</code>) 8-MB 혼합 SFT ABBA 대칭 확정</b>: <code>A1_base 31.45s (step2 29.25s)</code> vs <code>A2_base 31.38s (step2 29.21s)</code> — <b>ABBA 재현 오차 0.15%</b>. 기준선 평균 <code>29.23s</code> 대비 <b>Tier-1 0-HBM <code>B1_opt_c16</code> <code>25.95s (-11.2%)</code></b>, <code>PP1 -4.7 GiB</code>, <code>retries=0</code>, <code>drift=0.0</code>, <code>lm_loss=[13.170592, 13.170545]</code> 6자리 완전 일치.<br/>
+              • <b>2노드 16×B200 실학습 동일 8-MB 초단문 SFT(<code>2048×512</code>) E2E 실측 (8/9 완료)</b>:<br/>
+              &nbsp;&nbsp;- <code>A_base_ush</code>: <code>mean=28.61s, step2=26.95s</code> (<code>PP0 94.2G / PP1 94.7G</code>).<br/>
+              &nbsp;&nbsp;- <b><code>B1_opt_c4_mcrOFF_ush</code></b>: <b><code>mean=25.07s (-12.4%), step2=22.37s (-17.0%!)</code></b>, <code>retries=0</code>, <code>drift=0.0</code>, <code>lm_loss=[13.171585, 13.171215]</code> 6자리 완전 일치.<br/>
+              • <b>현재 16 GPU 가동</b>: 9번 마지막 런(<code>B2_opt_c1_mcrOFF_ush</code>) 완료 직전(~1분 남음). 완료 즉시 <b>2노드 16×B200 <code>VPP=2</code> (<code>overlap_p2p_comm=True</code> 포함) vs <code>VPP=1</code> 실측 HBM·속도 타당성 비교</b> 착수 예정.
+            </td>
+          </tr>
         </tbody>
       </table>
     </div>
