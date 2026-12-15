@@ -113,6 +113,23 @@ index 2310457..65c950b 100644
      if (
          "NCCL_NVLS_ENABLE" not in os.environ
          or cfg.enable_nccl_nvls
+diff --git a/python/sglang/srt/layers/moe/mega_moe.py b/python/sglang/srt/layers/moe/mega_moe.py
+index c678b84..ed5a3d7 100644
+--- a/python/sglang/srt/layers/moe/mega_moe.py
++++ b/python/sglang/srt/layers/moe/mega_moe.py
+@@ -378,6 +378,12 @@ def forward_mega_moe(
+         and moe.num_fused_shared_experts == 0
+         and num_tokens > 0
+         and get_is_capture_mode()
++        # SM100/SM103 MegaMoE launches a whole-grid persistent 2-CTA clustered
++        # kernel with software grid_sync + NVLink barrier; running it on
++        # alt_stream concurrently with FlashInfer persistent/split-K shared
++        # expert GEMMs on current_stream causes an SM co-scheduling deadlock
++        # when shared experts are unfused (e.g. --enable-w4a4-mxfp4-megamoe).
++        and not is_sm100_supported()
+     )
+ 
+     if fork_mega_moe:
 diff --git a/python/sglang/srt/managers/dsv41_prefill_coalescer.py b/python/sglang/srt/managers/dsv41_prefill_coalescer.py
 new file mode 100644
 index 0000000..49fa0b2
@@ -336,7 +353,7 @@ index 0000000..49fa0b2
 +        return True, 0
 +    return False, prev_delay_passes + 1
 diff --git a/python/sglang/srt/managers/scheduler.py b/python/sglang/srt/managers/scheduler.py
-index 7870216..8ffcfd3 100644
+index 7870216..2e5db26 100644
 --- a/python/sglang/srt/managers/scheduler.py
 +++ b/python/sglang/srt/managers/scheduler.py
 @@ -285,10 +285,16 @@ from sglang.srt.managers.scheduler_components.checkpoint_manager import (
@@ -593,7 +610,7 @@ index 7870216..8ffcfd3 100644
              )
          ):
              return None, running_batch
-@@ -5379,21 +5566,65 @@ class Scheduler(
+@@ -5379,21 +5566,80 @@ class Scheduler(
              return None, running_batch
  
          # After the early returns, so a full-batch pass does not scan the queue.
@@ -634,13 +651,28 @@ index 7870216..8ffcfd3 100644
 +            and not self.enable_priority_preemption
 +        ):
 +            cfg = self._dsv41_coalesce_cfg
-+            delay_timeout = (
-+                cfg.max_delay_ms > 0.0
-+                and self._dsv41_coalesce_delay_passes > 0
-+                and (time.perf_counter() - self._dsv41_coalesce_delay_start_time)
-+                * 1000.0
-+                >= cfg.max_delay_ms
-+            )
++            delay_timeout = False
++            if cfg.max_delay_ms > 0.0 and self._dsv41_coalesce_delay_passes > 0:
++                delay_timeout = (
++                    (time.perf_counter() - self._dsv41_coalesce_delay_start_time)
++                    * 1000.0
++                    >= cfg.max_delay_ms
++                )
++                # Synchronize wall-clock timeout across TP/CP ranks of this
++                # replica so timer jitter never splits ranks into DECODE vs EXTEND.
++                if (
++                    self.dp_tp_cpu_group is not None
++                    and torch.distributed.is_available()
++                    and torch.distributed.is_initialized()
++                    and torch.distributed.get_world_size(group=self.dp_tp_cpu_group) > 1
++                ):
++                    flag = torch.tensor([int(delay_timeout)], dtype=torch.int32)
++                    torch.distributed.all_reduce(
++                        flag,
++                        op=torch.distributed.ReduceOp.MAX,
++                        group=self.dp_tp_cpu_group,
++                    )
++                    delay_timeout = bool(flag.item())
 +            waiting_uncached = sum(
 +                prefill_work(self.tree_cache, r) for r in self.waiting_queue
 +            )
@@ -673,3 +705,95 @@ index 7870216..8ffcfd3 100644
  
          if TEST_RETRACT and running_bs > TEST_RETRACT_NO_PREFILL_BS:
              # If we are testing retraction and the running batch size exceeds
+diff --git a/python/sglang/srt/managers/scheduler_components/dp_attn.py b/python/sglang/srt/managers/scheduler_components/dp_attn.py
+index ac232c2..c9dc3d6 100644
+--- a/python/sglang/srt/managers/scheduler_components/dp_attn.py
++++ b/python/sglang/srt/managers/scheduler_components/dp_attn.py
+@@ -25,6 +25,9 @@ from sglang.srt.managers.scheduler_components.metrics_reporter import (
+ from sglang.srt.managers.scheduler_components.recv_skipper import (
+     SchedulerRecvSkipper,
+ )
++from sglang.srt.managers.scheduler_components.shm_tag_exchange import (
++    get_shm_exchange,
++)
+ from sglang.srt.managers.utils import is_health_check_generate_req
+ from sglang.srt.mem_cache.allocator import BaseTokenToKVPoolAllocator
+ from sglang.srt.mem_cache.base_prefix_cache import BasePrefixCache
+@@ -66,23 +69,72 @@ MLP_SYNC_CARRIES_DRAIN_STATE = True
+ DRAIN_STATE_NO_LISTENER = 8
+ 
+ 
++def _pack_i64_row_for_shm(values: list[int]) -> list[int]:
++    """Split each signed 64-bit int into two unsigned 32-bit halves (< 2^40)."""
++    packed: list[int] = []
++    for v in values:
++        u = v & 0xFFFFFFFFFFFFFFFF
++        packed.append(u & 0xFFFFFFFF)
++        packed.append(u >> 32)
++    return packed
++
++
++def _unpack_i64_table_from_shm(table: list[list[int]]) -> list[int]:
++    """Reconstruct exact signed 64-bit ints from two unsigned 32-bit halves."""
++    out: list[int] = []
++    for row in table:
++        for i in range(0, len(row), 2):
++            val = row[i] | (row[i + 1] << 32)
++            if val >= 0x8000000000000000:
++                val -= 0x10000000000000000
++            out.append(val)
++    return out
++
++
+ def exchange_sync_rows(
+     global_flat: torch.Tensor,
+     local_row: torch.Tensor,
+     group: torch.distributed.ProcessGroup,
+ ) -> None:
+     """Fill ``global_flat`` with every rank's ``local_row`` in group-rank order,
+-    like ``all_gather_single``. On gloo the all-gather is a ring of world_size - 1
+-    serial hops; gather + broadcast is one hop plus a log-depth tree. At two
+-    ranks the ring is the single hop, so it stays."""
++    like ``all_gather_single``. On single-node CPU groups with
++    ``SGLANG_OPT_SCHEDULER_SHM_SYNC=1``, uses ``ShmTagExchange`` in /dev/shm
++    (avoiding multi-ms Gloo gather+broadcast TCP stalls in Docker/cloud hosts).
++    Otherwise uses gather + broadcast on gloo (or ring all_gather at <=2 ranks)."""
+     world_size = torch.distributed.get_world_size(group)
++    row_len = local_row.numel()
+     # An elastic group can count fewer ranks than the buffer has slots after a fault.
+-    narrowed = global_flat.numel() != world_size * local_row.numel()
++    narrowed = global_flat.numel() != world_size * row_len
++    if (
++        local_row.device.type == "cpu"
++        and global_flat.device.type == "cpu"
++        and world_size > 1
++        and not narrowed
++        and row_len > 0
++        and local_row.dtype in (torch.int64, torch.int32)
++        and global_flat.dtype == local_row.dtype
++    ):
++        exchange = get_shm_exchange(
++            group,
++            kind=f"sr{row_len}",
++            multihost=envs.SGLANG_OPT_SCHEDULER_SHM_SYNC_MULTIHOST.get(),
++            width=2 * row_len,
++        )
++        if exchange is not None:
++            table = exchange.allgather(
++                _pack_i64_row_for_shm(local_row.reshape(-1).tolist())
++            )
++            global_flat.copy_(
++                torch.tensor(
++                    _unpack_i64_table_from_shm(table), dtype=global_flat.dtype
++                )
++            )
++            return
+     if local_row.device.type != "cpu" or world_size <= 2 or narrowed:
+         all_gather_single(global_flat, local_row, group=group)
+         return
+     root = torch.distributed.get_global_rank(group, 0)
+-    rows = global_flat.view(world_size, local_row.numel())
++    rows = global_flat.view(world_size, row_len)
+     if torch.distributed.get_rank(group) == 0:
+         torch.distributed.gather(
+             local_row, gather_list=list(rows.unbind(0)), dst=root, group=group

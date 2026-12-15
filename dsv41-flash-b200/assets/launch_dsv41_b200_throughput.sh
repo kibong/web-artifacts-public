@@ -4,6 +4,7 @@
 # Container: lmsysorg/sglang:nightly-dev-cu13-20261215-2e64d25d (CUDA 13.4.1, FlashInfer 0.7.7, DeepGEMM 0.3.0)
 # Prerequisite: git -C /sgl-workspace/sglang apply dsv41_b200_b300_opt.patch
 set -euo pipefail
+ulimit -n 65536 || true
 
 MODEL_DIR="${MODEL_DIR:-/path/to/DeepSeek-V4.1-Flash-1214}"
 CACHE_DIR="${CACHE_DIR:-/local/scratch/dsv41_opt}"
@@ -12,10 +13,14 @@ WORKER_PORT="${WORKER_PORT:-30100}"
 ADMIN_API_KEY="${ADMIN_API_KEY:-changeme}"
 HOST="${HOST:-0.0.0.0}"
 
-# Use DSPARK_BLOCK_SIZE=4 for Agentic/Mixed/Ultra-Scale overall optimum, or 5 for cold Bulk/Longctx peak
+# Use DSPARK_BLOCK_SIZE=4 for Agentic/Mixed/Ultra-Scale/Reasoning overall optimum, or 5 for cold Bulk/Longctx peak
 DSPARK_BLOCK_SIZE="${DSPARK_BLOCK_SIZE:-4}"
 RESERVED_SMS="${RESERVED_SMS:-4}"
 MAX_RUNNING_REQS="${MAX_RUNNING_REQS:-1024}"
+TOKENIZER_WORKERS="${TOKENIZER_WORKERS:-8}"
+DETOKENIZER_WORKERS="${DETOKENIZER_WORKERS:-8}"
+BATCH_NOTIFY_SIZE="${BATCH_NOTIFY_SIZE:-64}"
+STREAM_INTERVAL="${STREAM_INTERVAL:-1}"
 
 mkdir -p "${CACHE_DIR}"/{triton,flashinfer,inductor,cuda,tvm,tilelang,xdg,home,tmp}
 export HOME="${CACHE_DIR}/home"
@@ -28,6 +33,8 @@ export TVM_FFI_CACHE_DIR="${CACHE_DIR}/tvm"
 export TILELANG_CACHE_DIR="${CACHE_DIR}/tilelang"
 export TMPDIR="${CACHE_DIR}/tmp"
 export UV_LINK_MODE=copy
+export GLOO_SOCKET_IFNAME="${GLOO_SOCKET_IFNAME:-lo}"
+export NCCL_SOCKET_IFNAME="${NCCL_SOCKET_IFNAME:-lo}"
 
 # Core Blackwell SM100 Optimizations (lossless verified on real weights)
 export SGLANG_ENABLE_NV_MEGA_RUNTIME_OPTIMIZATION=1
@@ -68,12 +75,11 @@ trap cleanup EXIT
 
 (
   until curl -fsS "http://127.0.0.1:${WORKER_PORT}/health" >/dev/null 2>&1; do sleep 2; done
-  exec sgl-router --host "${HOST}" --port "${ROUTER_PORT}" \
+  exec sgl-router --model-id deepseek-ai/DeepSeek-V4.1-Flash-1214 --disable-input-ids-forwarding --host "${HOST}" --port "${ROUTER_PORT}" \
     --worker-urls "http://127.0.0.1:${WORKER_PORT}" \
     --dp-aware --policy cache_aware \
     --dp-rank-policy least_tokens \
     --cache-affinity-min-matched-tokens 512 \
-    --cache-switch-margin-tokens 2048 \
     --tokenizer-l1-cache-mb 512 \
     --tokenizer-path "${MODEL_DIR}/tokenizer.json" \
     --shutdown-drain-secs 0
@@ -85,7 +91,13 @@ python3 -m sglang.launch_server \
   --served-model-name deepseek-ai/DeepSeek-V4.1-Flash-1214 \
   --trust-remote-code \
   --host "${HOST}" --port "${WORKER_PORT}" \
-  --tp-size 8 --attn-dp-size 8 --ep-size 8 \
+  --tp-size 8 --attn-dp-size 8 --ep-size 8 --enable-dp-lm-head \
+  --enable-dp-attention-local-control-broadcast \
+  --tokenizer-worker-num "${TOKENIZER_WORKERS}" \
+  --detokenizer-worker-num "${DETOKENIZER_WORKERS}" \
+  --enable-http-worker-reuseport \
+  --batch-notify-size "${BATCH_NOTIFY_SIZE}" \
+  --stream-interval "${STREAM_INTERVAL}" \
   --dsv4-attn-backend flashmla_mega \
   --moe-a2a-backend megamoe \
   --dsa-topk-backend flashinfer \

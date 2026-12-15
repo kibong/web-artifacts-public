@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
-# DeepSeek-V4.1-Flash-1214 (763B) — 8x HGX B300 (SM103, 288 GiB HBM3e, 160 SMs) Execution Launcher
+# DeepSeek-V4.1-Flash-1214 (763B) — 8x HGX B300 SXM6 AC (SM103, 148 SMs, 267.7 GiB usable / 288 GB nominal) Launcher
 # Profiles (PROFILE=...):
-#   reasoning  (default) : 1x DP8·EP8 + GPU Engram (~198 GiB KV/GPU) tuned for non-agentic long-output (4K-32K, c256-c1024)
+#   reasoning  (default) : 1x DP8·EP8 + GPU Engram (~178 GiB KV/GPU) tuned for non-agentic long-output (4K-128K, c256-c1024)
 #   throughput           : 1x DP8·EP8 + GPU Engram + tuned P1 Coalescer for mixed Agentic / Bulk / Ultra-Long
-#   interactive          : 2x TP4·EP4 + trtllm + GPU-Resident Engram UNLOCKED (~140 GiB KV/GPU!)
-#   quad_dp2             : 4x DP2·EP2 + CPU THP Engram (~122 GiB KV/GPU, B300-only topology)
+#   interactive          : 2x TP4·EP4 + trtllm + GPU-Resident Engram UNLOCKED (~120 GiB KV/GPU!)
+#   quad_dp2             : 4x DP2·EP2 + CPU THP Engram (~102 GiB KV/GPU, B300-only topology)
 #
 # Guardrail: ALWAYS use a dedicated SM103 local NVMe CACHE_DIR (NEVER share B200 SM100 caches!).
 set -euo pipefail
+ulimit -n 65536 || true
 
 PROFILE="${PROFILE:-reasoning}"
 MODEL_DIR="${MODEL_DIR:-/path/to/DeepSeek-V4.1-Flash-1214}"
@@ -15,6 +16,9 @@ CACHE_DIR="${CACHE_DIR:-/local/scratch/dsv41_opt_sm103}"
 ROUTER_PORT="${ROUTER_PORT:-30000}"
 ADMIN_API_KEY="${ADMIN_API_KEY:-changeme}"
 HOST="${HOST:-0.0.0.0}"
+TOKENIZER_WORKERS="${TOKENIZER_WORKERS:-8}"
+DETOKENIZER_WORKERS="${DETOKENIZER_WORKERS:-8}"
+BATCH_NOTIFY_SIZE="${BATCH_NOTIFY_SIZE:-64}"
 
 mkdir -p "${CACHE_DIR}"/{triton,flashinfer,inductor,cuda,tvm,tilelang,xdg,home,tmp}
 export HOME="${CACHE_DIR}/home"
@@ -27,6 +31,8 @@ export TVM_FFI_CACHE_DIR="${CACHE_DIR}/tvm"
 export TILELANG_CACHE_DIR="${CACHE_DIR}/tilelang"
 export TMPDIR="${CACHE_DIR}/tmp"
 export UV_LINK_MODE=copy
+export GLOO_SOCKET_IFNAME="${GLOO_SOCKET_IFNAME:-lo}"
+export NCCL_SOCKET_IFNAME="${NCCL_SOCKET_IFNAME:-lo}"
 
 export SGLANG_ENABLE_NV_MEGA_RUNTIME_OPTIMIZATION=1
 export SGLANG_OPT_DSV41_MEGA_MHC_PREFILL=0   # GUARDRAIL: NEVER set 1
@@ -62,19 +68,23 @@ case "${PROFILE}" in
     python3 -m sglang.launch_server \
       --model-path "${MODEL_DIR}" --served-model-name deepseek-ai/DeepSeek-V4.1-Flash-1214 --trust-remote-code \
       --host "${HOST}" --port 30100 \
-      --tp-size 8 --attn-dp-size 8 --ep-size 8 \
+      --tp-size 8 --attn-dp-size 8 --ep-size 8 --enable-dp-lm-head \
+      --enable-dp-attention-local-control-broadcast \
+      --tokenizer-worker-num "${TOKENIZER_WORKERS}" --detokenizer-worker-num "${DETOKENIZER_WORKERS}" \
+      --enable-http-worker-reuseport --batch-notify-size "${BATCH_NOTIFY_SIZE}" \
+      --stream-interval "${STREAM_INTERVAL:-8}" \
       --dsv4-attn-backend flashmla_mega --moe-a2a-backend megamoe --dsa-topk-backend flashinfer \
       --chunked-prefill-size 65536 --max-running-requests "${MAX_RUNNING_REQS:-1024}" \
-      --mem-fraction-static 0.85 --cuda-graph-max-bs-decode "${CG_MAX_BS:-128}" \
+      --mem-fraction-static 0.85 --cuda-graph-max-bs-decode "${CG_MAX_BS:-256}" \
       --kv-events-config '{"publisher":"zmq","endpoint":"tcp://*:5557"}' --load-publish-endpoint auto \
       --speculative-algorithm DSPARK --speculative-draft-model-path "${MODEL_DIR}" \
       --speculative-dspark-block-size "${DSPARK_BLOCK_SIZE:-4}" \
       --admin-api-key "${ADMIN_API_KEY}" --enable-metrics &
     PIDS+=("$!")
     until curl -fsS "http://127.0.0.1:30100/health" >/dev/null 2>&1; do sleep 2; done
-    sgl-router --host "${HOST}" --port "${ROUTER_PORT}" --worker-urls "http://127.0.0.1:30100" \
+    sgl-router --model-id deepseek-ai/DeepSeek-V4.1-Flash-1214 --disable-input-ids-forwarding --host "${HOST}" --port "${ROUTER_PORT}" --worker-urls "http://127.0.0.1:30100" \
       --dp-aware --policy cache_aware --dp-rank-policy least_tokens \
-      --cache-affinity-min-matched-tokens 512 --cache-switch-margin-tokens 2048 \
+      --cache-affinity-min-matched-tokens 512 \
       --tokenizer-l1-cache-mb 512 --tokenizer-path "${MODEL_DIR}/tokenizer.json" \
       --request-timeout-secs "${REQUEST_TIMEOUT_SECS:-3600}" \
       --stream-idle-timeout-secs 600 \
@@ -87,7 +97,7 @@ case "${PROFILE}" in
   throughput)
     export SGLANG_OPT_DEEPGEMM_MEGA_GATE=1
     export SGLANG_OPT_DEEPGEMM_MEGA_MOE_LOCALIZE=1
-    export SGLANG_OPT_DEEPGEMM_MEGA_MOE_RESERVED_SMS="${RESERVED_SMS:-4}"  # Sweep {4,6} on 160-SM B300
+    export SGLANG_OPT_DEEPGEMM_MEGA_MOE_RESERVED_SMS="${RESERVED_SMS:-4}"  # Sweep {4,6,8} on 148-SM B300
     export SGLANG_ENABLE_DP_SPEC_PREFILL_COORDINATION=1
     export SGLANG_DSV41_PREFILL_COALESCE=1
     export SGLANG_DSV41_PREFILL_COALESCE_MIN_RUNNING=4
@@ -99,7 +109,11 @@ case "${PROFILE}" in
     python3 -m sglang.launch_server \
       --model-path "${MODEL_DIR}" --served-model-name deepseek-ai/DeepSeek-V4.1-Flash-1214 --trust-remote-code \
       --host "${HOST}" --port 30100 \
-      --tp-size 8 --attn-dp-size 8 --ep-size 8 \
+      --tp-size 8 --attn-dp-size 8 --ep-size 8 --enable-dp-lm-head \
+      --enable-dp-attention-local-control-broadcast \
+      --tokenizer-worker-num "${TOKENIZER_WORKERS}" --detokenizer-worker-num "${DETOKENIZER_WORKERS}" \
+      --enable-http-worker-reuseport --batch-notify-size "${BATCH_NOTIFY_SIZE}" \
+      --stream-interval "${STREAM_INTERVAL:-1}" \
       --dsv4-attn-backend flashmla_mega --moe-a2a-backend megamoe --dsa-topk-backend flashinfer \
       --chunked-prefill-size 65536 --max-running-requests 1024 --mem-fraction-static 0.85 --cuda-graph-max-bs-decode "${CG_MAX_BS:-256}" \
       --kv-events-config '{"publisher":"zmq","endpoint":"tcp://*:5557"}' --load-publish-endpoint auto \
@@ -107,18 +121,18 @@ case "${PROFILE}" in
       --admin-api-key "${ADMIN_API_KEY}" --enable-metrics &
     PIDS+=("$!")
     until curl -fsS "http://127.0.0.1:30100/health" >/dev/null 2>&1; do sleep 2; done
-    sgl-router --host "${HOST}" --port "${ROUTER_PORT}" --worker-urls "http://127.0.0.1:30100" \
+    sgl-router --model-id deepseek-ai/DeepSeek-V4.1-Flash-1214 --disable-input-ids-forwarding --host "${HOST}" --port "${ROUTER_PORT}" --worker-urls "http://127.0.0.1:30100" \
       --dp-aware --policy cache_aware --dp-rank-policy least_tokens \
-      --cache-affinity-min-matched-tokens 512 --cache-switch-margin-tokens 2048 \
+      --cache-affinity-min-matched-tokens 512 \
       --tokenizer-l1-cache-mb 512 --tokenizer-path "${MODEL_DIR}/tokenizer.json" --shutdown-drain-secs 0 &
     FG_PID=$!
     PIDS+=("${FG_PID}")
     wait "${FG_PID}"
     ;;
   interactive)
-    # B300 288 GiB unlocks GPU-resident Engram on 2xTP4 (~140 GiB KV/GPU, 0 retractions!)
+    # B300 267.7 GiB usable (288 GB nominal) unlocks GPU-resident Engram on 2xTP4 (~120 GiB KV/GPU, 0 retractions!)
     export SGLANG_USE_CUDA_MXFP4_DECODE_MOE=1
-    export SGLANG_CUDA_MXFP4_BLOCK_N_THRESHOLD="${BLOCK_N_THRESHOLD:-64}"   # 160-SM B300 upstream-tuned default
+    export SGLANG_CUDA_MXFP4_BLOCK_N_THRESHOLD="${BLOCK_N_THRESHOLD:-64}"   # Sweep {32,64} on 148-SM B300
     export SGLANG_CUSTOM_ALL_REDUCE_V2_MAX_SIZE_KB=32768
     export SGLANG_OPT_DSV4_INDEXER_TP_SHARD=1
     export SGLANG_DSV41_PREFILL_COALESCE=1
@@ -138,16 +152,16 @@ case "${PROFILE}" in
       PIDS+=("$!")
     done
     until curl -fsS "http://127.0.0.1:30100/health" >/dev/null 2>&1 && curl -fsS "http://127.0.0.1:30101/health" >/dev/null 2>&1; do sleep 2; done
-    sgl-router --host "${HOST}" --port "${ROUTER_PORT}" \
+    sgl-router --model-id deepseek-ai/DeepSeek-V4.1-Flash-1214 --disable-input-ids-forwarding --host "${HOST}" --port "${ROUTER_PORT}" \
       --worker-urls "http://127.0.0.1:30100" "http://127.0.0.1:30101" \
-      --policy cache_aware --cache-affinity-min-matched-tokens 512 --cache-switch-margin-tokens 2048 \
+      --policy cache_aware --cache-affinity-min-matched-tokens 512 \
       --tokenizer-l1-cache-mb 512 --tokenizer-path "${MODEL_DIR}/tokenizer.json" --shutdown-drain-secs 0 &
     FG_PID=$!
     PIDS+=("${FG_PID}")
     wait "${FG_PID}"
     ;;
   quad_dp2)
-    # B300-only 4x (DP2·EP2) with CPU THP Engram (~122 GiB KV/GPU per replica)
+    # B300-only 4x (DP2·EP2) with CPU THP Engram (~102 GiB KV/GPU per replica)
     export SGLANG_OPT_DEEPGEMM_MEGA_GATE=1
     export SGLANG_OPT_DEEPGEMM_MEGA_MOE_LOCALIZE=1
     export SGLANG_OPT_DEEPGEMM_MEGA_MOE_RESERVED_SMS=4
@@ -161,7 +175,10 @@ case "${PROFILE}" in
       CUDA_VISIBLE_DEVICES="${gpus}" python3 -m sglang.launch_server \
         --model-path "${MODEL_DIR}" --served-model-name deepseek-ai/DeepSeek-V4.1-Flash-1214 --trust-remote-code \
         --host "${HOST}" --port "${port}" --dist-init-addr "127.0.0.1:$((20100 + idx))" \
-        --tp-size 2 --attn-dp-size 2 --ep-size 2 \
+        --tp-size 2 --attn-dp-size 2 --ep-size 2 --enable-dp-lm-head \
+        --enable-dp-attention-local-control-broadcast \
+        --tokenizer-worker-num "${TOKENIZER_WORKERS}" --detokenizer-worker-num "${DETOKENIZER_WORKERS}" \
+        --enable-http-worker-reuseport --batch-notify-size "${BATCH_NOTIFY_SIZE}" \
         --dsv4-attn-backend flashmla_mega --moe-a2a-backend megamoe --dsa-topk-backend flashinfer \
         --engram-config '{"placement":"cpu"}' --chunked-prefill-size 16384 \
         --mem-fraction-static 0.84 --cuda-graph-max-bs-decode 128 \
@@ -171,9 +188,9 @@ case "${PROFILE}" in
       PIDS+=("$!")
     done
     for u in "${WURLS[@]}"; do until curl -fsS "${u}/health" >/dev/null 2>&1; do sleep 2; done; done
-    sgl-router --host "${HOST}" --port "${ROUTER_PORT}" --worker-urls "${WURLS[@]}" \
+    sgl-router --model-id deepseek-ai/DeepSeek-V4.1-Flash-1214 --disable-input-ids-forwarding --host "${HOST}" --port "${ROUTER_PORT}" --worker-urls "${WURLS[@]}" \
       --dp-aware --policy cache_aware --dp-rank-policy least_tokens \
-      --cache-affinity-min-matched-tokens 512 --cache-switch-margin-tokens 2048 \
+      --cache-affinity-min-matched-tokens 512 \
       --tokenizer-l1-cache-mb 512 --tokenizer-path "${MODEL_DIR}/tokenizer.json" --shutdown-drain-secs 0 &
     FG_PID=$!
     PIDS+=("${FG_PID}")

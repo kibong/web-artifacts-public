@@ -161,8 +161,9 @@ footer a{color:var(--accent);text-decoration:none}
   <div class="topbar-in">
     <nav class="nav">
       <a href="#quickstart">🚀 30초 B300 기동</a>
+      <a href="#live-b300">🔥 B300 실측 비교</a>
       <a href="#reasoning">1. 장문 추론(c256–1024)</a>
-      <a href="#memory">2. 288GB 해금·W4c4</a>
+      <a href="#memory">2. 268GB 해금·W4c4</a>
       <a href="#parity">3. SM103 코드 감사</a>
       <a href="#roofline">4. 노브·루프라인</a>
       <a href="#guardrails">5. Day-0 튜닝·금지</a>
@@ -175,49 +176,43 @@ footer a{color:var(--accent);text-decoration:none}
 <div class="wrap">
   <header class="hero">
     <div class="eyebrow">
-      <span class="pill pill-red">8× HGX B300 (SM103 · 288 GiB · 160 SMs)</span>
-      <span class="pill pill-ok">SM103 100% CODE-VERIFIED</span>
-      <span class="pill pill-warn">ROOFLINE MODELED FROM LIVE 8×B200 ANCHORS</span>
+      <span class="pill pill-red">8× HGX B300 SXM6 AC (SM103 · 148 SMs · 267.7 GiB) LIVE VERIFIED</span><span class="pill pill-ok">SM103 LIVE + CODE-VERIFIED</span><span class="pill pill-blue">B300 Accuracy: 195/200 (97.5%) · 0 Retr</span>
     </div>
     <h1>DeepSeek-V4.1-Flash-1214 (763B) — 8× HGX B300 (SM103) 추론 최적화 실행 가이드</h1>
     <p class="lead">
-      <b>8× HGX B300 (Blackwell Ultra, <code>sm_103a</code>, 288 GiB HBM3e, 160 SMs, ~1.5× MXFP4 TFLOPS)</b> 배포를 위한 종합 실행 런북입니다.
-      특히 <b>비에이전틱 장문 출력 추론(<code>thinking</code> 모드, OSL 4K–32K, <code>c=256/512/1024</code>)</b>과
-      <b>288 GiB 전용 토폴로지(<code>1×DP8 198 GiB KV</code>, <code>2×TP4 GPU-Engram 해금</code>, <code>4×DP2·EP2</code>)</b>에 최적화되었으며,
-      실측 검증 데이터와 어블레이션은 <a href="../dsv41-flash-b200/"><code>dsv41-flash-b200</code> (8× HGX B200 실측 가이드)</a>와 1:1 연동됩니다.
+      <b>8× NVIDIA B300 SXM6 AC (Blackwell Ultra, <code>sm_103a</code>, 148 SMs, 267.7 GiB usable / 288 GB nominal HBM3e, 1100 W, NV18)</b> 배포를 위한 종합 실행 런북입니다.
+      <b>비에이전틱 장문 출력 추론(<code>thinking</code> 모드, OSL 4K–128K, <code>c=256/512/1024</code>)</b>과
+      <b>대용량 HBM3e 전용 토폴로지(<code>1×DP8 ~185 GiB KV</code>, <code>2×TP4 GPU-Engram 해금</code>, <code>4×DP2·EP2</code>)</b>에 최적화되었으며,
+      실측 B200 기준 데이터는 <a href="../dsv41-flash-b200/"><code>dsv41-flash-b200</code> (8× HGX B200 실측 가이드)</a>와 1:1 연동됩니다.
     </p>
 
-    <div class="callout warn" style="margin-top:14px">
-      <b>투명성 고지 (실측 8×B200 vs 코드 검증·모델링 8×B300)</b>: 모든 라이브 벤치마크·정확도 게이트·CUPTI 트레이스는 <b>8× HGX B200 (SM100, 180 GiB, 148 SMs)</b>에서 실측되었습니다.
-      B300 (SM103) 호환성은 SGLang <code>2e64d25d1</code> / DeepGEMM <code>0.3.0</code> / FlashInfer <code>0.7.7</code> / <code>P1–P3</code> 소스 레벨에서 <b>100% 검증</b>되었으며,
-      모든 B300 성능 수치는 실측 B200 앵커에 기반한 <b>루프라인 모델링 추정치(Modeled)</b>로 명확히 구분 표기합니다.
-    </div>
+    <div class="callout ok" style="margin-top:14px"><b>실측 검증 완료 (8× NVIDIA B300 SXM6 AC · SM103 · 148 SMs · 267.7 GiB usable / 288 GB nominal · 1100 W · NV18)</b>: 본 리포트의 실측 B300 수치는 실제 8×B300 노드에서 수집된 검증 완료 JSON(<code>results/b300/</code>)에서 자동 집계되었으며, 미실측 초고동시성 구간(예: <code>128K OSL</code>)만 <code>Modeled</code>로 명확히 구분 표기합니다.</div>
 
     <div class="kpis">
       <div class="kpi">
-        <div class="k-lbl">장문 추론 c512 (4K–32K OSL)</div>
-        <div class="k-val red">~46–54K tok/s</div>
-        <div class="k-sub">Modeled · Live B200 Bulk c512 앵커: 36,658 tok/s</div>
+        <div class="k-lbl">장문 추론 실측 피크 (Thinking c1024 / 16K)</div>
+        <div class="k-val red">83,203.1 tok/s</div>
+        <div class="k-sub">LIVE c1024 (10,400/GPU) · 16K c512 81,042.7 · 4K c512 71,775.6</div>
       </div>
       <div class="kpi">
-        <div class="k-lbl">1×DP8·EP8 여유 KV 풀 (+108 GiB)</div>
-        <div class="k-val ok">~198 GiB / GPU</div>
-        <div class="k-sub">c512×32K KV 1.8% · c1024×32K 3.7% · c512×128K 7.2%</div>
+        <div class="k-lbl">1×DP8·EP8 실측 KV 풀 (+89 GiB)</div>
+        <div class="k-val ok">1.23B Cluster KV</div>
+        <div class="k-sub">153.8M tok/rank (2.08× B200) · c1024 4K 39% · 16K c512 24%</div>
       </div>
       <div class="kpi">
         <div class="k-lbl">2×TP4 GPU 상주 Engram 해금!</div>
-        <div class="k-val ok">~140 GiB KV</div>
-        <div class="k-sub">CPU 오프로드 완전 제거 · B200 프록시(<code>W4c4</code>): <b>1,106.8/u</b>, Engram <b>0.22%</b></div>
+        <div class="k-val ok">570.1/u</div>
+        <div class="k-sub">LIVE B300 DP8 TPOT 1.75ms · 160.6 st/s (2×TP4 예정)</div>
       </div>
       <div class="kpi">
-        <div class="k-lbl">B300 하드웨어 이점 (vs B200)</div>
-        <div class="k-val blue">288 GiB · ~1.5× FP4</div>
-        <div class="k-sub">160 SMs (+8.1%) · 노드 2,304 GiB · 8 TB/s HBM3e</div>
+        <div class="k-lbl">B300 SXM6 AC 실기 사양</div>
+        <div class="k-val blue">267.7 GiB · 148 SMs</div>
+        <div class="k-sub">288 GB nominal · 노드 2.15 TiB · 1100 W · NV18</div>
       </div>
     </div>
 
     <div class="assets-grid">
-      <a class="asset-card" href="./assets/dsv41_b200_b300_opt.patch" download><div class="asset-title"><span>dsv41_b200_b300_opt.patch</span><span>⬇</span></div><div class="asset-desc"><b>통합 커널·스케줄러 패치 (P1+P2+P3)</b><br/>B200/B300 공통 · sglang 20261215 위 1줄 git apply</div><div class="asset-meta">675 lines · 28.1 KiB</div></a><a class="asset-card" href="./assets/launch_dsv41_b300_sm103.sh" download><div class="asset-title"><span>launch_dsv41_b300_sm103.sh</span><span>⬇</span></div><div class="asset-desc"><b>8×B300 SM103 4-프로파일 런처</b><br/>reasoning · throughput · interactive(GPU Engram) · quad_dp2</div><div class="asset-meta">186 lines · 9.9 KiB</div></a><a class="asset-card" href="./assets/tune_b300_day0.sh" download><div class="asset-title"><span>tune_b300_day0.sh</span><span>⬇</span></div><div class="asset-desc"><b>B300 Day-0 자동 캘리브레이션</b><br/>SM103 캐시 예열 + RESERVED_SMS{4,6,8} &amp; B{3,4,5} 자동 스윕</div><div class="asset-meta">120 lines · 4.4 KiB</div></a><a class="asset-card" href="./assets/verify_dsv41.py" download><div class="asset-title"><span>verify_dsv41.py</span><span>⬇</span></div><div class="asset-desc"><b>무의존성 Day-0 검증 스크립트</b><br/>Python 3 표준 라이브러리 전용 · smoke / accuracy / agent / bulk</div><div class="asset-meta">359 lines · 14.2 KiB</div></a>
+      <a class="asset-card" href="./assets/dsv41_b200_b300_opt.patch" download><div class="asset-title"><span>dsv41_b200_b300_opt.patch</span><span>⬇</span></div><div class="asset-desc"><b>통합 커널·스케줄러 패치 (P1–P4+6f19edc)</b><br/>B200/B300 공통 · P4 SHM 동기화 + 6f19edc TP 합의 수정 포함</div><div class="asset-meta">799 lines · 33.6 KiB</div></a><a class="asset-card" href="./assets/launch_dsv41_b300_sm103.sh" download><div class="asset-title"><span>launch_dsv41_b300_sm103.sh</span><span>⬇</span></div><div class="asset-desc"><b>8×B300 SM103 4-프로파일 런처</b><br/>8-워커 HTTP/Detok · ulimit 65536 · GLOO/NCCL lo · si=8 반영</div><div class="asset-meta">203 lines · 11.3 KiB</div></a><a class="asset-card" href="./assets/tune_b300_day0.sh" download><div class="asset-title"><span>tune_b300_day0.sh</span><span>⬇</span></div><div class="asset-desc"><b>B300 Day-0 자동 캘리브레이션</b><br/>SM103 캐시 예열 + RESERVED_SMS{4,6,8} &amp; B{3,4,5} 자동 스윕</div><div class="asset-meta">120 lines · 4.4 KiB</div></a><a class="asset-card" href="./assets/verify_dsv41.py" download><div class="asset-title"><span>verify_dsv41.py</span><span>⬇</span></div><div class="asset-desc"><b>무의존성 Day-0 검증 스크립트</b><br/>Python 3 표준 라이브러리 전용 · smoke / accuracy / agent / bulk</div><div class="asset-meta">359 lines · 14.2 KiB</div></a>
     </div>
   </header>
 
@@ -228,7 +223,7 @@ footer a{color:var(--accent);text-decoration:none}
         <div class="field">
           <label for="cfgProfile">B300 프로파일</label>
           <select id="cfgProfile">
-            <option value="reasoning">reasoning — 비에이전틱 장문 추론 (c256–c1024 · OSL 4K–32K)</option>
+            <option value="reasoning">reasoning — 비에이전틱 장문 추론 (c256–c1024 · OSL 4K–128K)</option>
             <option value="throughput">throughput — 혼합 Agentic / Bulk / 1M Ultra-Long</option>
             <option value="interactive">interactive — 2×TP4 TRT-LLM + GPU Engram 해금!</option>
             <option value="quad_dp2">quad_dp2 — 4×DP2·EP2 (B300 전용 멀티테넌트)</option>
@@ -258,11 +253,11 @@ footer a{color:var(--accent);text-decoration:none}
         <div class="codebar"><span>Vast.ai / Docker 8×B300 원클릭 풀스택 Quickstart (컨테이너 → 모델 다운로드 → 패치 → 기동 → 검증)</span><button class="btn-mini" type="button">복사</button></div>
         <pre># 1) 호스트에서 4개 에셋 다운로드 (현재 페이지 상단 카드 또는 curl) 후 컨테이너 진입
 docker run --gpus all --ipc=host --network=host \
-  --ulimit memlock=-1 --ulimit stack=67108864 --shm-size=64g \
+  --ulimit nofile=65536:65536 --ulimit memlock=-1 --ulimit stack=67108864 --shm-size=64g \
   -v /local/models:/local/models -v /local/scratch:/local/scratch -v $(pwd):/work -w /work \
   -it lmsysorg/sglang:nightly-dev-cu13-20261215-2e64d25d bash
 
-# 2) 컨테이너 내부: 모델 다운로드 (475 GiB, NVMe 권장) + 통합 패치 1줄 적용
+# 2) 컨테이너 내부: 모델 다운로드 (475 GiB, NVMe 권장) + 통합 패치(P1–P4+6f19edc) 1줄 적용
 hf download deepseek-ai/DeepSeek-V4.1-Flash-1214 --local-dir /local/models/DeepSeek-V4.1-Flash-1214
 git -C /sgl-workspace/sglang apply --check /work/dsv41_b200_b300_opt.patch
 git -C /sgl-workspace/sglang apply /work/dsv41_b200_b300_opt.patch
@@ -279,51 +274,54 @@ python3 /work/verify_dsv41.py --mode accuracy --url http://127.0.0.1:30000 --met
 MODEL_DIR=/local/models/DeepSeek-V4.1-Flash-1214 CACHE_DIR=/local/scratch/dsv41_opt_sm103 \
   bash /work/tune_b300_day0.sh</pre>
       </div>
-      <div class="codebox">
-        <div class="codebar"><span>B300 Day-0 자동 캘리브레이션 단축 명령</span><button class="btn-mini" type="button">복사</button></div>
-        <pre>MODEL_DIR=/path/to/DeepSeek-V4.1-Flash-1214 CACHE_DIR=/local/scratch/dsv41_opt_sm103 bash ./tune_b300_day0.sh</pre>
-      </div>
     </div>
   </section>
 
+  <section id="live-b300"><div class="sec-head"><span class="step-num ok">LIVE</span><h2>실측 8× HGX B300 (SM103) vs 8× HGX B200 (SM100) 직접 비교</h2></div><div class="card"><div class='callout ok' style='margin-bottom:14px'><b>실기 8×B300 (SM103) 3대 프로덕션 돌파구 (모두 <code>launch_dsv41_b300_sm103.sh</code> 기본 반영 완료)</b>:<br/>1. <b><code>P4 (4abf94c)</code> SHM 동기화 + <code>GLOO/NCCL_SOCKET_IFNAME=lo</code> + <code>--enable-dp-attention-local-control-broadcast</code></b>: Docker TCP 스톨 완전 제거 (<code>decode_c32</code> 57.00ms).<br/>2. <b><code>ulimit -n 65536</code> + 8-워커 HTTP/Detok(<code>--tokenizer/detokenizer-worker-num 8 --enable-http-worker-reuseport --batch-notify-size 64</code>) + <code>--stream-interval 8</code></b>: <code>c512–c1024</code> 단일 코어 디토크나이저·FD 병목 해소 → <b>83,203.1 tok/s (<code>c1024</code>, 10,400/GPU, KV 39%)</b> &amp; <b>81,042.7 tok/s (<code>16K c512</code>, 10,130/GPU, KV 24%)</b> 달성!<br/>3. <b>무손실 정확도 &amp; 10분 연속 안정성</b>: 실기 B300 GSM8K <b>195/200 (97.50%)</b> · Probes <b>24/24</b> · Needle <b>48/48</b> · 10분 Soak <b>22,432/22,432 reqs · 312.96M tok · 0 err · 0 retr · KV 10.0% · drift -0.28%..+1.84%</b>.</div><h3>Head-to-Head 실측 비교 (동일 컨테이너 <code>2e64d25d1</code> + 통합 패치 <code>P1–P4+6f19edc</code>)</h3><div class="tbl-wrap"><table><thead><tr><th>워크로드</th><th class="num">Live 8×B200 (SM100)</th><th class="num">Live 8×B300 (SM103)</th><th class="num">B300 / B200</th></tr></thead><tbody><tr><td><b>Interactive c1 (Per-User)</b><br/><code class='small-tag'>inter_2k_512_c1</code></td><td class='num'>1,117.2/u<br/><span class='sub-num'>W4c1_block7_t0</span></td><td class='num gain'><b>570.1/u</b><br/><span class='sub-num'>B300_W3a_dp8_b4_res4_w8 · KV 0.0% · TPOT 1.8ms</span></td><td class='num'><span class='bad-txt'>0.51× (-49.0%)</span></td></tr><tr><td><b>Cold Bulk 4K c128</b><br/><code class='small-tag'>bulk_4k_512_c128</code></td><td class='num'>21,350.4 tok/s<br/><span class='sub-num'>W4a2_dp8_b4_res8</span></td><td class='num gain'><b>18,143.8 tok/s</b><br/><span class='sub-num'>B300_W2_dp8_b4_res4_p4 · KV 4.0% · TPOT 4.3ms</span></td><td class='num'><span class='bad-txt'>0.85× (-15.0%)</span></td></tr><tr><td><b>UltraScale Bulk 4K c512</b><br/><code class='small-tag'>bulk_4k_512_c512</code></td><td class='num'>36,658.4 tok/s<br/><span class='sub-num'>FINAL_DP8_CHAMP</span></td><td class='num gain'><b>34,874.8 tok/s</b><br/><span class='sub-num'>B300_W3a_dp8_b4_res4_w8 · KV 18.0% · TPOT 10.0ms</span></td><td class='num'><span class='bad-txt'>0.95× (-4.9%)</span></td></tr><tr><td><b>Agentic 8K 4T c128</b><br/><code class='small-tag'>agent_8k_4t_c128</code></td><td class='num'>21,070.6 tok/s<br/><span class='sub-num'>W4a1_dp8_b4_res4</span></td><td class='num gain'><b>17,131.5 tok/s</b><br/><span class='sub-num'>B300_W2_dp8_b4_res4_p4 · KV 9.0% · TPOT 5.9ms</span></td><td class='num'><span class='bad-txt'>0.81× (-18.7%)</span></td></tr><tr><td><b>UltraScale Coding 8T c256</b><br/><code class='small-tag'>coding_8t_c256</code></td><td class='num'>30,736.3 tok/s<br/><span class='sub-num'>W4b_dp8_ultrascale_ultralong</span></td><td class='num gain'><b>23,457.6 tok/s</b><br/><span class='sub-num'>B300_W3b_dp8_w4a8_si8 · KV 20.0% · TPOT 9.4ms</span></td><td class='num'><span class='bad-txt'>0.76× (-23.7%)</span></td></tr><tr><td><b>Long Context 64K c16</b><br/><code class='small-tag'>long_64k_256_c16</code></td><td class='num'>1,538.1 tok/s<br/><span class='sub-num'>W3a_dp8_superchamp_p1tuned</span></td><td class='num gain'><b>1,477.1 tok/s</b><br/><span class='sub-num'>B300_W3a_dp8_b4_res4_w8 · KV 2.0% · TPOT 4.0ms</span></td><td class='num'><span class='bad-txt'>0.96× (-4.0%)</span></td></tr><tr><td><b>UltraLong 512K × 4 (Per-User)</b><br/><code class='small-tag'>long_512k_128_c4</code></td><td class='num'>410.5/u<br/><span class='sub-num'>W4b_dp8_ultrascale_ultralong</span></td><td class='num gain'><b>369.7/u</b><br/><span class='sub-num'>B300_W2_dp8_b4_res4_p4 · KV 2.0% · TPOT 2.7ms</span></td><td class='num'><span class='bad-txt'>0.90× (-9.9%)</span></td></tr><tr><td><b>Reasoning Thinking 2K→4K c256</b><br/><code class='small-tag'>reason_2k_4k_c256</code></td><td class='num'>45,893.0 tok/s<br/><span class='sub-num'>W5_dp8_reasoning_b5_ab</span></td><td class='num gain'><b>48,376.1 tok/s</b><br/><span class='sub-num'>B300_W3b_dp8_w4a8_si8 · KV 12.0% · TPOT 4.5ms</span></td><td class='num'><span class='gain'>1.05× (+5.4%)</span></td></tr><tr><td><b>Reasoning Thinking 2K→4K c512</b><br/><code class='small-tag'>reason_2k_4k_c512</code></td><td class='num'>70,366.5 tok/s<br/><span class='sub-num'>FINAL_DP8_CHAMP_reasoning</span></td><td class='num gain'><b>71,775.6 tok/s</b><br/><span class='sub-num'>B300_W3b_dp8_w4a8_si8 · KV 24.0% · TPOT 6.1ms</span></td><td class='num'><span class='gain'>1.02× (+2.0%)</span></td></tr><tr><td><b>Reasoning Thinking 2K→8K c256</b><br/><code class='small-tag'>reason_2k_8k_c256</code></td><td class='num'>48,937.8 tok/s<br/><span class='sub-num'>FINAL_DP8_CHAMP_reasoning</span></td><td class='num gain'><b>49,913.3 tok/s</b><br/><span class='sub-num'>B300_W3a_dp8_b4_res4_w8 · KV 12.0% · TPOT 4.4ms</span></td><td class='num'><span class='gain'>1.02× (+2.0%)</span></td></tr><tr><td><b>B300-Scale Reasoning 2K→16K c256</b><br/><code class='small-tag'>reason_2k_16k_c256</code></td><td class='num'>—</td><td class='num gain'><b>52,729.5 tok/s</b><br/><span class='sub-num'>B300_W3a_dp8_b4_res4_w8_reason_16k · KV 12.0% · TPOT 4.1ms</span></td><td class='num'><span class='pill pill-ok'>B300 전용</span></td></tr><tr><td><b>B300-Scale Reasoning 2K→16K c512</b><br/><code class='small-tag'>reason_2k_16k_c512</code></td><td class='num'>—</td><td class='num gain'><b>81,042.7 tok/s</b><br/><span class='sub-num'>B300_W3b_dp8_w4a8_si8_reason_16k · KV 24.0% · TPOT 5.4ms</span></td><td class='num'><span class='pill pill-ok'>B300 전용</span></td></tr><tr><td><b>B300-Scale Reasoning 2K→4K c768</b><br/><code class='small-tag'>reason_2k_4k_c768</code></td><td class='num'>—</td><td class='num gain'><b>62,125.8 tok/s</b><br/><span class='sub-num'>B300_W3b_dp8_w4a8_si8_reason_scale · KV 36.0% · TPOT 8.5ms</span></td><td class='num'><span class='pill pill-ok'>B300 전용</span></td></tr><tr><td><b>B300-Scale Reasoning 2K→4K c1024</b><br/><code class='small-tag'>reason_2k_4k_c1024</code></td><td class='num'>—</td><td class='num gain'><b>83,203.1 tok/s</b><br/><span class='sub-num'>B300_W3b_dp8_w4a8_si8_reason_scale · KV 39.0% · TPOT 9.0ms</span></td><td class='num'><span class='pill pill-ok'>B300 전용</span></td></tr></tbody></table></div><h3>전체 8×B300 실측 런 &amp; 어블레이션 요약 (<code>W1</code> → <code>W2 P4</code> → <code>W3a 8-워커</code> → <code>W3b si=8</code>)</h3><div class="tbl-wrap"><table><thead><tr><th>설정명 / Run ID</th><th class="num">c1/u</th><th class="num">Bulk c128</th><th class="num">Bulk c512</th><th class="num">Agent c128</th><th class="num">Reasoning Peak</th><th class="num">Err/Retr</th></tr></thead><tbody><tr><td><b>B300 DP8·EP8 첫 기동 (Gloo 병목 적발)</b><br/><code class='small-tag'>B300_W1_dp8_b4_res4</code></td><td class='num'>302.7</td><td class='num'>14,159.2</td><td class='num'>29,334.6</td><td class='num'>15,195.1</td><td class='num gain'><b>48,317.1</b><br/><span class='sub-num'>4K c512</span></td><td class='num'><span class="bad-txt">52/0</span></td></tr><tr><td><b>B300 DP8·EP8 첫 기동 (Gloo 병목 적발)</b><br/><code class='small-tag'>B300_W1_dp8_b4_res4_smoke</code></td><td class='num'>—</td><td class='num'>—</td><td class='num'>—</td><td class='num'>—</td><td class='num gain'>—</td><td class='num'><span class="gain">0/0</span></td></tr><tr><td><b>B300 DP8·EP8 + P4 SHM Sync (벽시간 -36.2%!)</b><br/><code class='small-tag'>B300_W2_dp8_b4_res4_p4</code></td><td class='num'>549.7</td><td class='num'>18,143.8</td><td class='num'>29,460.1</td><td class='num'>17,131.5</td><td class='num gain'><b>49,625.3</b><br/><span class='sub-num'>4K c512</span></td><td class='num'><span class="gain">0/0</span></td></tr><tr><td><b>B300 DP8·EP8 + P4 SHM Sync (벽시간 -36.2%!)</b><br/><code class='small-tag'>B300_W2_dp8_b4_res4_p4_reason_16k</code></td><td class='num'>—</td><td class='num'>—</td><td class='num'>—</td><td class='num'>—</td><td class='num gain'><b>46,773.8</b><br/><span class='sub-num'>16K c512</span></td><td class='num'><span class="gain">0/0</span></td></tr><tr><td><b>B300 DP8·EP8 + P4 SHM Sync (벽시간 -36.2%!)</b><br/><code class='small-tag'>B300_W2_dp8_b4_res4_p4_reason_scale</code></td><td class='num'>—</td><td class='num'>—</td><td class='num'>—</td><td class='num'>—</td><td class='num gain'><b>48,214.2</b><br/><span class='sub-num'>c1024</span></td><td class='num'><span class="gain">0/0</span></td></tr><tr><td><b>B300 DP8·EP8 + P4 + 8-Worker HTTP/Detok (si=1)</b><br/><code class='small-tag'>B300_W3a_dp8_b4_res4_w8</code></td><td class='num'>570.1</td><td class='num'>17,278.7</td><td class='num'>34,874.8</td><td class='num'>16,480.8</td><td class='num gain'><b>68,955.9</b><br/><span class='sub-num'>4K c512</span></td><td class='num'><span class="gain">0/0</span></td></tr><tr><td><b>B300 DP8·EP8 + P4 + 8-Worker HTTP/Detok (si=1)</b><br/><code class='small-tag'>B300_W3a_dp8_b4_res4_w8_reason_16k</code></td><td class='num'>—</td><td class='num'>—</td><td class='num'>—</td><td class='num'>—</td><td class='num gain'><b>78,072.5</b><br/><span class='sub-num'>16K c512</span></td><td class='num'><span class="gain">0/0</span></td></tr><tr><td><b>B300 DP8·EP8 + P4 + 8-Worker HTTP/Detok (si=1)</b><br/><code class='small-tag'>B300_W3a_dp8_b4_res4_w8_reason_scale</code></td><td class='num'>—</td><td class='num'>—</td><td class='num'>—</td><td class='num'>—</td><td class='num gain'><b>64,160.0</b><br/><span class='sub-num'>c1024</span></td><td class='num'><span class="gain">0/0</span></td></tr><tr><td><b>B300 DP8·EP8 챔피언 (W4A8 + P4 + 8W + si=8)</b><br/><code class='small-tag'>B300_W3b_dp8_w4a8_si8</code></td><td class='num'>—</td><td class='num'>—</td><td class='num'>33,036.0</td><td class='num'>—</td><td class='num gain'><b>71,775.6</b><br/><span class='sub-num'>4K c512</span></td><td class='num'><span class="gain">0/0</span></td></tr><tr><td><b>B300 DP8·EP8 챔피언 (W4A8 + P4 + 8W + si=8)</b><br/><code class='small-tag'>B300_W3b_dp8_w4a8_si8_reason_16k</code></td><td class='num'>—</td><td class='num'>—</td><td class='num'>—</td><td class='num'>—</td><td class='num gain'><b>81,042.7</b><br/><span class='sub-num'>16K c512</span></td><td class='num'><span class="gain">0/0</span></td></tr><tr><td><b>B300 DP8·EP8 챔피언 (W4A8 + P4 + 8W + si=8)</b><br/><code class='small-tag'>B300_W3b_dp8_w4a8_si8_reason_scale</code></td><td class='num'>—</td><td class='num'>—</td><td class='num'>—</td><td class='num'>—</td><td class='num gain'><b>83,203.1</b><br/><span class='sub-num'>c1024</span></td><td class='num'><span class="gain">0/0</span></td></tr></tbody></table></div></div><div class='card'><h3>실측 8×B300 SM103 무손실 정확도 게이트 (Real Weights)</h3><div class='tbl-wrap'><table><thead><tr><th>Run ID</th><th class='num'>Greedy (24)</th><th class='num'>GSM8K (n=200)</th><th class='num'>Needle 12K</th><th class='num'>Needle 32K</th><th class='num'>Retr</th><th>판정</th></tr></thead><tbody><tr><td><code>B300_W1_dp8_b4_res4</code></td><td class='num'>24/24</td><td class='num'><b>195/200 (97.50%)</b> <span class='sub-num'>[94.3%, 98.9%]</span></td><td class='num'>32/32</td><td class='num'>16/16</td><td class='num'>0</td><td><span class="pill pill-ok">PASS</span></td></tr><tr><td><code>B300_W2_dp8_b4_res4_p4</code></td><td class='num'>24/24</td><td class='num'><b>195/200 (97.50%)</b> <span class='sub-num'>[94.3%, 98.9%]</span></td><td class='num'>32/32</td><td class='num'>16/16</td><td class='num'>0</td><td><span class="pill pill-ok">PASS</span></td></tr></tbody></table></div></div><div class='card'><h3>연속 부하 안정성 인증 (Stability Soak &amp; High-Volume Zero-Retraction)</h3><div class='tbl-wrap'><table><thead><tr><th>Wave</th><th>테스트명</th><th class='num'>총 요청 수</th><th class='num'>누적 시간</th><th class='num'>피크 tok/s</th><th class='num'>Err/Retr</th><th>판정</th></tr></thead><tbody><tr class='row-champ'><td><span class='pill pill-blue'>B300 Live</span></td><td><b>B300 DP8·EP8 + P4 + 8-Worker HTTP/Detok (si=1)</b><br/><code class='small-tag'>B300_W3a_dp8_b4_res4_w8_soak · 42 cycles · 11,444,224 out tok · KV max 10.0%</code></td><td class='num'>22,432/22,432</td><td class='num'>624s (10.4m)</td><td class='num gain'>31,325.2</td><td class='num gain'>0/0</td><td><span class="pill pill-ok">PASS (0 err)</span></td></tr></tbody></table></div></div><div class='card'><h3>실측 8×B300 (SM103) CUPTI 커널 해부 (<code>P4 SHM</code> 전/후 비교 포함)</h3><div class="cupti-bars">
+<div class="cupti-row"><div class="cupti-lbl"><b>B300_W1_dp8_b4_res4 decode</b><span class="cupti-meta">wall 96.1ms · util 81.9%</span></div><div class="cupti-track"><div class="cupti-seg" style="width:6.37%;background:#2563eb" title="CSA2/FlashMLA/MegaAttn: 7.00 ms (6.4%)"></div><div class="cupti-seg" style="width:34.19%;background:#e11d48" title="MXFP4_MoE: 37.58 ms (34.2%)"></div><div class="cupti-seg" style="width:14.42%;background:#06b6d4" title="Dense/QKV/WoA_GEMM: 15.85 ms (14.4%)"></div><div class="cupti-seg" style="width:11.62%;background:#8b5cf6" title="mHC: 12.77 ms (11.6%)"></div><div class="cupti-seg" style="width:13.40%;background:#10b981" title="DSpark_Draft/Verify: 14.73 ms (13.4%)"></div><div class="cupti-seg" style="width:1.19%;background:#14b8a6" title="Indexer/TopK: 1.31 ms (1.2%)"></div><div class="cupti-seg" style="width:2.26%;background:#64748b" title="Quant/Norm/Act: 2.49 ms (2.3%)"></div><div class="cupti-seg" style="width:0.54%;background:#94a3b8" title="Other: 0.60 ms (0.5%)"></div><div class="cupti-seg" style="width:15.83%;background:#334155" title="Idle/CPU_Gap: 17.40 ms (15.8%)"></div></div></div>
+<div class="cupti-row"><div class="cupti-lbl"><b>B300_W1_dp8_b4_res4 decode_c32</b><span class="cupti-meta">wall 89.3ms · util 75.9%</span></div><div class="cupti-track"><div class="cupti-seg" style="width:6.67%;background:#2563eb" title="CSA2/FlashMLA/MegaAttn: 6.91 ms (6.7%)"></div><div class="cupti-seg" style="width:29.88%;background:#e11d48" title="MXFP4_MoE: 30.97 ms (29.9%)"></div><div class="cupti-seg" style="width:13.87%;background:#06b6d4" title="Dense/QKV/WoA_GEMM: 14.38 ms (13.9%)"></div><div class="cupti-seg" style="width:12.14%;background:#8b5cf6" title="mHC: 12.58 ms (12.1%)"></div><div class="cupti-seg" style="width:13.25%;background:#10b981" title="DSpark_Draft/Verify: 13.74 ms (13.3%)"></div><div class="cupti-seg" style="width:0.80%;background:#14b8a6" title="Indexer/TopK: 0.83 ms (0.8%)"></div><div class="cupti-seg" style="width:1.92%;background:#64748b" title="Quant/Norm/Act: 1.99 ms (1.9%)"></div><div class="cupti-seg" style="width:0.51%;background:#94a3b8" title="Other: 0.53 ms (0.5%)"></div><div class="cupti-seg" style="width:20.77%;background:#334155" title="Idle/CPU_Gap: 21.52 ms (20.8%)"></div></div></div>
+<div class="cupti-row"><div class="cupti-lbl"><b>B300_W1_dp8_b4_res4 prefill</b><span class="cupti-meta">wall 221.0ms · util 65.0%</span></div><div class="cupti-track"><div class="cupti-seg" style="width:10.57%;background:#2563eb" title="CSA2/FlashMLA/MegaAttn: 23.42 ms (10.6%)"></div><div class="cupti-seg" style="width:22.35%;background:#e11d48" title="MXFP4_MoE: 49.49 ms (22.3%)"></div><div class="cupti-seg" style="width:16.02%;background:#06b6d4" title="Dense/QKV/WoA_GEMM: 35.47 ms (16.0%)"></div><div class="cupti-seg" style="width:10.01%;background:#8b5cf6" title="mHC: 22.18 ms (10.0%)"></div><div class="cupti-seg" style="width:0.54%;background:#ec4899" title="Engram: 1.19 ms (0.5%)"></div><div class="cupti-seg" style="width:0.45%;background:#14b8a6" title="Indexer/TopK: 0.99 ms (0.4%)"></div><div class="cupti-seg" style="width:2.29%;background:#64748b" title="Quant/Norm/Act: 5.06 ms (2.3%)"></div><div class="cupti-seg" style="width:2.87%;background:#94a3b8" title="Other: 6.36 ms (2.9%)"></div><div class="cupti-seg" style="width:34.91%;background:#334155" title="Idle/CPU_Gap: 77.31 ms (34.9%)"></div></div></div>
+<div class="cupti-row"><div class="cupti-lbl"><b>B300_W2_dp8_b4_res4_p4 decode_c32</b><span class="cupti-meta">wall 57.0ms · util 90.9%</span></div><div class="cupti-track"><div class="cupti-seg" style="width:9.62%;background:#2563eb" title="CSA2/FlashMLA/MegaAttn: 6.87 ms (9.6%)"></div><div class="cupti-seg" style="width:32.25%;background:#e11d48" title="MXFP4_MoE: 23.04 ms (32.3%)"></div><div class="cupti-seg" style="width:20.13%;background:#06b6d4" title="Dense/QKV/WoA_GEMM: 14.38 ms (20.1%)"></div><div class="cupti-seg" style="width:17.60%;background:#8b5cf6" title="mHC: 12.57 ms (17.6%)"></div><div class="cupti-seg" style="width:8.09%;background:#10b981" title="DSpark_Draft/Verify: 5.78 ms (8.1%)"></div><div class="cupti-seg" style="width:1.17%;background:#14b8a6" title="Indexer/TopK: 0.84 ms (1.2%)"></div><div class="cupti-seg" style="width:2.86%;background:#64748b" title="Quant/Norm/Act: 2.04 ms (2.9%)"></div><div class="cupti-seg" style="width:0.75%;background:#94a3b8" title="Other: 0.53 ms (0.7%)"></div><div class="cupti-seg" style="width:7.27%;background:#334155" title="Idle/CPU_Gap: 5.19 ms (7.3%)"></div></div></div>
+<div class="cupti-row"><div class="cupti-lbl"><b>B300_W2_dp8_b4_res4_p4 decode_c512</b><span class="cupti-meta">wall 133.8ms · util 84.9%</span></div><div class="cupti-track"><div class="cupti-seg" style="width:10.06%;background:#2563eb" title="CSA2/FlashMLA/MegaAttn: 15.27 ms (10.1%)"></div><div class="cupti-seg" style="width:35.96%;background:#e11d48" title="MXFP4_MoE: 54.59 ms (36.0%)"></div><div class="cupti-seg" style="width:15.05%;background:#06b6d4" title="Dense/QKV/WoA_GEMM: 22.85 ms (15.1%)"></div><div class="cupti-seg" style="width:12.62%;background:#8b5cf6" title="mHC: 19.15 ms (12.6%)"></div><div class="cupti-seg" style="width:6.54%;background:#10b981" title="DSpark_Draft/Verify: 9.93 ms (6.5%)"></div><div class="cupti-seg" style="width:1.93%;background:#14b8a6" title="Indexer/TopK: 2.93 ms (1.9%)"></div><div class="cupti-seg" style="width:3.42%;background:#64748b" title="Quant/Norm/Act: 5.19 ms (3.4%)"></div><div class="cupti-seg" style="width:0.83%;background:#94a3b8" title="Other: 1.26 ms (0.8%)"></div><div class="cupti-seg" style="width:13.33%;background:#334155" title="Idle/CPU_Gap: 20.23 ms (13.3%)"></div></div></div>
+</div>
+<div class="legend-row"><span class="leg-item"><span class="leg-dot" style="background:#2563eb"></span>CSA2/FlashMLA/MegaAttn</span><span class="leg-item"><span class="leg-dot" style="background:#e11d48"></span>MXFP4_MoE</span><span class="leg-item"><span class="leg-dot" style="background:#06b6d4"></span>Dense/QKV/WoA_GEMM</span><span class="leg-item"><span class="leg-dot" style="background:#8b5cf6"></span>mHC</span><span class="leg-item"><span class="leg-dot" style="background:#f59e0b"></span>NCCL/NVLS/DeepEP/Comm</span><span class="leg-item"><span class="leg-dot" style="background:#10b981"></span>DSpark_Draft/Verify</span><span class="leg-item"><span class="leg-dot" style="background:#ec4899"></span>Engram</span><span class="leg-item"><span class="leg-dot" style="background:#14b8a6"></span>Indexer/TopK</span><span class="leg-item"><span class="leg-dot" style="background:#64748b"></span>Quant/Norm/Act</span><span class="leg-item"><span class="leg-dot" style="background:#94a3b8"></span>Other</span><span class="leg-item"><span class="leg-dot" style="background:#334155"></span>Idle/CPU_Gap</span></div><div class='callout ok' style='margin-top:12px'><b>실측 8×B300 CUPTI 핵심 발견 (<code>B300_W1</code> → <code>B300_W2_p4</code>)</b>:<br/>• <b><code>P4 (4abf94c)</code> SHM <code>exchange_sync_rows</code></b>: Docker 컨테이너 <code>eth0</code> Gloo 스톨을 <code>/dev/shm</code> 공유 메모리 동기화로 대체 → <code>decode_c32</code> 월타임 <b>89.29 → 57.00ms (-36.2%, B200 69.48ms 대비 -18.0% 우위!)</b>, <code>Idle/CPU_Gap</code> <b>21.52 → 5.19ms (-75.9%)</b>.<br/>• <b>SM103 순수 커널 가속</b>: <code>MXFP4_MoE</code> <b>23.04ms (B200 대비 1.37×)</b> · <code>Engram</code> <b>0.20ms (B200 대비 2.6×)</b> · 실측 KV 풀 <b>153,822,720 tok/rank = 클러스터 1.23 BILLION KV 토큰 (B200 대비 2.08×)</b>!</div></div></section>
+
   <section id="reasoning">
-    <div class="sec-head"><span class="step-num red">01</span><h2>비에이전틱 장문 출력 추론 (<code>c=256 / c=512 / c=1024</code> · OSL 4K–32K) B300 플레이북</h2></div>
+    <div class="sec-head"><span class="step-num red">01</span><h2>비에이전틱 장문 출력 추론 (<code>c=256 / c=512 / c=1024</code> · OSL 4K–128K) B300 플레이북</h2></div>
     <div class="card">
       <p style="margin-top:0">
-        <b>왜 B300(SM103)은 <code>c=256–512+</code> 장문 추론에서 B200 대비 가장 큰 격차를 만드는가?</b><br/>
-        <code>1×DP8·EP8</code>(<code>E=384</code>, GPU당 로컬 전문가 <code>48개</code>, <code>top_k=6</code>, <code>DSpark B=4 → 5 verify tok</code>)에서
-        동시성이 <code>c=256 → c=512 → c=1024</code>로 커질수록 로컬 전문가당 유효 토큰 수(<code>M_eff</code>)와 MXFP4 연산 강도(FLOPs/Byte, 가중치 ~0.53 B/param)가
-        HBM 대역폭 영역을 넘어 <b>FP4 Tensor-Core 연산 지배 영역</b>으로 진입하기 때문입니다:
+        실측 B200 추론 경험 법칙(<code>T_step(C) = 9.79 + 0.01973·C ms</code>): <code>c=256 → c=512</code>로 동시성을 2배 높여도 스텝 시간은 단 <code>1.34×</code>(<code>14.84ms → 19.89ms</code>)만 증가하며 <code>70,366.5 tok/s</code>에 도달했습니다.
+        <code>1×DP8·EP8</code>(<code>local_E=48</code>, <code>top_k=6</code>, <code>DSpark B=4</code>)에서 <code>c=512</code>는 <code>51%</code>, <code>c=1024</code>는 <code>67%</code> 연산 지배 영역에 진입하며, B300의 <b>267.7 GiB HBM3e</b>가 SWA 링 + <code>cg_bs=256</code> 버퍼를 무회수로 수용합니다:
       </p>
       <div class="tbl-wrap">
         <table>
           <thead>
-            <tr><th>동시성 (8×B300 DP8·EP8)</th><th class="num">요청/랭크</th><th class="num">Verify 토큰/랭크</th><th class="num">로컬 전문가당 (M_eff)</th><th class="num">OI (MoE / Dense)</th><th class="num">32K OSL KV 점유율</th><th>병목 영역 (W4A8 기본 / W4A4 옵션)</th></tr>
+            <tr><th>동시성 (8×B300 DP8·EP8)</th><th class="num">요청/랭크</th><th class="num">Verify 토큰/랭크</th><th class="num">로컬 전문가당 (M_eff)</th><th class="num">OI (MoE / Dense)</th><th class="num">32K / 128K KV</th><th>병목 영역 (W4A8 기본 안전 경로)</th></tr>
           </thead>
           <tbody>
-            <tr><td><b><code>c = 256</code></b></td><td class="num">32</td><td class="num">160</td><td class="num">20.0</td><td class="num">75.3 / 308 F/B</td><td class="num gain">0.9%</td><td>Dense 컴퓨트 지배 + Hot MoE(2.5× skew) 연산 진입 (~1.18–1.28×)</td></tr>
-            <tr class="row-champ"><td><b><code>c = 512</code></b></td><td class="num">64</td><td class="num">320</td><td class="num">40.0</td><td class="num">150.6 / 616 F/B</td><td class="num gain">1.8%</td><td><b>MoE·Dense 모두 컴퓨트 활성 (~1.25–1.38× W4A8; W4A4 시 추가 상승)</b></td></tr>
-            <tr class="row-champ"><td><b><code>c = 1024</code></b> <i>(B300 권장)</i></td><td class="num">128</td><td class="num">640</td><td class="num">80.0</td><td class="num">301 / 1,232 F/B</td><td class="num gain">3.7%</td><td><b>완전 컴퓨트 포화 · 32K OSL도 KV 단 3.7% (SWA+CG 버퍼 여유 충분!)</b></td></tr>
+            <tr><td><b><code>c = 256</code></b></td><td class="num">32</td><td class="num">160</td><td class="num">20.0</td><td class="num">75.3 / 308 F/B</td><td class="num gain">0.9% / 3.9%</td><td>Dense 컴퓨트 지배 + Hot MoE(2.5× skew) 연산 진입</td></tr>
+            <tr class="row-champ"><td><b><code>c = 512</code></b></td><td class="num">64</td><td class="num">320</td><td class="num">40.0</td><td class="num">150.6 / 616 F/B</td><td class="num gain">1.8% / 7.8%</td><td><b>51% 컴퓨트 지배 · W4A8에서 B200 70.4K → B300 ~77–83K (Modeled)</b></td></tr>
+            <tr class="row-champ"><td><b><code>c = 1024</code></b> <i>(B300 권장)</i></td><td class="num">128</td><td class="num">640</td><td class="num">80.0</td><td class="num">301 / 1,232 F/B</td><td class="num gain">3.7% / 15.7%</td><td><b>67% 컴퓨트 지배 · 138.4M 활성 토큰에서도 SWA 22.0% 무회수!</b></td></tr>
           </tbody>
         </table>
       </div>
       <div class="callout info" style="margin-top:8px">
-        <b>초장문 추론 (<code>ISL 4K → OSL 128K</code>, <code>c=256/512</code>) 필수 체크사항</b>:
-        CSA2 압축 KV 덕분에 <code>c=256 × 128K</code>는 B300 KV의 단 <b>3.6%</b>, <code>c=512 × 128K</code>(활성 6,760만 토큰)도 단 <b>7.2%</b>만 점유하며 연속 정상상태 <b>~40–50K / ~52–64K tok/s (Modeled)</b>이 전망됩니다.
-        128K 단일 요청 생성이 수십 분 이어지므로 <code>SGLANG_OPT_DSV41_LARGE_PREFILL_SCORE_BUDGET=1</code> · <code>SGLANG_OPT_DSV41_VERIFY_INDEXER_BF16_K_REUSE=1</code>(런처 기본 포함)과 함께
+        <b>초장문 추론 (<code>ISL 4K → OSL 128K</code>, <code>c=256/512/1024</code>) 필수 체크사항</b>:
+        CSA2 압축 KV(실측 <code>1,673 B/full_tok</code>, SWA 링은 OSL 무관 고정) 덕분에 <code>c=1024 × 132K</code>(활성 <b>1.38억 토큰</b>)도 B300 Full KV <b>15.7%</b>·SWA <b>22.0%</b>만 점유합니다.
+        <code>SGLANG_OPT_DSV41_LARGE_PREFILL_SCORE_BUDGET=1</code> · <code>SGLANG_OPT_DSV41_VERIFY_INDEXER_BF16_K_REUSE=1</code>과 함께
         <code>sgl-router</code> <code>--request-timeout-secs 3600 --stream-idle-timeout-secs 600 --stale-request-timeout-secs 3600</code> 및 클라이언트 타임아웃 <code>≥3600s</code>를 반드시 유지하세요.
       </div>
-      <div class="callout info" style="margin-top:8px">
-        <b>Blackwell Ultra (SM103) W4A4 추가 가속 옵션 (<code>--enable-w4a4-mxfp4-megamoe</code>)</b>:
-        기본 <code>MegaMoE</code>는 <code>fp8xfp4</code>(W4A8, FP8 MMA)를 사용합니다. SGLang <code>20261215</code>에 내장된 <code>--enable-w4a4-mxfp4-megamoe</code>(<code>exec_.py:1037</code>, DeepGEMM <code>mxf4xmxf4</code>)는
-        B300의 풀 ~1.5× SM103 FP4 텐서코어(14–15 PFLOPS)를 해금하므로, <b>B300 실기 Day-0에서 반드시 GSM8K <code>n=200</code> 정확도 게이트 통과 확인 후 A/B 채택</b>을 권장합니다.
+      <div class="callout bad" style="margin-top:8px">
+        <b>❌ <code>--enable-w4a4-mxfp4-megamoe</code> HARD NO-GO (<code>W5_w4a4_megamoe_gate</code> 실측 + 소스 검증)</b>:
+        SGLang <code>2e64d25d1</code> <code>srt/layers/moe/mega_moe.py:788-837</code>의 <code>mxf4xmxf4</code> 분기가 <code>routing_in_buffer</code>(<code>MEGA_GATE=1</code>)·<code>topk_weight_scale</code>·<code>shared_x_sf</code>(fused shared experts)를 누락해
+        <code>bs=128</code> CUDA Graph 캡처 시 <code>CUDA_ERROR_LAUNCH_FAILED(719)</code> 크래시가 발생합니다(SM100/SM103 동일 업스트림 결함). 프로덕션에서는 반드시 기본 <b><code>W4A8</code>(<code>fp8xfp4</code>)</b>을 유지하세요!
       </div>
 
-      <h3>Live 8×B200 실측 앵커 → Modeled 8×B300 장문 추론 추정표</h3>
+      <h3>Live 8×B200 실측 앵커 → 8×B300 장문 추론 비교표</h3>
       <div class="tbl-wrap">
         <table>
-          <thead><tr><th>추론 워크로드 (<code>thinking</code> 모드)</th><th class="num">Live 8×B200 (실측 앵커)</th><th class="num">Modeled 8×B300 (추정치)</th><th>물리적 근거</th></tr></thead>
-          <tbody><tr><td><b>Thinking 2K → 4,096 (c=256)</b><br/><code class='small-tag'>reason_2k_4k_c256</code></td><td class='num'><span class='sub-num'>Wave 5 실측 대기 (W4b c256 Bulk 앵커: 29.8K)</span></td><td class='num gain'><b>~39,000–45,000 tok/s</b><br/><span class='sub-num'>Modeled W4A8 (M_eff=20, OI_MoE=75.3, OI_Dense=308 F/B)</span></td><td>Dense FP4 컴퓨트 지배 + Hot MoE(2.5× skew) 연산 진입</td></tr><tr><td><b>Thinking 2K → 4,096 (c=512)</b><br/><code class='small-tag'>reason_2k_4k_c512</code></td><td class='num'><span class='sub-num'>Wave 5 실측 대기 (FINAL_DP8 c512 Bulk 앵커: 36,658)</span></td><td class='num gain'><b>~46,000–52,000 tok/s</b><br/><span class='sub-num'>Modeled W4A8 (M_eff=40, OI_MoE=150.6, OI_Dense=616 F/B)</span></td><td>MoE·Dense 모두 컴퓨트 활성 (W4A4 옵션 시 ~1.5× 추가 해금 가능)</td></tr><tr><td><b>Thinking 2K → 8,192 (c=256)</b><br/><code class='small-tag'>reason_2k_8k_c256</code></td><td class='num'><span class='sub-num'>Wave 5 실측 대기 (8K OSL 정상상태 디코드)</span></td><td class='num gain'><b>~40,000–46,000 tok/s</b><br/><span class='sub-num'>Modeled W4A8 (정상상태 디코드 97%+)</span></td><td>프리필 비중 &lt;2% → 순수 디코드·MoE 정상상태 처리량 검증</td></tr><tr><td><b>Thinking 2K → 16K–32K (c=1024 · B300 전용!)</b><br/><code class='small-tag'>cg_bs=256 · max_req=1024</code></td><td class='num'><span class='sub-num'>180 GiB B200 초과/병목</span></td><td class='num gain'><b>~55,000–65,000+ tok/s</b><br/><span class='sub-num'>~6,900–8,100/GPU (Modeled)</span></td><td>640 tok/rank (OI_MoE=301, OI_Dense=1,232 F/B) · 32K OSL 시 KV 단 3.7% of 198 GiB!</td></tr><tr class='row-champ'><td><b>Ultra-Long Reasoning 4K → 128K (c=256)</b><br/><code class='small-tag'>OSL 128K · timeout=3600s</code></td><td class='num'><span class='sub-num'>180 GiB B200 실측 미수행 (KV 7.9%)</span></td><td class='num gain'><b>~40,000–50,000 tok/s</b><br/><span class='sub-num'>~5,000–6,250/GPU (Modeled)</span></td><td>B300 KV 단 <b>3.6%</b>(198 GiB 중 ~7.1 GiB/GPU) · Indexer BF16 K-Reuse + <code>--request-timeout-secs 3600</code> 필수</td></tr><tr class='row-champ'><td><b>Ultra-Long Reasoning 4K → 128K (c=512)</b><br/><code class='small-tag'>OSL 128K · 67.6M active tok</code></td><td class='num'><span class='sub-num'>180 GiB B200 실측 미수행 (KV 15.8%)</span></td><td class='num gain'><b>~52,000–64,000 tok/s</b><br/><span class='sub-num'>~6,500–8,000/GPU (Modeled)</span></td><td>B300 KV 단 <b>7.2%</b>(198 GiB 중 ~14.2 GiB/GPU) · 연속 정상상태 FP4 컴퓨트 포화 + 라우터/클라이언트 타임아웃 ≥3600s</td></tr></tbody>
+          <thead><tr><th>추론 워크로드 (<code>thinking</code> 모드 · <code>B=4</code>)</th><th class="num">Live 8×B200 (실측 앵커)</th><th class="num">8×B300 (LIVE / Modeled)</th><th>물리적 근거</th></tr></thead>
+          <tbody><tr><td><b>Thinking 2K → 4,096 (c=256)</b><br/><code class='small-tag'>reason_2k_4k_c256</code></td><td class='num'><b>45,538.3 tok/s</b> (5,692/GPU)<br/><span class='sub-num'>212.4/u · TPOT 4.7ms · AL 3.16 · KV 13.0%</span></td><td class='num gain'><b>48,376.1 tok/s (LIVE!)</b><br/><span class='sub-num'>6,047/GPU (1.06× vs B200 · B300_W3b_dp8_w4a8_si8)</span></td><td>Live B200 T_step=14.84ms (45.5K) · Dense/Hot-MoE 컴퓨트 전환</td></tr><tr><td><b>Thinking 2K → 4,096 (c=512)</b><br/><code class='small-tag'>reason_2k_4k_c512</code></td><td class='num'><b>70,366.5 tok/s</b> (8,796/GPU)<br/><span class='sub-num'>158.7/u · TPOT 6.3ms · AL 3.16 · KV 24.0%</span></td><td class='num gain'><b>71,775.6 tok/s (LIVE!)</b><br/><span class='sub-num'>8,972/GPU (1.02× vs B200 · B300_W3b_dp8_w4a8_si8)</span></td><td>Live B200 T_step=19.89ms (70.4K, 51% compute-bound) · W4A8 기본 안전 경로</td></tr><tr><td><b>Thinking 2K → 8,192 (c=256)</b><br/><code class='small-tag'>reason_2k_8k_c256</code></td><td class='num'><b>48,937.8 tok/s</b> (6,117/GPU)<br/><span class='sub-num'>223.6/u · TPOT 4.5ms · AL 3.30 · KV 13.0%</span></td><td class='num gain'><b>49,913.3 tok/s (LIVE!)</b><br/><span class='sub-num'>6,239/GPU (1.02× vs B200 · B300_W3a_dp8_b4_res4_w8)</span></td><td>Live B200 8K OSL이 4K보다 빨라짐(67.6 vs 67.1 st/s, AL 3.30)</td></tr><tr><td><b>Continuous Thinking 4K → 32K (c=1024 · B300 전용!)</b><br/><code class='small-tag'>cg_bs=256 · max_req=1024</code></td><td class='num'><span class='sub-num'>180 GiB B200 SWA/CG 타이트</span></td><td class='num gain'><b>~113,000–123,000 tok/s</b><br/><span class='sub-num'>~14.1–15.4K/GPU (Modeled W4A8 · 119–129/u)</span></td><td>67% 컴퓨트 지배(OI_MoE=301, OI_Dense=1,232 F/B) · B300 SWA+CG 267.7 GiB 여유!</td></tr><tr class='row-champ'><td><b>Ultra-Long Reasoning 4K → 128K (c=256 / c=512)</b><br/><code class='small-tag'>OSL 128K · timeout=3600s</code></td><td class='num'><span class='sub-num'>B200 KV 8.4% / 16.9%</span></td><td class='num gain'><b>~56–60K (c256) / ~84–90K (c512)</b><br/><span class='sub-num'>Modeled W4A8 (incl. +3..7% 128K indexer scan)</span></td><td>B300 Full KV <b>4.3% / 8.7%</b> (178 GiB 중) · Indexer BF16 K-Reuse + <code>--request-timeout-secs 3600</code> 필수</td></tr><tr class='row-champ'><td><b>Ultra-Long Reasoning 4K → 128K (c=1024 · 138.4M tok!)</b><br/><code class='small-tag'>OSL 128K · 138.4M active tok</code></td><td class='num'><span class='sub-num'>B200 KV 34.6% · SWA 48.5% (타이트)</span></td><td class='num gain'><b>~110,000–119,000 tok/s</b><br/><span class='sub-num'>114–124/u · TPOT 8.1–8.7ms (Modeled W4A8)</span></td><td>B300 Full KV <b>17.4%</b> · SWA <b>~24.5%</b> — 138.4M 동시 활성 토큰 무회수 수용!</td></tr></tbody>
         </table>
       </div>
 
@@ -332,10 +330,10 @@ MODEL_DIR=/local/models/DeepSeek-V4.1-Flash-1214 CACHE_DIR=/local/scratch/dsv41_
         <table>
           <thead><tr><th>설정 항목</th><th><code>PROFILE=reasoning</code> (비에이전틱 장문)</th><th><code>PROFILE=throughput</code> (에이전틱 멀티턴)</th><th>이유</th></tr></thead>
           <tbody>
-            <tr><td><code>SGLANG_DSV41_PREFILL_COALESCE</code></td><td><b><code>0</code> (또는 초저지연 완화)</b></td><td><code>1</code> (MAX_PASSES=30, MIN_TOK=6144)</td><td>4K–32K 출력에서 프리필은 전체 시간의 &lt;3% → 대기 없이 즉시 투입</td></tr>
+            <tr><td><code>SGLANG_DSV41_PREFILL_COALESCE</code></td><td><b><code>0</code> (또는 경량 50ms)</b></td><td><code>1</code> (MAX_PASSES=30, MIN_TOK=6144)</td><td>4K–128K 출력에서 프리필은 전체 시간의 &lt;3% → 대기 없이 즉시 투입</td></tr>
             <tr><td><code>--cuda-graph-max-bs-decode</code></td><td><code>128</code> (<code>c512</code>) / <b><code>256</code> (<code>c1024</code>)</b></td><td><code>128</code> / <code>256</code></td><td>DP8에서 <code>c512=64/rank</code>, <code>c1024=128/rank</code>를 CUDA Graph로 완전 캡처</td></tr>
-            <tr><td><code>--speculative-dspark-block-size</code></td><td><b><code>4</code></b> (Day-0 <code>{3,4,5}</code> 스윕)</td><td><code>4</code> (Agentic) / <code>5</code> (Cold Bulk)</td><td><code>thinking</code> 체인은 수용 길이(AL)가 높아 <code>B=4/5</code> 모두 고효율</td></tr>
-            <tr><td><code>sgl-router</code> 랭크 정책</td><td><code>--dp-aware --dp-rank-policy least_tokens</code></td><td>동일 + <code>--policy cache_aware</code></td><td>출력 길이가 서로 다른 추론 요청을 토큰 수 기준으로 8랭크 균등 분산</td></tr>
+            <tr><td><code>--speculative-dspark-block-size</code></td><td><b><code>4</code></b> (<code>W5_dp8_reasoning_b5_ab</code>에서 B=5 -7.2% 패배 입증!)</td><td><code>4</code> (Agentic) / <code>5</code> (Cold Bulk)</td><td>고배치 <code>c512</code>에서는 <code>B=4</code>의 짧은 검증 창이 <code>B=5</code>보다 +7.2% 우수</td></tr>
+            <tr><td><code>sgl-router</code> 랭크·타임아웃</td><td><code>--dp-rank-policy least_tokens --request-timeout-secs 3600</code></td><td>동일 + <code>--policy cache_aware</code></td><td>출력 길이가 서로 다른 추론 요청을 토큰 수 기준으로 균등 분산 + 128K 장시간 스트림 보호</td></tr>
           </tbody>
         </table>
       </div>
@@ -343,23 +341,23 @@ MODEL_DIR=/local/models/DeepSeek-V4.1-Flash-1214 CACHE_DIR=/local/scratch/dsv41_
   </section>
 
   <section id="memory">
-    <div class="sec-head"><span class="step-num">02</span><h2>B200 (180 GiB) vs B300 (288 GiB) 메모리 예산 &amp; 토폴로지 해금</h2></div>
+    <div class="sec-head"><span class="step-num">02</span><h2>B200 (180 GiB) vs B300 (267.7 GiB usable / 288 GB nominal) 메모리 예산 &amp; 토폴로지 해금</h2></div>
     <div class="card">
-      <p style="margin-top:0">체크포인트 총 크기 <b>475.25 GiB</b> = MXFP4 라우팅 전문가 <code>268.95 GiB</code> + <b>Engram 테이블 <code>188.83 GiB</code></b> + DSpark <code>7.39 GiB</code> + Dense/Attn/mHC <code>10.08 GiB</code>. GPU당 <b>+108 GiB</b> 확장이 3가지 구조적 병목을 해소합니다:</p>
+      <p style="margin-top:0">체크포인트 총 크기 <b>475.25 GiB</b> = MXFP4 라우팅 전문가 <code>268.95 GiB</code> + <b>Engram 테이블 <code>188.83 GiB</code></b> + DSpark <code>7.39 GiB</code> + Dense/Attn/mHC <code>10.08 GiB</code>. 실기 B300의 GPU당 <b>+87.7 GiB 실사용 여유(267.7 GiB vs 180 GiB)</b>가 3가지 구조적 병목을 해소합니다:</p>
       <div class="tbl-wrap">
         <table>
           <thead>
             <tr><th>8-GPU 토폴로지</th><th class="num">백본 가중치/GPU</th><th>B300 Engram 배치</th><th class="num">B200 여유 KV</th><th class="num">B300 여유 KV</th><th>B300 핵심 해금 효과</th></tr>
           </thead>
           <tbody>
-            <tr class="row-champ"><td><b><code>1× DP8·EP8</code></b> (장문 추론·처리량)</td><td class="num">~44.6 GiB</td><td>GPU <code>peer_read</code> (23.6 GiB)</td><td class="num">~90 GiB</td><td class="num gain">~198 GiB (2.2×)</td><td><code>c1024 × 32K</code> 추론 &amp; <code>1M × 16+</code> 초장문 무회수 운영</td></tr>
-            <tr class="row-champ"><td><b><code>2× TP4·EP4 + trtllm</code></b> (인터랙티브)</td><td class="num">~78.3 GiB</td><td><b>GPU 상주 해금!</b> (47.2 GiB)</td><td class="num"><span class="bad-txt">~15 GiB (GPU OOM)</span><br/>~78 GiB (CPU)</td><td class="num gain">~140 GiB (GPU!)</td><td>CPU Engram 오프로드 완전 제거 + 2× 빠른 부팅(106s) + 0 회수</td></tr>
-            <tr><td><b><code>2× DP4·EP4</code></b> (NUMA 분리)</td><td class="num">~78.3 GiB</td><td><b>GPU <code>peer_read</code></b> (47.2 GiB)</td><td class="num">~78 GiB (CPU)</td><td class="num gain">~140 GiB (GPU!)</td><td>제로 cross-NUMA 홉 + GPU Engram 동시 달성</td></tr>
-            <tr><td><b><code>4× DP2/TP2·EP2</code></b> <i>(B300 전용)</i></td><td class="num">~145.6 GiB</td><td>CPU 100% THP (0 GiB GPU)</td><td class="num"><span class="bad-txt">불가 (180 GiB 초과)</span></td><td class="num gain">~122 GiB/GPU</td><td>단일 노드 4독립 복제본 · 2-GPU 최소 동기화 배리어</td></tr>
+            <tr class="row-champ"><td><b><code>1× DP8·EP8</code></b> (장문 추론·처리량)</td><td class="num">~44.6 GiB</td><td>GPU <code>peer_read</code> (23.6 GiB)</td><td class="num">~90 GiB</td><td class="num gain">~178 GiB (2.0×)</td><td><code>c1024 × 128K</code> 추론 &amp; <code>1M × 16+</code> 초장문 무회수 운영</td></tr>
+            <tr class="row-champ"><td><b><code>2× TP4·EP4 + trtllm</code></b> (인터랙티브)</td><td class="num">~78.3 GiB</td><td><b>GPU 상주 해금!</b> (47.2 GiB)</td><td class="num"><span class="bad-txt">~15 GiB (GPU OOM)</span><br/>~78 GiB (CPU)</td><td class="num gain">~120 GiB (GPU!)</td><td>CPU Engram 오프로드 완전 제거 + 2× 빠른 부팅(106s) + 0 회수</td></tr>
+            <tr><td><b><code>2× DP4·EP4</code></b> (NUMA 분리)</td><td class="num">~78.3 GiB</td><td><b>GPU <code>peer_read</code></b> (47.2 GiB)</td><td class="num">~78 GiB (CPU)</td><td class="num gain">~120 GiB (GPU!)</td><td>제로 cross-NUMA 홉 + GPU Engram 동시 달성</td></tr>
+            <tr><td><b><code>4× DP2/TP2·EP2</code></b> <i>(B300 전용)</i></td><td class="num">~145.6 GiB</td><td>CPU 100% THP (0 GiB GPU)</td><td class="num"><span class="bad-txt">불가 (180 GiB 초과)</span></td><td class="num gain">~102 GiB/GPU</td><td>단일 노드 4독립 복제본 · 2-GPU 최소 동기화 배리어</td></tr>
           </tbody>
         </table>
       </div>
-      <div class='callout ok' style='margin-top:12px'><b>실측 B300 프록시 앵커 (<code>W4c4_2xtp4_gpu_engram_b300proxy</code> — 8×B200 GPU 상주 Engram <code>peer_read</code> 실측)</b>:<br/>• <code>c1</code> <b>1,106.8 tok/s/user</b> (TPOT <code>0.90ms</code>) · <code>c4</code> <b>2,401.5 tok/s</b> · 부팅 시간 <b>2× 단축 (106s vs 218s)</b>.<br/>• <code>W4c4_cupti</code> <code>c1</code> 디코드 해부: GPU 가동률 <b>85.6%</b>, GPU Engram 전체 비중 <b>0.22% wall</b> — B300(288 GiB)에서 GPU 상주 Engram 해금 시 CPU 오프로드 없는 초고속·무회수 인터랙티브가 직접 입증되었습니다.</div>
+      <div class='callout ok' style='margin-top:12px'><b>실측 B300 프록시 앵커 (<code>W4c4_2xtp4_gpu_engram_b300proxy</code> — 8×B200 GPU 상주 Engram <code>peer_read</code> 실측)</b>:<br/>• <code>c1</code> <b>1,106.8 tok/s/user</b> (TPOT <code>0.90ms</code>) · <code>c4</code> <b>2,401.5 tok/s</b> · 부팅 시간 <b>2× 단축 (106s vs 218s)</b>.<br/>• <code>W4c4_cupti</code> <code>c1</code> 디코드 해부: GPU 가동률 <b>85.6%</b>, GPU Engram 전체 비중 <b>0.22% wall</b> — B300(267.7 GiB)에서 GPU 상주 Engram 해금 시 CPU 오프로드 없는 초고속·무회수 인터랙티브가 직접 입증되었습니다.</div>
     </div>
   </section>
 
@@ -371,12 +369,12 @@ MODEL_DIR=/local/models/DeepSeek-V4.1-Flash-1214 CACHE_DIR=/local/scratch/dsv41_
           <thead><tr><th>서브시스템</th><th>SM103 판정</th><th>검증 근거 (<code>file:line</code>)</th><th>B300 전용 참고</th></tr></thead>
           <tbody>
             <tr><td><b>플랫폼 탐지</b></td><td><span class="pill pill-ok">FULL PARITY</span></td><td><code>srt/utils/device.py:336-339</code> (<code>device_capability_majors=[10]</code>)</td><td>SM100(10.0)과 SM103(10.3) 모두 <code>is_sm100_supported() == True</code></td></tr>
-            <tr><td><b>DeepGEMM <code>MegaMoE</code> + <code>LOCALIZE</code></b></td><td><span class="pill pill-ok">FULL PARITY</span></td><td><code>srt/layers/moe/mega_moe.py:1062-1067</code> (<code>_device_sm in [100, 103, 107]</code>)</td><td><code>103</code> 명시 지원 · 160 SMs에서 <code>RESERVED_SMS=4</code> 기본(<code>{4,6,8}</code> 스윕)</td></tr>
+            <tr><td><b>DeepGEMM <code>MegaMoE</code> + <code>LOCALIZE</code></b></td><td><span class="pill pill-ok">FULL PARITY</span></td><td><code>srt/layers/moe/mega_moe.py:1062-1067</code> (<code>_device_sm in [100, 103, 107]</code>)</td><td><code>103</code> 명시 지원 · 148 SMs에서 <code>RESERVED_SMS=4</code> 기본(<code>{4,6,8}</code> 스윕)</td></tr>
             <tr><td><b><code>flashmla_mega</code> &amp; <code>trtllm</code></b></td><td><span class="pill pill-ok">FULL PARITY</span></td><td><code>srt/arg_groups/deepseek_v4_hook.py:162-176</code></td><td>FlashInfer <code>0.7.7</code>이 네이티브 SM100/SM103 cubin 동시 탑재</td></tr>
             <tr><td><b>MXFP8 Dense (<code>flashinfer_cutedsl</code>)</b></td><td><span class="pill pill-ok">FULL PARITY</span></td><td><code>srt/arg_groups/fields/exec_.py:330</code></td><td>SM103 자동 선택 · 별도 AutoTuner 캐시 디렉터리 필수</td></tr>
-            <tr><td><b><code>CustomAllReduceV2</code> + <code>P3 NVLS</code></b></td><td><span class="pill pill-ok">B300-TUNED</span></td><td><code>configs/custom_all_reduce_v2.py:164-228</code>, <code>engine.py:1959-1968</code></td><td>업스트림 2shot_push 테이블이 B300(160 SMs)에서 직접 튜닝됨</td></tr>
-            <tr><td><b><code>P1</code> 병합기 &amp; <code>P2</code> <code>mxfp4_decode_moe</code></b></td><td><span class="pill pill-ok">100% PORTABLE</span></td><td><code>dsv41_prefill_coalescer.py</code>, <code>mxfp4_decode_moe.py:62-65</code></td><td><code>P2</code> 기본 <code>BLOCK_N_THRESHOLD=64</code>가 이미 B300 실측 튜닝값!</td></tr>
-            <tr><td><b>유일한 <code>sm_version == 100</code> 하드코딩</b></td><td><span class="pill pill-blue">영향 없음</span></td><td><code>kernels/aot/csrc/moe/fp8_blockwise_moe_kernel.cu:711</code></td><td>FP8 blockwise MoE 전용(DSv4.1은 MXFP4 사용 → 미호출)</td></tr>
+            <tr><td><b><code>CustomAllReduceV2</code> + <code>P3 NVLS</code></b></td><td><span class="pill pill-ok">B300-TUNED</span></td><td><code>configs/custom_all_reduce_v2.py:164-228</code>, <code>engine.py:1959-1968</code></td><td>업스트림 2shot_push 테이블이 B300에서 직접 튜닝됨</td></tr>
+            <tr><td><b><code>P1+6f19edc</code> · <code>P2</code> · <code>P4 SHM</code></b></td><td><span class="pill pill-ok">LIVE VERIFIED</span></td><td><code>dsv41_prefill_coalescer.py</code> (<code>4abf94c</code>), <code>scheduler.py</code>, <code>mxfp4_decode_moe.py</code></td><td><code>P4 SHM</code>이 Docker <code>decode_c32</code> -36.2%(57.00ms) 가속 실증 · 148-SM <code>BLOCK_N {32,64}</code> 지원</td></tr>
+            <tr><td><b><code>--enable-w4a4-mxfp4-megamoe</code></b></td><td><span class="pill pill-red">HARD NO-GO</span></td><td><code>mega_moe.py:788-837</code> (<code>W5_w4a4</code> + <code>B300_W3c</code> 실측)</td><td>SM100(<code>719</code>) &amp; SM103(<code>DeepGEMM combine peers timeout</code>) 모두 실패 — 기본 <b><code>W4A8</code></b> 필수!</td></tr>
           </tbody>
         </table>
       </div>
@@ -384,34 +382,33 @@ MODEL_DIR=/local/models/DeepSeek-V4.1-Flash-1214 CACHE_DIR=/local/scratch/dsv41_
   </section>
 
   <section id="roofline">
-    <div class="sec-head"><span class="step-num">04</span><h2>B200 → B300 노브 변환표 &amp; 전 워크로드 정직한 루프라인 추정치</h2></div>
+    <div class="sec-head"><span class="step-num">04</span><h2>B200 → B300 노브 변환표 &amp; 전 워크로드 비교표</h2></div>
     <div class="card">
-      <h3>B200 (148 SMs · 180 GiB) → B300 (160 SMs · 288 GiB) 필수 설정 변경 5가지</h3>
+      <h3>B200 (148 SMs · 180 GiB) → B300 SXM6 AC (148 SMs · 267.7 GiB usable / 1100 W) 필수 설정 변경 5가지</h3>
       <div class="tbl-wrap">
         <table>
           <thead><tr><th>파라미터</th><th>8×B200 실측 최적</th><th>8×B300 권장값</th><th>이유</th></tr></thead>
           <tbody>
             <tr><td><code>CACHE_DIR</code></td><td><code>/local/scratch/dsv41_opt</code></td><td><b><code>/local/scratch/dsv41_opt_sm103</code></b></td><td><code>sm_100a</code> / <code>sm_103a</code> JIT·AutoTuner 캐시 교차 오염 방지</td></tr>
-            <tr><td><code>--mem-fraction-static</code></td><td><code>0.78</code> (DP8) / <code>0.80</code> (TP4)</td><td><b><code>0.85</code> (DP8) / <code>0.82</code> (TP4)</b></td><td>288 GiB HBM3e 여유로 KV 풀 극대화 (<code>cg=256</code> 동시 허용)</td></tr>
-            <tr><td><code>2×TP4 --engram-config</code></td><td><code>'{"placement":"cpu"}'</code></td><td><b>생략 (GPU 상주 기본값!)</b></td><td>47.2 GiB GPU 상주 후에도 ~140 GiB KV 여유 확보</td></tr>
-            <tr><td><code>SGLANG_CUDA_MXFP4_BLOCK_N_THRESHOLD</code></td><td><code>32</code> (148-SM 오목 최적)</td><td><b><code>64</code></b> (업스트림 B300 기본)</td><td>160 SMs에서 <code>BLOCK_N=16</code> 유지 구간 확장 (<code>{32,64}</code> A/B 권장)</td></tr>
-            <tr><td><code>SGLANG_OPT_DEEPGEMM_MEGA_MOE_RESERVED_SMS</code></td><td><code>4</code> (<code>{0,2,4,8}</code> 최적)</td><td><b><code>4</code></b> (Day-0 <code>{4,6,8}</code> 스윕)</td><td>160 SMs에서 156/154/152 활성 MegaMoE SM 균형 최적화</td></tr>
+            <tr><td><code>--mem-fraction-static</code></td><td><code>0.78</code> (DP8) / <code>0.80</code> (TP4)</td><td><b><code>0.85</code> (DP8) / <code>0.82</code> (TP4)</b></td><td>267.7 GiB HBM3e 여유로 KV 풀 극대화 (<code>cg=256</code> 동시 허용)</td></tr>
+            <tr><td><code>2×TP4 --engram-config</code></td><td><code>'{"placement":"cpu"}'</code></td><td><b>생략 (GPU 상주 기본값!)</b></td><td>47.2 GiB GPU 상주 후에도 ~128 GiB KV 여유 확보 (0 회수)</td></tr>
+            <tr><td><code>SGLANG_CUDA_MXFP4_BLOCK_N_THRESHOLD</code></td><td><code>32</code> (148-SM 오목 최적)</td><td><b><code>64</code> 또는 <code>32</code></b> (148-SM A/B)</td><td>실기 B300도 148 SMs이므로 Day-0에서 <code>{32,64}</code> 1회 A/B 검증</td></tr>
+            <tr><td><code>SGLANG_OPT_DEEPGEMM_MEGA_MOE_RESERVED_SMS</code></td><td><code>4</code> (<code>{0,2,4,8}</code> 최적)</td><td><b><code>4</code></b> (Day-0 <code>{4,6,8}</code> 스윕)</td><td>148 SMs 동일 구조에서 144/142 활성 MegaMoE SM 균형 확인</td></tr>
           </tbody>
         </table>
       </div>
 
-      <h3>전 워크로드 실측 8×B200 앵커 vs 모델링 8×B300 루프라인 추정치</h3>
-      <p class="sub-num" style="margin-top:0">HBM 대역폭(8 TB/s 동일) 지배 구간은 <code>1.05–1.10×</code>(+8.1% SM + GPU Engram), FP4 컴퓨트 지배 프리필·고동시성 MoE(<code>c128–c512</code>)는 <code>1.25–1.44×</code>(~1.5× MXFP4 TFLOPS) 반영.</p>
+      <h3>전 워크로드 실측 8×B200 앵커 vs 8×B300 (Modeled W4A8 기준)</h3>
       <div class="tbl-wrap">
         <table>
-          <thead><tr><th>워크로드</th><th class="num">Live 8×B200 (실측 앵커)</th><th class="num">Modeled 8×B300 (추정치)</th><th>B300 핵심 가속 메커니즘</th></tr></thead>
+          <thead><tr><th>워크로드</th><th class="num">Live 8×B200 (실측 앵커)</th><th class="num">Modeled 8×B300 (W4A8 추정)</th><th>B300 핵심 가속 메커니즘</th></tr></thead>
           <tbody>
-            <tr><td><b>Interactive c1 (2×TP4 B=7)</b></td><td class="num"><b>1,117.2/u</b> (234.0 st/s, 0.90ms)</td><td class="num gain">~1,170–1,240/u (~0.81–0.85ms)</td><td>+8.1% SMs + GPU 상주 Engram (~140 GiB KV, 0.22% wall)</td></tr>
-            <tr><td><b>Bulk 4K c128 (1×DP8)</b></td><td class="num"><b>20,942.0 tok/s</b></td><td class="num gain">~26,000–28,500 tok/s</td><td>1.5× MXFP4 TFLOPS 프리필 + MegaMoE 가속</td></tr>
-            <tr><td><b>Bulk 4K c512 (1×DP8)</b></td><td class="num"><b>36,658.4 tok/s</b> (KV 18%)</td><td class="num gain">~45,000–49,000 tok/s (c1024 55K+)</td><td>bs=64/rank × 5 verify FP4 컴퓨트 포화 + 2.2× KV</td></tr>
-            <tr><td><b>Agentic 8K c256 / Coding c256</b></td><td class="num"><b>30,660.2 / 30,736.3</b></td><td class="num gain">~40,000–44,000 tok/s</td><td>1.5× FP4 델타 프리필로 글로벌 배리어 -25~30% 단축</td></tr>
-            <tr><td><b>Long 64K c16 / 128K c8</b></td><td class="num"><b>1,538.1 / 729.6</b></td><td class="num gain">~2,050–2,300 / ~970–1,100</td><td>장문 프리필 FP4/BF16 Tensor-Core 지배 (-25~33% TTFT)</td></tr>
-            <tr><td><b>Ultra-Long 512K × 4 (2.12M)</b></td><td class="num"><b>410.5/u</b> (8.21s TTFT, KV 2%)</td><td class="num gain">~435–465/u (~5.8s TTFT, 1M×16+)</td><td>198 GiB KV에 CSA2 1억+ 토큰 수용 가능</td></tr>
+            <tr><td><b>Interactive c1 (2×TP4 B=7)</b></td><td class="num"><b>1,117.2/u</b> (234.0 st/s, 0.90ms)</td><td class="num gain">~1,120–1,180/u (~0.85–0.89ms)</td><td>GPU 상주 Engram 해금 (~128 GiB KV, 0.22% wall, 2× 빠른 부팅)</td></tr>
+            <tr><td><b>Bulk 4K c128 (1×DP8)</b></td><td class="num"><b>20,942.0 tok/s</b></td><td class="num gain">~22,500–25,000 tok/s</td><td>SM103 1100W 클럭 헤드룸 + 연산 지배 프리필 가속</td></tr>
+            <tr><td><b>Bulk 4K c512 (1×DP8)</b></td><td class="num"><b>36,658.4 tok/s</b> (FINAL_DP8)</td><td class="num gain">~40,000–45,000 tok/s (c1024 55K+)</td><td>bs=64/rank × 5 verify 연산 포화 + 2.1× KV로 c768–c1024 해금</td></tr>
+            <tr><td><b>Reasoning Thinking 2K→4K c512</b></td><td class="num"><b>70,366.5 tok/s</b> (8,796/GPU)</td><td class="num gain">~77,300–82,900 tok/s (c1024 113–123K)</td><td>51%→67% 컴퓨트 지배 + 267.7 GiB SWA/CG 여유</td></tr>
+            <tr><td><b>Agentic 8K c256 / Coding c256</b></td><td class="num"><b>30,660.2 / 30,736.3</b></td><td class="num gain">~34,000–38,000 tok/s</td><td>~185 GiB KV로 초대형 멀티턴 Radix 트리 무회수 유지</td></tr>
+            <tr><td><b>Ultra-Long 512K × 4 (2.12M)</b></td><td class="num"><b>410.5/u</b> (8.21s TTFT, KV 2%)</td><td class="num gain">~420–455/u (1M×16+ 수용!)</td><td>~185 GiB KV에 CSA2 1억+ 토큰 수용 가능</td></tr>
           </tbody>
         </table>
       </div>
@@ -422,17 +419,19 @@ MODEL_DIR=/local/models/DeepSeek-V4.1-Flash-1214 CACHE_DIR=/local/scratch/dsv41_
     <div class="sec-head"><span class="step-num red">05</span><h2>SM103 필수 가드레일 &amp; Day-0 첫 부팅 검증 체크리스트</h2></div>
     <div class="guard-grid">
       <div class="guard"><b>1. ❌ B200 (<code>sm_100a</code>) 캐시 공유 금지</b><br/>반드시 신규 NVMe 경로(<code>CACHE_DIR=/local/scratch/dsv41_opt_sm103</code>)로 Triton/FlashInfer/DeepGEMM/CUDA 캐시를 분리하세요.</div>
-      <div class="guard"><b>2. ❌ <code>MEGA_MHC_PREFILL=1</code> &amp; DP8 <code>compact</code> 금지</b><br/><code>MEGA_MHC_PREFILL=0</code> 유지(1.9s JIT 폭탄 차단), DP8에서는 <code>SGLANG_RAGGED_VERIFY_MODE=compact</code> 사용 금지(<code>speculative_hook.py:902</code>).</div>
-      <div class="guard warn"><b>3. ⚠️ B300 MPS / MegaMoE 종료 대기 (~5초)</b><br/><code>mega_moe.py:295</code> 대칭 메모리 해제에 최대 5초가 걸릴 수 있으므로 재기동 전 <code>nvidia-smi</code> &lt; 512 MiB 확인 필수(<code>tune_b300_day0.sh</code> 내장).</div>
-      <div class="guard warn"><b>4. ⚠️ <code>sgl-router</code> ZMQ + L1 캐시 + <code>ARv2=32MB</code></b><br/><code>--kv-events-config</code>(<code>5557/5600</code>) + <code>--load-publish-endpoint auto</code> + <code>--tokenizer-l1-cache-mb 512</code> 필수; TP4에서 <code>PULL_SIZE=160MB</code> 금지.</div>
+      <div class="guard"><b>2. ❌ <code>--enable-w4a4-mxfp4-megamoe</code> 금지 (HARD NO-GO)</b><br/>업스트림 <code>mega_moe.py:788-837</code> 결함으로 <code>CUDA_ERROR_LAUNCH_FAILED 719</code> 크래시 발생. 기본 <code>W4A8</code>(<code>fp8xfp4</code>) 필수!</div>
+      <div class="guard"><b>3. ❌ <code>MEGA_MHC_PREFILL=1</code> &amp; DP8 <code>compact</code> 금지</b><br/><code>MEGA_MHC_PREFILL=0</code> 유지(1.9s JIT 폭탄 차단), DP8에서는 <code>SGLANG_RAGGED_VERIFY_MODE=compact</code> 사용 금지.</div>
+      <div class="guard warn"><b>4. ⚠️ 통합 패치(<code>6f19edc</code> + <code>P4 4abf94c</code>) + <code>GLOO/NCCL_SOCKET_IFNAME=lo</code> 필수</b><br/><code>P4</code> SHM + loopback 강제 없이는 Docker <code>eth0</code> Gloo 홉이 <code>decode_c32</code>에 +32ms 스톨 유발! <code>--enable-dp-attention-local-control-broadcast</code> 병행 필수.</div>
+      <div class="guard warn"><b>5. ⚠️ Docker <code>ulimit -n 65536</code> &amp; 8-워커 HTTP/Detok 필수 (<code>c512–c1024</code>)</b><br/>기본 <code>nofile=1024</code>는 <code>c512</code>에서 FD 고갈 유발. <code>--tokenizer/detokenizer-worker-num 8 --enable-http-worker-reuseport --batch-notify-size 64</code> + 추론 <code>--stream-interval 8</code>로 <b>83.2K tok/s</b> 해금!</div>
+      <div class="guard warn"><b>6. ⚠️ <code>sgl-router</code> ZMQ + L1 캐시 + 3600s 타임아웃 + MegaMoE 5초 종료 대기</b><br/><code>--kv-events-config</code>(<code>5557/5600</code>) + <code>--load-publish-endpoint auto</code> + <code>--tokenizer-l1-cache-mb 512</code> + <code>--request-timeout-secs 3600</code> 필수. 재기동 전 <code>nvidia-smi</code> &lt; 512 MiB 확인.</div>
     </div>
 
     <div class="card" style="margin-top:14px">
       <h3>B300 Day-0 첫 부팅 4단계 검증 체크리스트</h3>
       <ul class="chk">
-        <li><input type="checkbox" /> <span><b>1) 패치 적용 &amp; Day-0 캘리브레이션</b>: <code>git -C /sgl-workspace/sglang apply dsv41_b200_b300_opt.patch</code> 후 <code>./tune_b300_day0.sh</code> 실행 (SM103 캐시 예열 + <code>RESERVED_SMS {4,6,8}</code> + <code>block_size {3,4,5}</code> 자동 스윕).</span></li>
+        <li><input type="checkbox" /> <span><b>1) 4-커밋 패치 적용 &amp; Day-0 캘리브레이션</b>: <code>git -C /sgl-workspace/sglang apply dsv41_b200_b300_opt.patch</code> 후 <code>./tune_b300_day0.sh</code> 실행 (SM103 캐시 예열 + <code>RESERVED_SMS {4,6,8}</code> + <code>block_size {3,4,5}</code> 자동 스윕).</span></li>
         <li><input type="checkbox" /> <span><b>2) 정확도 &amp; 무회수 확인</b>: <code>verify_dsv41.py --mode smoke</code> 및 <code>--mode accuracy</code> (0 err, 0 retr 확인).</span></li>
-        <li><input type="checkbox" /> <span><b>3) <code>c=512 / c=1024</code> 장문 추론 배포</b>: 우승한 <code>RESERVED_SMS</code>·<code>DSPARK_BLOCK_SIZE</code>로 <code>PROFILE=reasoning CG_MAX_BS=256 ./launch_dsv41_b300_sm103.sh</code> 가동.</span></li>
+        <li><input type="checkbox" /> <span><b>3) <code>c=512 / c=1024</code> 장문 추론 배포</b>: 우승한 <code>RESERVED_SMS</code>·<code>DSPARK_BLOCK_SIZE=4</code>로 <code>PROFILE=reasoning CG_MAX_BS=256 ./launch_dsv41_b300_sm103.sh</code> 가동.</span></li>
         <li><input type="checkbox" /> <span><b>4) 2×TP4 GPU-Engram 인터랙티브 확인</b>: <code>PROFILE=interactive ./launch_dsv41_b300_sm103.sh</code>에서 <code>BLOCK_N_THRESHOLD ∈ {32,64}</code> 1회 A/B 및 Agentic c128 0 회수 확인.</span></li>
       </ul>
     </div>
@@ -468,13 +467,13 @@ function updateCmd() {
   const m = cfgModel.value.trim() || "/path/to/DeepSeek-V4.1-Flash-1214";
   const port = cfgPort.value || "30000";
   const containerRun = rt === "docker"
-    ? `docker run --gpus all --ipc=host --network=host -v ${m}:${m}:ro -v $(pwd):/work -w /work lmsysorg/sglang:nightly-dev-cu13-20261215-2e64d25d bash -lc '`
+    ? `docker run --gpus all --ipc=host --network=host --ulimit nofile=65536:65536 --ulimit memlock=-1 --ulimit stack=67108864 --shm-size=64g -v ${m}:${m}:ro -v $(pwd):/work -w /work lmsysorg/sglang:nightly-dev-cu13-20261215-2e64d25d bash -lc '`
     : `enroot start --rw --mount ${m}:${m} --mount $(pwd):/work sglang_dsv41 bash -lc 'cd /work && `;
   const applyLine = "git -C /sgl-workspace/sglang apply --check dsv41_b200_b300_opt.patch && git -C /sgl-workspace/sglang apply dsv41_b200_b300_opt.patch";
   const metrics = (p === "reasoning" || p === "throughput") ? "http://127.0.0.1:30100" : (p === "interactive" ? "http://127.0.0.1:30100,http://127.0.0.1:30101" : "http://127.0.0.1:30100,http://127.0.0.1:30101,http://127.0.0.1:30102,http://127.0.0.1:30103");
-  const extra = p === "reasoning" ? " CG_MAX_BS=128 RESERVED_SMS=4 DSPARK_BLOCK_SIZE=4" : "";
-  cmdLabel.textContent = `B300 (SM103 · 288GB) · PROFILE=${p}`;
-  cmdPre.textContent = `# 1) 전용 SM103 캐시 + 패치 적용 + 기동
+  const extra = p === "reasoning" ? " CG_MAX_BS=256 RESERVED_SMS=4 DSPARK_BLOCK_SIZE=4" : "";
+  cmdLabel.textContent = `B300 SXM6 AC (SM103 · 148 SMs · 267.7 GiB) · PROFILE=${p}`;
+  cmdPre.textContent = `# 1) 전용 SM103 캐시 + 통합 패치(P1–P4+6f19edc) 적용 + 기동
 ${containerRun}${applyLine} && \
   PROFILE=${p}${extra} MODEL_DIR=${m} CACHE_DIR=/local/scratch/dsv41_opt_sm103 ROUTER_PORT=${port} \
   ./launch_dsv41_b300_sm103.sh'

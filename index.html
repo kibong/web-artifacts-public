@@ -147,23 +147,23 @@
   <p class="count" id="count">총 10개 아티팩트</p>
 
   <section class="list" id="list">
-  <article class="card" data-source="local" data-category="Serving / B200" data-search="dsv41-flash-b200 deepseek-v4.1-flash-1214 (763b) · 8× hgx b200 추론 최적화 실행 가이드 8×b200 실가중치(wave 0 – wave 5) 완전 독립 런북 · 단일 3-커밋 패치(p1/p2/p3) 1줄 적용 · bulk c512 36,658.4 tok/s (4,582.3/gpu) · coding c256 30,736.3 · c1 1,117.2/u (0.90ms tpot) · 512k×4 410.5/u (kv 2%) · gsm8k 97.5% · 0 에러 local html serving / b200 2026-12-15">
+  <article class="card" data-source="local" data-category="Serving / B200" data-search="dsv41-flash-b200 deepseek-v4.1-flash-1214 (763b) · 8× hgx b200 추론 최적화 실행 가이드 8×b200 실가중치(wave 0 – wave 5) 완전 독립 런북 · 단일 통합 패치(p1–p4+6f19edc) 1줄 적용 · bulk c512 36,658.4 tok/s (4,582.3/gpu) · thinking c512 70,366.5 · c1 1,117.2/u (0.90ms tpot) · 512k×4 410.5/u (kv 2%) · gsm8k 97.5% · 0 에러 local html serving / b200 2026-12-15">
     <div class="card-top">
       <span class="badge badge-local">Local HTML</span>
       <span class="badge badge-cat">Serving / B200</span>
       <span class="date">2026-12-15</span>
     </div>
     <a class="card-title" href="./dsv41-flash-b200/">⚡ DeepSeek-V4.1-Flash-1214 (763B) · 8× HGX B200 추론 최적화 실행 가이드</a>
-    <p class="card-summary">8×B200 실가중치(Wave 0 – Wave 5) 완전 독립 런북 · 단일 3-커밋 패치(P1/P2/P3) 1줄 적용 · Bulk c512 36,658.4 tok/s (4,582.3/GPU) · Coding c256 30,736.3 · c1 1,117.2/u (0.90ms TPOT) · 512K×4 410.5/u (KV 2%) · GSM8K 97.5% · 0 에러</p>
+    <p class="card-summary">8×B200 실가중치(Wave 0 – Wave 5) 완전 독립 런북 · 단일 통합 패치(P1–P4+6f19edc) 1줄 적용 · Bulk c512 36,658.4 tok/s (4,582.3/GPU) · Thinking c512 70,366.5 · c1 1,117.2/u (0.90ms TPOT) · 512K×4 410.5/u (KV 2%) · GSM8K 97.5% · 0 에러</p>
   </article>
-  <article class="card" data-source="local" data-category="Serving / B300" data-search="dsv41-flash-b300 deepseek-v4.1-flash-1214 (763b) · 8× hgx b300 (sm103 · 288gb) 추론 최적화 실행 가이드 8×b300 (sm103 · 288 gib · ~1.5× fp4) 종합 실행 런북 · 4프로파일(reasoning/throughput/interactive/quad_dp2) + day-0 자동 캘리브레이션 · 비에이전틱 장문 추론 c512 ~46–54k modeled (c512×32k kv 1.8% / c1024×32k 3.7% / c512×128k 7.2%) · 2×tp4 gpu-engram 해금(~140 gib kv) · sm103 100% 코드 검증 local html serving / b300 2026-12-15">
+  <article class="card" data-source="local" data-category="Serving / B300" data-search="dsv41-flash-b300 deepseek-v4.1-flash-1214 (763b) · 8× hgx b300 (sm103 · 288gb) 추론 최적화 실행 가이드 8×b300 sxm6 ac (sm103 · 148 sms · 267.7 gib usable / 288 gb nominal) live 실측 완료 런북 · 장문 추론 c1024 83,203.1 tok/s (10,400/gpu) · 16k c512 81,042.7 · 4k c512 71,775.6 · 1.23b kv · p4 shm -36.2% · gsm8k 195/200 (97.5%) · 10분 soak 22,432 reqs 0 err local html serving / b300 2026-12-15">
     <div class="card-top">
       <span class="badge badge-local">Local HTML</span>
       <span class="badge badge-cat">Serving / B300</span>
       <span class="date">2026-12-15</span>
     </div>
     <a class="card-title" href="./dsv41-flash-b300/">🚀 DeepSeek-V4.1-Flash-1214 (763B) · 8× HGX B300 (SM103 · 288GB) 추론 최적화 실행 가이드</a>
-    <p class="card-summary">8×B300 (SM103 · 288 GiB · ~1.5× FP4) 종합 실행 런북 · 4프로파일(reasoning/throughput/interactive/quad_dp2) + Day-0 자동 캘리브레이션 · 비에이전틱 장문 추론 c512 ~46–54K Modeled (c512×32K KV 1.8% / c1024×32K 3.7% / c512×128K 7.2%) · 2×TP4 GPU-Engram 해금(~140 GiB KV) · SM103 100% 코드 검증</p>
+    <p class="card-summary">8×B300 SXM6 AC (SM103 · 148 SMs · 267.7 GiB usable / 288 GB nominal) LIVE 실측 완료 런북 · 장문 추론 c1024 83,203.1 tok/s (10,400/GPU) · 16K c512 81,042.7 · 4K c512 71,775.6 · 1.23B KV · P4 SHM -36.2% · GSM8K 195/200 (97.5%) · 10분 Soak 22,432 reqs 0 err</p>
   </article>
   <article class="card" data-source="local" data-category="Serving / H200" data-search="dsv41-flash-h200 deepseek-v4.1-flash-1214 (763b / 15.2b) · 8× hgx h200 (sm90) 추론 가속 실행 가이드 8× h200 단일 노드 실가중치(510 gb) sglang + 11-패치 sm90 클린룸 최종 검증: coding 8t 16k c=128 5.30×(4,010 tok/s, 32/u), bulk 4k c=128 5.30×(3,393 tok/s, 0% hit), interactive c=1 2.24×(303 tok/s, tpot 3.07 ms), prefill -29.7%, cupti decode busy -16.8%, gsm8k 98.50% / 28k 16/16 / 3-cycle soak 0 err·retr + 32/32 post-recall local html serving / h200 2026-12-15">
     <div class="card-top">

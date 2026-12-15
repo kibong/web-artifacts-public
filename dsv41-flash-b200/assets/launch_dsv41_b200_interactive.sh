@@ -3,6 +3,7 @@
 # Topology: 2x (TP4 · EP4) NUMA-aligned (GPU 0-3 + 4-7) + TRT-LLM-Gen Attn + P2 BLOCK_N=32 + P3 NVLS + CPU THP Engram
 # Container: lmsysorg/sglang:nightly-dev-cu13-20261215-2e64d25d + dsv41_b200_b300_opt.patch
 set -euo pipefail
+ulimit -n 65536 || true
 
 MODEL_DIR="${MODEL_DIR:-/path/to/DeepSeek-V4.1-Flash-1214}"
 CACHE_DIR="${CACHE_DIR:-/local/scratch/dsv41_opt}"
@@ -24,6 +25,8 @@ export TVM_FFI_CACHE_DIR="${CACHE_DIR}/tvm"
 export TILELANG_CACHE_DIR="${CACHE_DIR}/tilelang"
 export TMPDIR="${CACHE_DIR}/tmp"
 export UV_LINK_MODE=copy
+export GLOO_SOCKET_IFNAME="${GLOO_SOCKET_IFNAME:-lo}"
+export NCCL_SOCKET_IFNAME="${NCCL_SOCKET_IFNAME:-lo}"
 
 export SGLANG_ENABLE_NV_MEGA_RUNTIME_OPTIMIZATION=1
 export SGLANG_USE_CUDA_MXFP4_DECODE_MOE=1
@@ -85,11 +88,10 @@ until curl -fsS "http://127.0.0.1:${P0}/health" >/dev/null 2>&1 && curl -fsS "ht
   sleep 2
 done
 
-sgl-router --host "${HOST}" --port "${ROUTER_PORT}" \
+sgl-router --model-id deepseek-ai/DeepSeek-V4.1-Flash-1214 --disable-input-ids-forwarding --host "${HOST}" --port "${ROUTER_PORT}" \
   --worker-urls "http://127.0.0.1:${P0}" "http://127.0.0.1:${P1}" \
   --policy cache_aware \
   --cache-affinity-min-matched-tokens 512 \
-  --cache-switch-margin-tokens 2048 \
   --tokenizer-l1-cache-mb 512 \
   --tokenizer-path "${MODEL_DIR}/tokenizer.json" \
   --shutdown-drain-secs 0 &
