@@ -784,7 +784,7 @@ footer{text-align:center;color:var(--muted);font-size:12.5px;margin-top:28px;pad
   <section class="block" id="impl-log">
     <div class="sec-head">
       <h2><span class="badge b-ok">PART 9</span> 2노드 16×B200 패치 구현·실측 검증 &amp; 진행 로그</h2>
-      <span class="pill pill-ok">최근 갱신: 2026-12-15 19:45 KST (30분 단위 자동 업데이트)</span>
+      <span class="pill pill-ok">최근 갱신: 2026-12-15 20:00 KST (30분 단위 자동 업데이트)</span>
     </div>
     <p class="sec-desc">120노드 실학습 기준 런타임(<code>sprint4-pp20-v10-e5dd1343103123b5</code>)과 100% 동일한 격리 작업공간에서 5대 핵심 패치를 구현·검증하고, 클러스터에서 바로 <code>git apply</code> 할 수 있도록 패치 번들을 추출했습니다. 모든 신규 패치는 환경변수 opt-in(기본값 off)으로 기존 동작에 영향이 없습니다.</p>
 
@@ -908,8 +908,13 @@ footer{text-align:center;color:var(--muted);font-size:12.5px;margin-top:28px;pad
           </tr>
           <tr>
             <td class="num">19:45</td>
-            <td><span class="pill pill-blue">진행 중</span> 2노드 16GPU E2E</td>
-            <td>2노드 16×B200 750B-폭 1M LoopRes(<code>PP=2, CP=8, EP=8, k=2</code>) E2E ABBA 구동 중. <code>PP0</code> 4레이어 + P2P 통과 확인, <code>PP1</code> 첫 SWA 진입 시 <code>CUDA_LAUNCH_BLOCKING=1</code>로 <code>thd</code> CP 슬라이싱/커널 위치 핀포인트 디버깅 진행 중 (원인 해소 직후 정상 스텝 ABBA + KL 스텝 E2E 실측 완료 예정).</td>
+            <td><span class="pill pill-ok">완료</span> 원인 분석·코드 감사</td>
+            <td>2노드 16×B200 1M E2E 디버깅에서 2개 핵심 원인 해소: ① <code>schedules.py</code> 내부 CP 분할 중복(<code>seq_length</code>) 수정, ② <code>compute.sh</code>의 <code>EXAONE_L1_220_ENABLE=1</code>(MoE chunked overlap 활성화) 누락 확인 → 미활성 시 <code>unchunked</code>로 fallback하며 <code>157.6 GiB</code>에서 <code>dswiglu</code> OOM 발생 확인. 추가로 <code>halo_rows.py</code>·<code>cp_swa_halo.py</code>에서 <code>cp_size==16 / window&lt;=127</code> 하드코딩 때문에 98레이어 중 74개 SWA 레이어에서 Triton fused halo + <code>PERF_SWA_FOLD</code> + <code>PERF_SWA_ASYNC</code>가 꺼져 있는 신규 최적화 금맥(Patch 8) 발굴.</td>
+          </tr>
+          <tr>
+            <td class="num">20:00</td>
+            <td><span class="pill pill-blue">진행 중</span> 2노드 16GPU 1M ABBA</td>
+            <td>실학습 <code>compute.sh</code> 전체 환경(<code>EXAONE_L1_220_ENABLE=1</code>, <code>expandable_segments:True</code>, <code>CUDA_DEVICE_MAX_CONNECTIONS=8</code> 등)을 100% 그대로 <code>source</code>한 상태에서 2노드 16×B200 750B-폭 1M LoopRes (<code>PP=2, CP=8, EP=8, k=2</code>) E2E ABBA(정상 4런 + KL 2런) 본 측정 실행 중. 완료 즉시 <code>EXAONE_L1_220_ENABLE=1</code> 기준 8-GPU MoE 청크 재측정 및 야간 Track B(Patch 6 선택적 재계산 · Patch 7 CP KV async · Patch 8 SWA CP8 fold/async 일반화 · Patch 9 VPP1 Zero-Bubble B/W 분리) 순차 착수 예정.</td>
           </tr>
         </tbody>
       </table>
