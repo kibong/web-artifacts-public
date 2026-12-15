@@ -1117,6 +1117,20 @@ footer{text-align:center;color:var(--muted);font-size:12.5px;margin-top:28px;pad
               • <b>현재 16 GPU 가동</b>: 2노드 16×B200 <code>moe_expert_chunk_recompute=False</code> 8-MB 풀스택 E2E ABBA(9개 런) 실행 중 — 1·2번 완료(<code>A1_base 29.25s</code> vs <code>B1_opt_c16_mcrON 25.95s [-11.3%]</code>, <code>retries=0</code>, <code>loss</code> 6자리 일치), 현재 3번 <code>B2_opt_c16_mcrOFF_mix</code> 진행 중.
             </td>
           </tr>
+          <tr>
+            <td class="num">04:30</td>
+            <td><span class="pill pill-warn">E2E 교차 검증·정정</span> <code>LOOPRES_SKIP_EXPERT_REPLAY=2 + mcr=True</code>가 unchunked 속도 동등·HBM <code>-32.6G</code> 우위 확정</td>
+            <td>
+              • <b>2노드 16×B200 실학습 동일(<code>loop_unrolled_pp=True</code>) 8-MB 혼합 SFT E2E 교차 검증 완료 (5/9 런, 전 런 <code>retries=0</code>, <code>drift=0.0</code>, <code>lm_loss=[13.170592, 13.170545]</code> 6자리 일치)</b>:<br/>
+              &nbsp;&nbsp;- <code>A1_base_mixed</code>: <code>mean=31.45s, step2=29.25s</code> (<code>PP0 101.2G / PP1 102.7G</code>).<br/>
+              &nbsp;&nbsp;- <b><code>B1_opt_c16_mcrON_mix</code> (Tier-1 0-HBM + <code>LOOPRES_SKIP_EXPERT_REPLAY=2</code>, <code>mcr=True</code>)</b>: <b><code>mean=28.20s (-10.3%), step2=25.95s (-11.3%)</code></b>, <b><code>PP0 100.2G / PP1 98.0G</code> (최저 HBM · 최속 평균)</b>.<br/>
+              &nbsp;&nbsp;- <code>B2_opt_c16_mcrOFF_mix</code>: <code>mean=29.39s, step2=26.07s</code> (<code>PP0 121.7G [+21.5G] / PP1 117.2G [+19.2G]</code>).<br/>
+              &nbsp;&nbsp;- <code>B3_opt_c4_mcrOFF_mix</code>: <code>mean=29.03s, step2=26.13s</code> (<code>PP0 116.0G / PP1 111.7G</code>).<br/>
+              &nbsp;&nbsp;- <code>B4_opt_c1_mcrOFF_mix</code> (unchunked): <code>mean=29.44s, step2=25.94s</code> (<code>PP0 122.5G [+22.3G] / PP1 130.6G [+32.6G]</code>).<br/>
+              • <b>코드 수준 원인 확정 및 정정 (<code>token_dispatcher.py:1278</code>, <code>moe_chunked_experts.py:618</code>)</b>: 03:30~04:00 단일 스테이지 보정(<code>loop_unrolled_pp=False</code>)에서는 <code>LOOPRES_SKIP_EXPERT_REPLAY=2</code> 가드가 비활성이어서 <code>mcr=False</code>가 <code>-150~196 ms/MB</code>를 회복했으나, <b>실제 120노드 LoopRes(<code>loop_unrolled_pp=True</code>)에서는 <code>LOOPRES_SKIP_EXPERT_REPLAY=2 + mcr=True (c16)</code>가 동일한 외곽 재계산 절감을 HBM 증분 <code>0 GiB</code>로 이미 달성</b>함(반면 <code>mcr=False</code>는 <code>SKIP_EXPERT_REPLAY</code>를 비활성화하고 HBM만 <code>+14~33 GiB</code> 추가 소비).<br/>
+              • <b>실전 결론</b>: 120노드에서는 <b><code>moe_expert_chunk_recompute=True</code> + <code>chunks=16</code> + <code>LOOPRES_SKIP_EXPERT_REPLAY=2</code> (Tier-1 0-HBM)</b>가 unchunked와 동등한 속도를 내면서 <b>HBM <code>-32.6 GiB</code>를 절약</b>하는 절대 우위 구성. 잔여 4개 런(<code>A2_base</code> + 초단문 3개) 완료 후 다음 트랙(<code>VPP=2</code> 2노드 16×B200 실측 HBM/속도 타당성 검증) 착수 예정.
+            </td>
+          </tr>
         </tbody>
       </table>
     </div>
