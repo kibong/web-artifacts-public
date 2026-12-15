@@ -1016,6 +1016,18 @@ footer{text-align:center;color:var(--muted);font-size:12.5px;margin-top:28px;pad
               • <b>현재 16 GPU 가동</b>: E2E ABBA v4 5번 런 <code>A_base_ush</code>(초단문 <code>2048×512</code>) 실행 중 → 이어서 <code>B1_opt_c16_ush</code>, <code>B2_opt_c2_ush</code>, <code>B3_opt_p6swa1_ush</code>(Patch 6 단일 SWA 층 검증), KL 스텝(<code>A_base_kl</code> vs <code>B1_opt_c16_kl</code>), 그리고 20스텝 이종 문서 장기 안정성 소크 테스트로 자동 연계 예정.
             </td>
           </tr>
+          <tr>
+            <td class="num">00:30</td>
+            <td><span class="pill pill-ok">초단문 E2E 확정</span> 2노드 16×B200 초단문 <code>-13.0% ~ -14.9%</code> &amp; Patch 6 정합 확정</td>
+            <td>
+              • <b>2노드 16×B200 True-SWA (<code>window=127</code>) 초단문 SFT (<code>2048×512</code>, 멀티턴 58.6% 마스크) 4개 구성 E2E 완료</b> (전 구성 <code>retries=0</code>, <code>drift=0.0</code>, <b><code>lm_loss=[13.171947, 13.169925]</code> 6자리 완전 일치</b>):<br/>
+              &nbsp;&nbsp;- <b><code>A_base_ush</code> (기준선)</b>: <code>mean=16.72s</code>, 정상상태 <b><code>step2=14.71s</code></b>, <code>PP0=91.8/103.2G</code>, <code>PP1=92.4/102.7G</code>.<br/>
+              &nbsp;&nbsp;- <b><code>B1_opt_c16_ush</code> (Tier-1 0-HBM 풀스택)</b>: <code>mean=15.36s (-8.1%)</code>, 정상상태 <b><code>step2=12.80s (-13.0%)</code></b>, <code>PP0=94.0G</code>, <code>PP1=95.4G</code> (실질 0-HBM).<br/>
+              &nbsp;&nbsp;- <b><code>B2_opt_c2_ush</code> (Tier-2 <code>chunks=2/393K</code>)</b>: <code>mean=15.59s (-6.8%)</code>, 정상상태 <b><code>step2=12.67s (-13.8%)</code></b>, <code>PP0=110.4G</code>, <code>PP1=108.3G</code> (<code>+13~16G</code>).<br/>
+              &nbsp;&nbsp;- <b><code>B3_opt_p6swa1_ush</code> (Tier-1 + Patch 6 <code>MAX_LAYERS=1</code> 단일 SWA 재계산 생략)</b>: <b><code>mean=15.27s (-8.7%)</code>, 정상상태 <code>step2=12.52s (-14.9%, 전체 최속)</code></b>, <code>PP0=97.8G</code>, <code>PP1=118.4G (+23.0G)</code>, <code>retries=0</code>, <code>loss</code> 6자리 일치 → <b>5개 병목 <code>5L+2MSA</code> 스테이지(<code>PP02/06/10/14/18</code>)나 <code>PP19</code>에 Patch 6 단일 SWA 층 선택 적용 시 추가 단축 가능성 입증</b>.<br/>
+              • <b>현재 16 GPU 가동</b>: E2E ABBA v4 마지막 2개 런(<code>A_base_kl</code> vs <code>B1_opt_c16_kl</code>, KL 스텝) 실행 중(~16분 소요). 완료 즉시 20스텝 연속 이종 문서(<code>long → mixed → ush</code>, <code>kl_interval=5</code>) 장기 안정성·무누수 소크 테스트 착수 예정.
+            </td>
+          </tr>
         </tbody>
       </table>
     </div>
