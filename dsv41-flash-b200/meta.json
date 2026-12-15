@@ -1,0 +1,9 @@
+{
+  "slug": "dsv41-flash-b200",
+  "title": "DeepSeek-V4.1-Flash-1214 (763B) · 8× HGX B200 추론 최적화 실행 가이드",
+  "summary": "8×B200 실가중치(Wave 0 – Wave 5) 완전 독립 런북 · 단일 3-커밋 패치(P1/P2/P3) 1줄 적용 · Bulk c512 36,658.4 tok/s (4,582.3/GPU) · Coding c256 30,736.3 · c1 1,117.2/u (0.90ms TPOT) · 512K×4 410.5/u (KV 2%) · GSM8K 97.5% · 0 에러",
+  "source": "local",
+  "category": "Serving / B200",
+  "date": "2026-12-15",
+  "icon": "⚡"
+}

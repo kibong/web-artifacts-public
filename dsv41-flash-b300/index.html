@@ -1,0 +1,516 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>DeepSeek-V4.1-Flash-1214 (763B) · 8× HGX B300 (SM103 · 288GB) 추론 최적화 실행 가이드</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=Noto+Sans+KR:wght@700&family=JetBrains+Mono:wght@400;500;600&display=swap" />
+<style>
+:root{
+  --ground:#F4F6F9; --surface:#FFFFFF; --surface-2:#F8FAFC; --ink:#161B22; --muted:#5A6470; --rule:#D3D9E1;
+  --accent:#2563EB; --accent-soft:#EFF6FF; --hero:#E11D48; --hero-soft:#FFF1F2;
+  --code-bg:#0F172A; --code-ink:#E2E8F0; --inline-bg:#E9EEF5; --inline-ink:#0F172A;
+  --ok:#15803D; --ok-soft:#DCFCE7; --warn:#A16207; --warn-soft:#FEF3C7; --bad:#B91C1C; --bad-soft:#FEE2E2;
+  --sans:"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,-apple-system,sans-serif;
+  --head:"Noto Sans KR","IBM Plex Sans KR","Apple SD Gothic Neo",sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --ground:#0B0F17; --surface:#121826; --surface-2:#171F30; --ink:#E5E9F0; --muted:#94A3B8; --rule:#273244;
+    --accent:#60A5FA; --accent-soft:#172554; --hero:#FB7185; --hero-soft:#3B1222;
+    --code-bg:#090D16; --code-ink:#E2E8F0; --inline-bg:#1E293B; --inline-ink:#F1F5F9;
+    --ok:#4ADE80; --ok-soft:#142F21; --warn:#FBBF24; --warn-soft:#33260F; --bad:#F87171; --bad-soft:#381619;
+  }
+}
+:root[data-theme="dark"]{
+  --ground:#0B0F17; --surface:#121826; --surface-2:#171F30; --ink:#E5E9F0; --muted:#94A3B8; --rule:#273244;
+  --accent:#60A5FA; --accent-soft:#172554; --hero:#FB7185; --hero-soft:#3B1222;
+  --code-bg:#090D16; --code-ink:#E2E8F0; --inline-bg:#1E293B; --inline-ink:#F1F5F9;
+  --ok:#4ADE80; --ok-soft:#142F21; --warn:#FBBF24; --warn-soft:#33260F; --bad:#F87171; --bad-soft:#381619;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--ground);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.68;word-break:keep-all;padding:0 16px}
+.wrap{max-width:1120px;margin:0 auto;padding:24px 0 88px}
+.topbar{position:sticky;top:0;z-index:40;background:color-mix(in srgb,var(--ground) 90%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--rule);margin:0 -16px 24px;padding:10px 16px}
+.topbar-in{max-width:1120px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.nav{display:flex;gap:4px;flex-wrap:wrap}
+.nav a{text-decoration:none;color:var(--muted);font-size:12.4px;font-weight:600;padding:5px 9px;border-radius:8px;transition:.15s}
+.nav a:hover{color:var(--accent);background:var(--accent-soft)}
+.theme-btn{background:var(--surface);border:1px solid var(--rule);color:var(--ink);font:inherit;font-size:12.5px;font-weight:600;padding:5px 11px;border-radius:8px;cursor:pointer}
+.theme-btn:hover{border-color:var(--accent);color:var(--accent)}
+header.hero{background:var(--surface);border:1px solid var(--rule);border-radius:16px;padding:28px 28px 24px;margin-bottom:18px;box-shadow:0 4px 20px rgba(15,23,42,.04)}
+.eyebrow{font-family:var(--mono);font-size:12px;font-weight:600;margin:0 0 8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.pill{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11.3px;font-weight:600;font-family:var(--mono);white-space:nowrap}
+.pill-red{background:var(--hero-soft);color:var(--hero)}
+.pill-blue{background:var(--accent-soft);color:var(--accent)}
+.pill-ok{background:var(--ok-soft);color:var(--ok)}
+.pill-warn{background:var(--warn-soft);color:var(--warn)}
+h1{font-family:var(--head);font-size:27px;line-height:1.3;margin:0 0 10px;letter-spacing:-.02em}
+.lead{margin:0;color:var(--muted);font-size:14.8px}
+.lead a{color:var(--accent);text-decoration:none;font-weight:600}
+.lead a:hover{text-decoration:underline}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:20px}
+@media(max-width:860px){.kpis{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:480px){.kpis{grid-template-columns:1fr}}
+.kpi{background:var(--surface-2);border:1px solid var(--rule);border-radius:12px;padding:14px 15px}
+.kpi .k-lbl{font-size:11.6px;font-weight:600;color:var(--muted);margin-bottom:4px}
+.kpi .k-val{font-family:var(--head);font-size:20px;font-weight:700;color:var(--ink);line-height:1.25}
+.kpi .k-val.red{color:var(--hero)}
+.kpi .k-val.blue{color:var(--accent)}
+.kpi .k-val.ok{color:var(--ok)}
+.kpi .k-sub{font-size:11.4px;color:var(--muted);margin-top:5px;font-family:var(--mono)}
+.assets-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:16px 0 4px}
+.assets-grid.cols-3{grid-template-columns:repeat(3,1fr)}
+@media(max-width:920px){.assets-grid,.assets-grid.cols-3{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:520px){.assets-grid,.assets-grid.cols-3{grid-template-columns:1fr}}
+.asset-card{display:flex;flex-direction:column;justify-content:space-between;gap:8px;background:var(--surface);border:1px solid var(--rule);border-radius:12px;padding:12px 14px;text-decoration:none;color:var(--ink);transition:.15s}
+.asset-card:hover{border-color:var(--accent);box-shadow:0 4px 16px rgba(37,99,235,.08)}
+.asset-title{font-family:var(--mono);font-size:11.8px;font-weight:700;color:var(--accent);display:flex;justify-content:space-between;gap:4px;word-break:break-all}
+.asset-desc{font-size:12px;color:var(--muted);line-height:1.45}
+.asset-meta{font-family:var(--mono);font-size:11px;color:var(--muted)}
+section{margin-top:34px;scroll-margin-top:64px}
+.sec-head{display:flex;align-items:baseline;gap:10px;margin:0 0 12px}
+.step-num{font-family:var(--mono);font-size:12px;font-weight:700;background:var(--accent);color:#fff;padding:2px 9px;border-radius:999px;flex-shrink:0}
+.step-num.red{background:var(--hero)}
+.step-num.ok{background:var(--ok)}
+h2{font-family:var(--head);font-size:20px;margin:0;line-height:1.35}
+h3{font-family:var(--head);font-size:15.5px;margin:18px 0 8px}
+.card{background:var(--surface);border:1px solid var(--rule);border-radius:14px;padding:18px 20px;margin-bottom:14px}
+.callout{border-radius:12px;padding:13px 16px;margin:12px 0;font-size:13.6px;border:1px solid}
+.callout.info{background:var(--accent-soft);border-color:color-mix(in srgb,var(--accent) 35%,transparent)}
+.callout.ok{background:var(--ok-soft);border-color:color-mix(in srgb,var(--ok) 35%,transparent)}
+.callout.warn{background:var(--warn-soft);border-color:color-mix(in srgb,var(--warn) 40%,transparent)}
+.callout.bad{background:var(--bad-soft);border-color:color-mix(in srgb,var(--bad) 40%,transparent)}
+code{font-family:var(--mono);font-size:12.4px;background:var(--inline-bg);color:var(--inline-ink);padding:1.5px 5px;border-radius:5px}
+.small-tag{font-size:11px;color:var(--muted)}
+.sub-num{font-size:11px;color:var(--muted);font-family:var(--mono)}
+.tbl-wrap{overflow-x:auto;margin:10px 0}
+table{width:100%;border-collapse:collapse;font-size:12.9px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--rule);text-align:left;vertical-align:top}
+th{background:var(--surface-2);font-weight:700;font-size:11.8px;color:var(--muted);white-space:nowrap}
+tr:last-child td{border-bottom:none}
+tr.row-champ{background:color-mix(in srgb,var(--accent-soft) 55%,transparent)}
+.num{text-align:right;font-family:var(--mono);white-space:nowrap}
+.gain{color:var(--ok);font-weight:700;font-family:var(--mono)}
+.bad-txt{color:var(--bad);font-weight:700;font-family:var(--mono)}
+.seg{display:inline-flex;background:var(--surface-2);border:1px solid var(--rule);border-radius:9px;padding:3px;gap:3px;margin-bottom:12px;flex-wrap:wrap}
+.seg button{border:none;background:transparent;color:var(--muted);font:inherit;font-size:12.3px;font-weight:600;padding:6px 11px;border-radius:7px;cursor:pointer}
+.seg button.active{background:var(--accent);color:#fff}
+.bar-grid{display:grid;gap:10px;margin:12px 0}
+.bar-row{display:grid;grid-template-columns:235px 1fr 175px;align-items:center;gap:10px;font-size:12.4px}
+@media(max-width:720px){.bar-row{grid-template-columns:130px 1fr 110px;font-size:11.5px}}
+.bar-lbl{font-weight:600;line-height:1.3}
+.bar-track{position:relative;height:22px;background:var(--surface-2);border:1px solid var(--rule);border-radius:7px;overflow:hidden}
+.bar-fill{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,var(--accent),var(--hero));border-radius:6px;transition:width .25s ease}
+.bar-fill.base{background:color-mix(in srgb,var(--muted) 55%,transparent)}
+.bar-fill.ok{background:linear-gradient(90deg,#16a34a,#10b981)}
+.bar-val{font-family:var(--mono);font-size:12px;text-align:right;font-weight:700}
+.chart-svg{width:100%;height:auto;display:block}
+.legend-row{display:flex;flex-wrap:wrap;gap:10px 16px;margin-top:10px;font-size:12px;color:var(--muted)}
+.leg-item{display:inline-flex;align-items:center;gap:6px}
+.leg-dot{width:10px;height:10px;border-radius:3px;display:inline-block}
+.ablation-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+@media(max-width:860px){.ablation-grid{grid-template-columns:1fr}}
+.abl-card{background:var(--surface);border:1px solid var(--rule);border-radius:14px;padding:15px 16px}
+.abl-card h3{margin:0 0 6px;font-size:14.6px}
+.mini-bars{display:grid;gap:7px;margin:10px 0}
+.mini-row{display:grid;grid-template-columns:115px 1fr 115px;align-items:center;gap:8px;font-size:12px}
+.mini-track{height:16px;background:var(--surface-2);border:1px solid var(--rule);border-radius:5px;overflow:hidden;position:relative}
+.mini-fill{height:100%;background:var(--accent);border-radius:4px}
+.mini-fill.win{background:linear-gradient(90deg,var(--ok),#10b981)}
+.mini-fill.bad{background:color-mix(in srgb,var(--bad) 75%,transparent)}
+.cupti-bars{display:grid;gap:11px;margin:10px 0}
+.cupti-row{display:grid;grid-template-columns:260px 1fr;gap:12px;align-items:center}
+@media(max-width:760px){.cupti-row{grid-template-columns:1fr}}
+.cupti-lbl{font-size:12.4px;line-height:1.35}
+.cupti-meta{display:block;font-family:var(--mono);font-size:11px;color:var(--muted)}
+.cupti-track{display:flex;height:22px;border-radius:6px;overflow:hidden;border:1px solid var(--rule);background:var(--surface-2)}
+.cupti-seg{height:100%;transition:opacity .15s}
+.cupti-seg:hover{opacity:.8}
+.guard-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+@media(max-width:760px){.guard-grid{grid-template-columns:1fr}}
+.guard{background:var(--surface);border:1px solid var(--rule);border-left:4px solid var(--bad);border-radius:10px;padding:12px 14px;font-size:13.1px}
+.guard.warn{border-left-color:var(--warn)}
+.codebox{position:relative;background:var(--code-bg);color:var(--code-ink);border-radius:12px;margin:10px 0 14px;overflow:hidden;border:1px solid #1E293B}
+.codebar{display:flex;align-items:center;justify-content:space-between;padding:7px 12px;background:#162033;border-bottom:1px solid #24324B;font-family:var(--mono);font-size:11.8px;color:#94A3B8;gap:8px}
+.btn-mini{background:#23314B;color:#E2E8F0;border:1px solid #334566;border-radius:6px;padding:3px 9px;font:inherit;font-size:11.6px;font-weight:600;cursor:pointer}
+.btn-mini:hover{background:#2F4367;border-color:#60A5FA}
+pre{margin:0;padding:14px 16px;overflow-x:auto;font-family:var(--mono);font-size:12.1px;line-height:1.56;white-space:pre}
+.form-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:10px 0 12px}
+@media(max-width:780px){.form-grid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:480px){.form-grid{grid-template-columns:1fr}}
+.field{display:flex;flex-direction:column;gap:4px}
+label{font-size:11.4px;font-weight:600;color:var(--muted);font-family:var(--mono)}
+input,select{background:var(--surface-2);color:var(--ink);border:1px solid var(--rule);border-radius:8px;padding:7px 10px;font-family:var(--mono);font-size:12.4px}
+.arch-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin:12px 0}
+@media(max-width:760px){.arch-grid{grid-template-columns:1fr}}
+.chk{list-style:none;padding:0;margin:8px 0}
+.chk li{display:flex;align-items:flex-start;gap:9px;padding:6px 0;border-bottom:1px dashed var(--rule);font-size:13.6px}
+.chk li:last-child{border-bottom:none}
+.chk input[type="checkbox"]{margin-top:4px;accent-color:var(--ok);width:15px;height:15px;cursor:pointer}
+footer{margin-top:44px;padding-top:18px;border-top:1px solid var(--rule);color:var(--muted);font-size:12.4px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+footer a{color:var(--accent);text-decoration:none}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <div class="topbar-in">
+    <nav class="nav">
+      <a href="#quickstart">🚀 30초 B300 기동</a>
+      <a href="#reasoning">1. 장문 추론(c256–1024)</a>
+      <a href="#memory">2. 288GB 해금·W4c4</a>
+      <a href="#parity">3. SM103 코드 감사</a>
+      <a href="#roofline">4. 노브·루프라인</a>
+      <a href="#guardrails">5. Day-0 튜닝·금지</a>
+      <a href="../dsv41-flash-b200/">⚡ B200 실측 가이드 →</a>
+    </nav>
+    <button class="theme-btn" id="themeBtn" type="button">🌙 다크/라이트</button>
+  </div>
+</div>
+
+<div class="wrap">
+  <header class="hero">
+    <div class="eyebrow">
+      <span class="pill pill-red">8× HGX B300 (SM103 · 288 GiB · 160 SMs)</span>
+      <span class="pill pill-ok">SM103 100% CODE-VERIFIED</span>
+      <span class="pill pill-warn">ROOFLINE MODELED FROM LIVE 8×B200 ANCHORS</span>
+    </div>
+    <h1>DeepSeek-V4.1-Flash-1214 (763B) — 8× HGX B300 (SM103) 추론 최적화 실행 가이드</h1>
+    <p class="lead">
+      <b>8× HGX B300 (Blackwell Ultra, <code>sm_103a</code>, 288 GiB HBM3e, 160 SMs, ~1.5× MXFP4 TFLOPS)</b> 배포를 위한 종합 실행 런북입니다.
+      특히 <b>비에이전틱 장문 출력 추론(<code>thinking</code> 모드, OSL 4K–32K, <code>c=256/512/1024</code>)</b>과
+      <b>288 GiB 전용 토폴로지(<code>1×DP8 198 GiB KV</code>, <code>2×TP4 GPU-Engram 해금</code>, <code>4×DP2·EP2</code>)</b>에 최적화되었으며,
+      실측 검증 데이터와 어블레이션은 <a href="../dsv41-flash-b200/"><code>dsv41-flash-b200</code> (8× HGX B200 실측 가이드)</a>와 1:1 연동됩니다.
+    </p>
+
+    <div class="callout warn" style="margin-top:14px">
+      <b>투명성 고지 (실측 8×B200 vs 코드 검증·모델링 8×B300)</b>: 모든 라이브 벤치마크·정확도 게이트·CUPTI 트레이스는 <b>8× HGX B200 (SM100, 180 GiB, 148 SMs)</b>에서 실측되었습니다.
+      B300 (SM103) 호환성은 SGLang <code>2e64d25d1</code> / DeepGEMM <code>0.3.0</code> / FlashInfer <code>0.7.7</code> / <code>P1–P3</code> 소스 레벨에서 <b>100% 검증</b>되었으며,
+      모든 B300 성능 수치는 실측 B200 앵커에 기반한 <b>루프라인 모델링 추정치(Modeled)</b>로 명확히 구분 표기합니다.
+    </div>
+
+    <div class="kpis">
+      <div class="kpi">
+        <div class="k-lbl">장문 추론 c512 (4K–32K OSL)</div>
+        <div class="k-val red">~46–54K tok/s</div>
+        <div class="k-sub">Modeled · Live B200 Bulk c512 앵커: 36,658 tok/s</div>
+      </div>
+      <div class="kpi">
+        <div class="k-lbl">1×DP8·EP8 여유 KV 풀 (+108 GiB)</div>
+        <div class="k-val ok">~198 GiB / GPU</div>
+        <div class="k-sub">c512×32K KV 1.8% · c1024×32K 3.7% · c512×128K 7.2%</div>
+      </div>
+      <div class="kpi">
+        <div class="k-lbl">2×TP4 GPU 상주 Engram 해금!</div>
+        <div class="k-val ok">~140 GiB KV</div>
+        <div class="k-sub">CPU 오프로드 완전 제거 · B200 프록시(<code>W4c4</code>): <b>1,106.8/u</b>, Engram <b>0.22%</b></div>
+      </div>
+      <div class="kpi">
+        <div class="k-lbl">B300 하드웨어 이점 (vs B200)</div>
+        <div class="k-val blue">288 GiB · ~1.5× FP4</div>
+        <div class="k-sub">160 SMs (+8.1%) · 노드 2,304 GiB · 8 TB/s HBM3e</div>
+      </div>
+    </div>
+
+    <div class="assets-grid">
+      <a class="asset-card" href="./assets/dsv41_b200_b300_opt.patch" download><div class="asset-title"><span>dsv41_b200_b300_opt.patch</span><span>⬇</span></div><div class="asset-desc"><b>통합 커널·스케줄러 패치 (P1+P2+P3)</b><br/>B200/B300 공통 · sglang 20261215 위 1줄 git apply</div><div class="asset-meta">675 lines · 28.1 KiB</div></a><a class="asset-card" href="./assets/launch_dsv41_b300_sm103.sh" download><div class="asset-title"><span>launch_dsv41_b300_sm103.sh</span><span>⬇</span></div><div class="asset-desc"><b>8×B300 SM103 4-프로파일 런처</b><br/>reasoning · throughput · interactive(GPU Engram) · quad_dp2</div><div class="asset-meta">186 lines · 9.9 KiB</div></a><a class="asset-card" href="./assets/tune_b300_day0.sh" download><div class="asset-title"><span>tune_b300_day0.sh</span><span>⬇</span></div><div class="asset-desc"><b>B300 Day-0 자동 캘리브레이션</b><br/>SM103 캐시 예열 + RESERVED_SMS{4,6,8} &amp; B{3,4,5} 자동 스윕</div><div class="asset-meta">120 lines · 4.4 KiB</div></a><a class="asset-card" href="./assets/verify_dsv41.py" download><div class="asset-title"><span>verify_dsv41.py</span><span>⬇</span></div><div class="asset-desc"><b>무의존성 Day-0 검증 스크립트</b><br/>Python 3 표준 라이브러리 전용 · smoke / accuracy / agent / bulk</div><div class="asset-meta">359 lines · 14.2 KiB</div></a>
+    </div>
+  </header>
+
+  <section id="quickstart">
+    <div class="sec-head"><span class="step-num red">00</span><h2>30초 B300 빠른 시작 &amp; 4-프로파일 런처 생성기</h2></div>
+    <div class="card">
+      <div class="form-grid">
+        <div class="field">
+          <label for="cfgProfile">B300 프로파일</label>
+          <select id="cfgProfile">
+            <option value="reasoning">reasoning — 비에이전틱 장문 추론 (c256–c1024 · OSL 4K–32K)</option>
+            <option value="throughput">throughput — 혼합 Agentic / Bulk / 1M Ultra-Long</option>
+            <option value="interactive">interactive — 2×TP4 TRT-LLM + GPU Engram 해금!</option>
+            <option value="quad_dp2">quad_dp2 — 4×DP2·EP2 (B300 전용 멀티테넌트)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="cfgRuntime">컨테이너 런타임</label>
+          <select id="cfgRuntime">
+            <option value="docker">Docker (nvidia-container-toolkit)</option>
+            <option value="enroot">Enroot (Slurm / HPC)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="cfgModel">MODEL_DIR</label>
+          <input id="cfgModel" type="text" value="/path/to/DeepSeek-V4.1-Flash-1214" />
+        </div>
+        <div class="field">
+          <label for="cfgPort">ROUTER_PORT</label>
+          <input id="cfgPort" type="number" value="30000" />
+        </div>
+      </div>
+      <div class="codebox">
+        <div class="codebar"><span id="cmdLabel">B300 SM103 실행 명령</span><button class="btn-mini" id="copyCmdBtn" type="button">복사</button></div>
+        <pre id="cmdPre"></pre>
+      </div>
+      <div class="codebox">
+        <div class="codebar"><span>Vast.ai / Docker 8×B300 원클릭 풀스택 Quickstart (컨테이너 → 모델 다운로드 → 패치 → 기동 → 검증)</span><button class="btn-mini" type="button">복사</button></div>
+        <pre># 1) 호스트에서 4개 에셋 다운로드 (현재 페이지 상단 카드 또는 curl) 후 컨테이너 진입
+docker run --gpus all --ipc=host --network=host \
+  --ulimit memlock=-1 --ulimit stack=67108864 --shm-size=64g \
+  -v /local/models:/local/models -v /local/scratch:/local/scratch -v $(pwd):/work -w /work \
+  -it lmsysorg/sglang:nightly-dev-cu13-20261215-2e64d25d bash
+
+# 2) 컨테이너 내부: 모델 다운로드 (475 GiB, NVMe 권장) + 통합 패치 1줄 적용
+hf download deepseek-ai/DeepSeek-V4.1-Flash-1214 --local-dir /local/models/DeepSeek-V4.1-Flash-1214
+git -C /sgl-workspace/sglang apply --check /work/dsv41_b200_b300_opt.patch
+git -C /sgl-workspace/sglang apply /work/dsv41_b200_b300_opt.patch
+
+# 3) 장문 추론 프로파일 즉시 기동 (OSL 4K–128K, timeout=3600s 내장)
+MODEL_DIR=/local/models/DeepSeek-V4.1-Flash-1214 CACHE_DIR=/local/scratch/dsv41_opt_sm103 \
+  PROFILE=reasoning bash /work/launch_dsv41_b300_sm103.sh
+
+# (옵션 A) 별도 터미널에서 2분 스모크 + 정확도 게이트 검증
+python3 /work/verify_dsv41.py --mode smoke --url http://127.0.0.1:30000 --metrics-url http://127.0.0.1:30100
+python3 /work/verify_dsv41.py --mode accuracy --url http://127.0.0.1:30000 --metrics-url http://127.0.0.1:30100
+
+# (옵션 B) Day-0 자동 캘리브레이션 (SM103 캐시 예열 + RESERVED_SMS={4,6,8} &amp; B={3,4,5} 스윕)
+MODEL_DIR=/local/models/DeepSeek-V4.1-Flash-1214 CACHE_DIR=/local/scratch/dsv41_opt_sm103 \
+  bash /work/tune_b300_day0.sh</pre>
+      </div>
+      <div class="codebox">
+        <div class="codebar"><span>B300 Day-0 자동 캘리브레이션 단축 명령</span><button class="btn-mini" type="button">복사</button></div>
+        <pre>MODEL_DIR=/path/to/DeepSeek-V4.1-Flash-1214 CACHE_DIR=/local/scratch/dsv41_opt_sm103 bash ./tune_b300_day0.sh</pre>
+      </div>
+    </div>
+  </section>
+
+  <section id="reasoning">
+    <div class="sec-head"><span class="step-num red">01</span><h2>비에이전틱 장문 출력 추론 (<code>c=256 / c=512 / c=1024</code> · OSL 4K–32K) B300 플레이북</h2></div>
+    <div class="card">
+      <p style="margin-top:0">
+        <b>왜 B300(SM103)은 <code>c=256–512+</code> 장문 추론에서 B200 대비 가장 큰 격차를 만드는가?</b><br/>
+        <code>1×DP8·EP8</code>(<code>E=384</code>, GPU당 로컬 전문가 <code>48개</code>, <code>top_k=6</code>, <code>DSpark B=4 → 5 verify tok</code>)에서
+        동시성이 <code>c=256 → c=512 → c=1024</code>로 커질수록 로컬 전문가당 유효 토큰 수(<code>M_eff</code>)와 MXFP4 연산 강도(FLOPs/Byte, 가중치 ~0.53 B/param)가
+        HBM 대역폭 영역을 넘어 <b>FP4 Tensor-Core 연산 지배 영역</b>으로 진입하기 때문입니다:
+      </p>
+      <div class="tbl-wrap">
+        <table>
+          <thead>
+            <tr><th>동시성 (8×B300 DP8·EP8)</th><th class="num">요청/랭크</th><th class="num">Verify 토큰/랭크</th><th class="num">로컬 전문가당 (M_eff)</th><th class="num">OI (MoE / Dense)</th><th class="num">32K OSL KV 점유율</th><th>병목 영역 (W4A8 기본 / W4A4 옵션)</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><b><code>c = 256</code></b></td><td class="num">32</td><td class="num">160</td><td class="num">20.0</td><td class="num">75.3 / 308 F/B</td><td class="num gain">0.9%</td><td>Dense 컴퓨트 지배 + Hot MoE(2.5× skew) 연산 진입 (~1.18–1.28×)</td></tr>
+            <tr class="row-champ"><td><b><code>c = 512</code></b></td><td class="num">64</td><td class="num">320</td><td class="num">40.0</td><td class="num">150.6 / 616 F/B</td><td class="num gain">1.8%</td><td><b>MoE·Dense 모두 컴퓨트 활성 (~1.25–1.38× W4A8; W4A4 시 추가 상승)</b></td></tr>
+            <tr class="row-champ"><td><b><code>c = 1024</code></b> <i>(B300 권장)</i></td><td class="num">128</td><td class="num">640</td><td class="num">80.0</td><td class="num">301 / 1,232 F/B</td><td class="num gain">3.7%</td><td><b>완전 컴퓨트 포화 · 32K OSL도 KV 단 3.7% (SWA+CG 버퍼 여유 충분!)</b></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="callout info" style="margin-top:8px">
+        <b>초장문 추론 (<code>ISL 4K → OSL 128K</code>, <code>c=256/512</code>) 필수 체크사항</b>:
+        CSA2 압축 KV 덕분에 <code>c=256 × 128K</code>는 B300 KV의 단 <b>3.6%</b>, <code>c=512 × 128K</code>(활성 6,760만 토큰)도 단 <b>7.2%</b>만 점유하며 연속 정상상태 <b>~40–50K / ~52–64K tok/s (Modeled)</b>이 전망됩니다.
+        128K 단일 요청 생성이 수십 분 이어지므로 <code>SGLANG_OPT_DSV41_LARGE_PREFILL_SCORE_BUDGET=1</code> · <code>SGLANG_OPT_DSV41_VERIFY_INDEXER_BF16_K_REUSE=1</code>(런처 기본 포함)과 함께
+        <code>sgl-router</code> <code>--request-timeout-secs 3600 --stream-idle-timeout-secs 600 --stale-request-timeout-secs 3600</code> 및 클라이언트 타임아웃 <code>≥3600s</code>를 반드시 유지하세요.
+      </div>
+      <div class="callout info" style="margin-top:8px">
+        <b>Blackwell Ultra (SM103) W4A4 추가 가속 옵션 (<code>--enable-w4a4-mxfp4-megamoe</code>)</b>:
+        기본 <code>MegaMoE</code>는 <code>fp8xfp4</code>(W4A8, FP8 MMA)를 사용합니다. SGLang <code>20261215</code>에 내장된 <code>--enable-w4a4-mxfp4-megamoe</code>(<code>exec_.py:1037</code>, DeepGEMM <code>mxf4xmxf4</code>)는
+        B300의 풀 ~1.5× SM103 FP4 텐서코어(14–15 PFLOPS)를 해금하므로, <b>B300 실기 Day-0에서 반드시 GSM8K <code>n=200</code> 정확도 게이트 통과 확인 후 A/B 채택</b>을 권장합니다.
+      </div>
+
+      <h3>Live 8×B200 실측 앵커 → Modeled 8×B300 장문 추론 추정표</h3>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>추론 워크로드 (<code>thinking</code> 모드)</th><th class="num">Live 8×B200 (실측 앵커)</th><th class="num">Modeled 8×B300 (추정치)</th><th>물리적 근거</th></tr></thead>
+          <tbody><tr><td><b>Thinking 2K → 4,096 (c=256)</b><br/><code class='small-tag'>reason_2k_4k_c256</code></td><td class='num'><span class='sub-num'>Wave 5 실측 대기 (W4b c256 Bulk 앵커: 29.8K)</span></td><td class='num gain'><b>~39,000–45,000 tok/s</b><br/><span class='sub-num'>Modeled W4A8 (M_eff=20, OI_MoE=75.3, OI_Dense=308 F/B)</span></td><td>Dense FP4 컴퓨트 지배 + Hot MoE(2.5× skew) 연산 진입</td></tr><tr><td><b>Thinking 2K → 4,096 (c=512)</b><br/><code class='small-tag'>reason_2k_4k_c512</code></td><td class='num'><span class='sub-num'>Wave 5 실측 대기 (FINAL_DP8 c512 Bulk 앵커: 36,658)</span></td><td class='num gain'><b>~46,000–52,000 tok/s</b><br/><span class='sub-num'>Modeled W4A8 (M_eff=40, OI_MoE=150.6, OI_Dense=616 F/B)</span></td><td>MoE·Dense 모두 컴퓨트 활성 (W4A4 옵션 시 ~1.5× 추가 해금 가능)</td></tr><tr><td><b>Thinking 2K → 8,192 (c=256)</b><br/><code class='small-tag'>reason_2k_8k_c256</code></td><td class='num'><span class='sub-num'>Wave 5 실측 대기 (8K OSL 정상상태 디코드)</span></td><td class='num gain'><b>~40,000–46,000 tok/s</b><br/><span class='sub-num'>Modeled W4A8 (정상상태 디코드 97%+)</span></td><td>프리필 비중 &lt;2% → 순수 디코드·MoE 정상상태 처리량 검증</td></tr><tr><td><b>Thinking 2K → 16K–32K (c=1024 · B300 전용!)</b><br/><code class='small-tag'>cg_bs=256 · max_req=1024</code></td><td class='num'><span class='sub-num'>180 GiB B200 초과/병목</span></td><td class='num gain'><b>~55,000–65,000+ tok/s</b><br/><span class='sub-num'>~6,900–8,100/GPU (Modeled)</span></td><td>640 tok/rank (OI_MoE=301, OI_Dense=1,232 F/B) · 32K OSL 시 KV 단 3.7% of 198 GiB!</td></tr><tr class='row-champ'><td><b>Ultra-Long Reasoning 4K → 128K (c=256)</b><br/><code class='small-tag'>OSL 128K · timeout=3600s</code></td><td class='num'><span class='sub-num'>180 GiB B200 실측 미수행 (KV 7.9%)</span></td><td class='num gain'><b>~40,000–50,000 tok/s</b><br/><span class='sub-num'>~5,000–6,250/GPU (Modeled)</span></td><td>B300 KV 단 <b>3.6%</b>(198 GiB 중 ~7.1 GiB/GPU) · Indexer BF16 K-Reuse + <code>--request-timeout-secs 3600</code> 필수</td></tr><tr class='row-champ'><td><b>Ultra-Long Reasoning 4K → 128K (c=512)</b><br/><code class='small-tag'>OSL 128K · 67.6M active tok</code></td><td class='num'><span class='sub-num'>180 GiB B200 실측 미수행 (KV 15.8%)</span></td><td class='num gain'><b>~52,000–64,000 tok/s</b><br/><span class='sub-num'>~6,500–8,000/GPU (Modeled)</span></td><td>B300 KV 단 <b>7.2%</b>(198 GiB 중 ~14.2 GiB/GPU) · 연속 정상상태 FP4 컴퓨트 포화 + 라우터/클라이언트 타임아웃 ≥3600s</td></tr></tbody>
+        </table>
+      </div>
+
+      <h3>비에이전틱 장문 추론 (<code>PROFILE=reasoning</code>) vs 에이전틱 (<code>PROFILE=throughput</code>) 설정 차이</h3>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>설정 항목</th><th><code>PROFILE=reasoning</code> (비에이전틱 장문)</th><th><code>PROFILE=throughput</code> (에이전틱 멀티턴)</th><th>이유</th></tr></thead>
+          <tbody>
+            <tr><td><code>SGLANG_DSV41_PREFILL_COALESCE</code></td><td><b><code>0</code> (또는 초저지연 완화)</b></td><td><code>1</code> (MAX_PASSES=30, MIN_TOK=6144)</td><td>4K–32K 출력에서 프리필은 전체 시간의 &lt;3% → 대기 없이 즉시 투입</td></tr>
+            <tr><td><code>--cuda-graph-max-bs-decode</code></td><td><code>128</code> (<code>c512</code>) / <b><code>256</code> (<code>c1024</code>)</b></td><td><code>128</code> / <code>256</code></td><td>DP8에서 <code>c512=64/rank</code>, <code>c1024=128/rank</code>를 CUDA Graph로 완전 캡처</td></tr>
+            <tr><td><code>--speculative-dspark-block-size</code></td><td><b><code>4</code></b> (Day-0 <code>{3,4,5}</code> 스윕)</td><td><code>4</code> (Agentic) / <code>5</code> (Cold Bulk)</td><td><code>thinking</code> 체인은 수용 길이(AL)가 높아 <code>B=4/5</code> 모두 고효율</td></tr>
+            <tr><td><code>sgl-router</code> 랭크 정책</td><td><code>--dp-aware --dp-rank-policy least_tokens</code></td><td>동일 + <code>--policy cache_aware</code></td><td>출력 길이가 서로 다른 추론 요청을 토큰 수 기준으로 8랭크 균등 분산</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section id="memory">
+    <div class="sec-head"><span class="step-num">02</span><h2>B200 (180 GiB) vs B300 (288 GiB) 메모리 예산 &amp; 토폴로지 해금</h2></div>
+    <div class="card">
+      <p style="margin-top:0">체크포인트 총 크기 <b>475.25 GiB</b> = MXFP4 라우팅 전문가 <code>268.95 GiB</code> + <b>Engram 테이블 <code>188.83 GiB</code></b> + DSpark <code>7.39 GiB</code> + Dense/Attn/mHC <code>10.08 GiB</code>. GPU당 <b>+108 GiB</b> 확장이 3가지 구조적 병목을 해소합니다:</p>
+      <div class="tbl-wrap">
+        <table>
+          <thead>
+            <tr><th>8-GPU 토폴로지</th><th class="num">백본 가중치/GPU</th><th>B300 Engram 배치</th><th class="num">B200 여유 KV</th><th class="num">B300 여유 KV</th><th>B300 핵심 해금 효과</th></tr>
+          </thead>
+          <tbody>
+            <tr class="row-champ"><td><b><code>1× DP8·EP8</code></b> (장문 추론·처리량)</td><td class="num">~44.6 GiB</td><td>GPU <code>peer_read</code> (23.6 GiB)</td><td class="num">~90 GiB</td><td class="num gain">~198 GiB (2.2×)</td><td><code>c1024 × 32K</code> 추론 &amp; <code>1M × 16+</code> 초장문 무회수 운영</td></tr>
+            <tr class="row-champ"><td><b><code>2× TP4·EP4 + trtllm</code></b> (인터랙티브)</td><td class="num">~78.3 GiB</td><td><b>GPU 상주 해금!</b> (47.2 GiB)</td><td class="num"><span class="bad-txt">~15 GiB (GPU OOM)</span><br/>~78 GiB (CPU)</td><td class="num gain">~140 GiB (GPU!)</td><td>CPU Engram 오프로드 완전 제거 + 2× 빠른 부팅(106s) + 0 회수</td></tr>
+            <tr><td><b><code>2× DP4·EP4</code></b> (NUMA 분리)</td><td class="num">~78.3 GiB</td><td><b>GPU <code>peer_read</code></b> (47.2 GiB)</td><td class="num">~78 GiB (CPU)</td><td class="num gain">~140 GiB (GPU!)</td><td>제로 cross-NUMA 홉 + GPU Engram 동시 달성</td></tr>
+            <tr><td><b><code>4× DP2/TP2·EP2</code></b> <i>(B300 전용)</i></td><td class="num">~145.6 GiB</td><td>CPU 100% THP (0 GiB GPU)</td><td class="num"><span class="bad-txt">불가 (180 GiB 초과)</span></td><td class="num gain">~122 GiB/GPU</td><td>단일 노드 4독립 복제본 · 2-GPU 최소 동기화 배리어</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class='callout ok' style='margin-top:12px'><b>실측 B300 프록시 앵커 (<code>W4c4_2xtp4_gpu_engram_b300proxy</code> — 8×B200 GPU 상주 Engram <code>peer_read</code> 실측)</b>:<br/>• <code>c1</code> <b>1,106.8 tok/s/user</b> (TPOT <code>0.90ms</code>) · <code>c4</code> <b>2,401.5 tok/s</b> · 부팅 시간 <b>2× 단축 (106s vs 218s)</b>.<br/>• <code>W4c4_cupti</code> <code>c1</code> 디코드 해부: GPU 가동률 <b>85.6%</b>, GPU Engram 전체 비중 <b>0.22% wall</b> — B300(288 GiB)에서 GPU 상주 Engram 해금 시 CPU 오프로드 없는 초고속·무회수 인터랙티브가 직접 입증되었습니다.</div>
+    </div>
+  </section>
+
+  <section id="parity">
+    <div class="sec-head"><span class="step-num ok">03</span><h2>소스 코드 레벨 SM103 (<code>sm_103a</code>) 100% 호환성 감사</h2></div>
+    <div class="card">
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>서브시스템</th><th>SM103 판정</th><th>검증 근거 (<code>file:line</code>)</th><th>B300 전용 참고</th></tr></thead>
+          <tbody>
+            <tr><td><b>플랫폼 탐지</b></td><td><span class="pill pill-ok">FULL PARITY</span></td><td><code>srt/utils/device.py:336-339</code> (<code>device_capability_majors=[10]</code>)</td><td>SM100(10.0)과 SM103(10.3) 모두 <code>is_sm100_supported() == True</code></td></tr>
+            <tr><td><b>DeepGEMM <code>MegaMoE</code> + <code>LOCALIZE</code></b></td><td><span class="pill pill-ok">FULL PARITY</span></td><td><code>srt/layers/moe/mega_moe.py:1062-1067</code> (<code>_device_sm in [100, 103, 107]</code>)</td><td><code>103</code> 명시 지원 · 160 SMs에서 <code>RESERVED_SMS=4</code> 기본(<code>{4,6,8}</code> 스윕)</td></tr>
+            <tr><td><b><code>flashmla_mega</code> &amp; <code>trtllm</code></b></td><td><span class="pill pill-ok">FULL PARITY</span></td><td><code>srt/arg_groups/deepseek_v4_hook.py:162-176</code></td><td>FlashInfer <code>0.7.7</code>이 네이티브 SM100/SM103 cubin 동시 탑재</td></tr>
+            <tr><td><b>MXFP8 Dense (<code>flashinfer_cutedsl</code>)</b></td><td><span class="pill pill-ok">FULL PARITY</span></td><td><code>srt/arg_groups/fields/exec_.py:330</code></td><td>SM103 자동 선택 · 별도 AutoTuner 캐시 디렉터리 필수</td></tr>
+            <tr><td><b><code>CustomAllReduceV2</code> + <code>P3 NVLS</code></b></td><td><span class="pill pill-ok">B300-TUNED</span></td><td><code>configs/custom_all_reduce_v2.py:164-228</code>, <code>engine.py:1959-1968</code></td><td>업스트림 2shot_push 테이블이 B300(160 SMs)에서 직접 튜닝됨</td></tr>
+            <tr><td><b><code>P1</code> 병합기 &amp; <code>P2</code> <code>mxfp4_decode_moe</code></b></td><td><span class="pill pill-ok">100% PORTABLE</span></td><td><code>dsv41_prefill_coalescer.py</code>, <code>mxfp4_decode_moe.py:62-65</code></td><td><code>P2</code> 기본 <code>BLOCK_N_THRESHOLD=64</code>가 이미 B300 실측 튜닝값!</td></tr>
+            <tr><td><b>유일한 <code>sm_version == 100</code> 하드코딩</b></td><td><span class="pill pill-blue">영향 없음</span></td><td><code>kernels/aot/csrc/moe/fp8_blockwise_moe_kernel.cu:711</code></td><td>FP8 blockwise MoE 전용(DSv4.1은 MXFP4 사용 → 미호출)</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section id="roofline">
+    <div class="sec-head"><span class="step-num">04</span><h2>B200 → B300 노브 변환표 &amp; 전 워크로드 정직한 루프라인 추정치</h2></div>
+    <div class="card">
+      <h3>B200 (148 SMs · 180 GiB) → B300 (160 SMs · 288 GiB) 필수 설정 변경 5가지</h3>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>파라미터</th><th>8×B200 실측 최적</th><th>8×B300 권장값</th><th>이유</th></tr></thead>
+          <tbody>
+            <tr><td><code>CACHE_DIR</code></td><td><code>/local/scratch/dsv41_opt</code></td><td><b><code>/local/scratch/dsv41_opt_sm103</code></b></td><td><code>sm_100a</code> / <code>sm_103a</code> JIT·AutoTuner 캐시 교차 오염 방지</td></tr>
+            <tr><td><code>--mem-fraction-static</code></td><td><code>0.78</code> (DP8) / <code>0.80</code> (TP4)</td><td><b><code>0.85</code> (DP8) / <code>0.82</code> (TP4)</b></td><td>288 GiB HBM3e 여유로 KV 풀 극대화 (<code>cg=256</code> 동시 허용)</td></tr>
+            <tr><td><code>2×TP4 --engram-config</code></td><td><code>'{"placement":"cpu"}'</code></td><td><b>생략 (GPU 상주 기본값!)</b></td><td>47.2 GiB GPU 상주 후에도 ~140 GiB KV 여유 확보</td></tr>
+            <tr><td><code>SGLANG_CUDA_MXFP4_BLOCK_N_THRESHOLD</code></td><td><code>32</code> (148-SM 오목 최적)</td><td><b><code>64</code></b> (업스트림 B300 기본)</td><td>160 SMs에서 <code>BLOCK_N=16</code> 유지 구간 확장 (<code>{32,64}</code> A/B 권장)</td></tr>
+            <tr><td><code>SGLANG_OPT_DEEPGEMM_MEGA_MOE_RESERVED_SMS</code></td><td><code>4</code> (<code>{0,2,4,8}</code> 최적)</td><td><b><code>4</code></b> (Day-0 <code>{4,6,8}</code> 스윕)</td><td>160 SMs에서 156/154/152 활성 MegaMoE SM 균형 최적화</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>전 워크로드 실측 8×B200 앵커 vs 모델링 8×B300 루프라인 추정치</h3>
+      <p class="sub-num" style="margin-top:0">HBM 대역폭(8 TB/s 동일) 지배 구간은 <code>1.05–1.10×</code>(+8.1% SM + GPU Engram), FP4 컴퓨트 지배 프리필·고동시성 MoE(<code>c128–c512</code>)는 <code>1.25–1.44×</code>(~1.5× MXFP4 TFLOPS) 반영.</p>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>워크로드</th><th class="num">Live 8×B200 (실측 앵커)</th><th class="num">Modeled 8×B300 (추정치)</th><th>B300 핵심 가속 메커니즘</th></tr></thead>
+          <tbody>
+            <tr><td><b>Interactive c1 (2×TP4 B=7)</b></td><td class="num"><b>1,117.2/u</b> (234.0 st/s, 0.90ms)</td><td class="num gain">~1,170–1,240/u (~0.81–0.85ms)</td><td>+8.1% SMs + GPU 상주 Engram (~140 GiB KV, 0.22% wall)</td></tr>
+            <tr><td><b>Bulk 4K c128 (1×DP8)</b></td><td class="num"><b>20,942.0 tok/s</b></td><td class="num gain">~26,000–28,500 tok/s</td><td>1.5× MXFP4 TFLOPS 프리필 + MegaMoE 가속</td></tr>
+            <tr><td><b>Bulk 4K c512 (1×DP8)</b></td><td class="num"><b>36,658.4 tok/s</b> (KV 18%)</td><td class="num gain">~45,000–49,000 tok/s (c1024 55K+)</td><td>bs=64/rank × 5 verify FP4 컴퓨트 포화 + 2.2× KV</td></tr>
+            <tr><td><b>Agentic 8K c256 / Coding c256</b></td><td class="num"><b>30,660.2 / 30,736.3</b></td><td class="num gain">~40,000–44,000 tok/s</td><td>1.5× FP4 델타 프리필로 글로벌 배리어 -25~30% 단축</td></tr>
+            <tr><td><b>Long 64K c16 / 128K c8</b></td><td class="num"><b>1,538.1 / 729.6</b></td><td class="num gain">~2,050–2,300 / ~970–1,100</td><td>장문 프리필 FP4/BF16 Tensor-Core 지배 (-25~33% TTFT)</td></tr>
+            <tr><td><b>Ultra-Long 512K × 4 (2.12M)</b></td><td class="num"><b>410.5/u</b> (8.21s TTFT, KV 2%)</td><td class="num gain">~435–465/u (~5.8s TTFT, 1M×16+)</td><td>198 GiB KV에 CSA2 1억+ 토큰 수용 가능</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section id="guardrails">
+    <div class="sec-head"><span class="step-num red">05</span><h2>SM103 필수 가드레일 &amp; Day-0 첫 부팅 검증 체크리스트</h2></div>
+    <div class="guard-grid">
+      <div class="guard"><b>1. ❌ B200 (<code>sm_100a</code>) 캐시 공유 금지</b><br/>반드시 신규 NVMe 경로(<code>CACHE_DIR=/local/scratch/dsv41_opt_sm103</code>)로 Triton/FlashInfer/DeepGEMM/CUDA 캐시를 분리하세요.</div>
+      <div class="guard"><b>2. ❌ <code>MEGA_MHC_PREFILL=1</code> &amp; DP8 <code>compact</code> 금지</b><br/><code>MEGA_MHC_PREFILL=0</code> 유지(1.9s JIT 폭탄 차단), DP8에서는 <code>SGLANG_RAGGED_VERIFY_MODE=compact</code> 사용 금지(<code>speculative_hook.py:902</code>).</div>
+      <div class="guard warn"><b>3. ⚠️ B300 MPS / MegaMoE 종료 대기 (~5초)</b><br/><code>mega_moe.py:295</code> 대칭 메모리 해제에 최대 5초가 걸릴 수 있으므로 재기동 전 <code>nvidia-smi</code> &lt; 512 MiB 확인 필수(<code>tune_b300_day0.sh</code> 내장).</div>
+      <div class="guard warn"><b>4. ⚠️ <code>sgl-router</code> ZMQ + L1 캐시 + <code>ARv2=32MB</code></b><br/><code>--kv-events-config</code>(<code>5557/5600</code>) + <code>--load-publish-endpoint auto</code> + <code>--tokenizer-l1-cache-mb 512</code> 필수; TP4에서 <code>PULL_SIZE=160MB</code> 금지.</div>
+    </div>
+
+    <div class="card" style="margin-top:14px">
+      <h3>B300 Day-0 첫 부팅 4단계 검증 체크리스트</h3>
+      <ul class="chk">
+        <li><input type="checkbox" /> <span><b>1) 패치 적용 &amp; Day-0 캘리브레이션</b>: <code>git -C /sgl-workspace/sglang apply dsv41_b200_b300_opt.patch</code> 후 <code>./tune_b300_day0.sh</code> 실행 (SM103 캐시 예열 + <code>RESERVED_SMS {4,6,8}</code> + <code>block_size {3,4,5}</code> 자동 스윕).</span></li>
+        <li><input type="checkbox" /> <span><b>2) 정확도 &amp; 무회수 확인</b>: <code>verify_dsv41.py --mode smoke</code> 및 <code>--mode accuracy</code> (0 err, 0 retr 확인).</span></li>
+        <li><input type="checkbox" /> <span><b>3) <code>c=512 / c=1024</code> 장문 추론 배포</b>: 우승한 <code>RESERVED_SMS</code>·<code>DSPARK_BLOCK_SIZE</code>로 <code>PROFILE=reasoning CG_MAX_BS=256 ./launch_dsv41_b300_sm103.sh</code> 가동.</span></li>
+        <li><input type="checkbox" /> <span><b>4) 2×TP4 GPU-Engram 인터랙티브 확인</b>: <code>PROFILE=interactive ./launch_dsv41_b300_sm103.sh</code>에서 <code>BLOCK_N_THRESHOLD ∈ {32,64}</code> 1회 A/B 및 Agentic c128 0 회수 확인.</span></li>
+      </ul>
+    </div>
+  </section>
+
+  <footer>
+    <span>DeepSeek-V4.1-Flash-1214 · 8× HGX B300 (SM103) Execution Guide · Updated 2026-12-15</span>
+    <span><a href="../dsv41-flash-b200/">← ⚡ 8× HGX B200 실측 실행 가이드로 돌아가기</a></span>
+  </footer>
+</div>
+
+<script>
+const root = document.documentElement;
+const saved = localStorage.getItem("dsv41_theme");
+if (saved) root.setAttribute("data-theme", saved);
+document.getElementById("themeBtn").onclick = () => {
+  const cur = root.getAttribute("data-theme") || (matchMedia("(prefers-color-scheme:dark)").matches ? "dark" : "light");
+  const nxt = cur === "dark" ? "light" : "dark";
+  root.setAttribute("data-theme", nxt);
+  localStorage.setItem("dsv41_theme", nxt);
+};
+
+const cfgProfile = document.getElementById("cfgProfile");
+const cfgRuntime = document.getElementById("cfgRuntime");
+const cfgModel = document.getElementById("cfgModel");
+const cfgPort = document.getElementById("cfgPort");
+const cmdPre = document.getElementById("cmdPre");
+const cmdLabel = document.getElementById("cmdLabel");
+
+function updateCmd() {
+  const p = cfgProfile.value;
+  const rt = cfgRuntime.value;
+  const m = cfgModel.value.trim() || "/path/to/DeepSeek-V4.1-Flash-1214";
+  const port = cfgPort.value || "30000";
+  const containerRun = rt === "docker"
+    ? `docker run --gpus all --ipc=host --network=host -v ${m}:${m}:ro -v $(pwd):/work -w /work lmsysorg/sglang:nightly-dev-cu13-20261215-2e64d25d bash -lc '`
+    : `enroot start --rw --mount ${m}:${m} --mount $(pwd):/work sglang_dsv41 bash -lc 'cd /work && `;
+  const applyLine = "git -C /sgl-workspace/sglang apply --check dsv41_b200_b300_opt.patch && git -C /sgl-workspace/sglang apply dsv41_b200_b300_opt.patch";
+  const metrics = (p === "reasoning" || p === "throughput") ? "http://127.0.0.1:30100" : (p === "interactive" ? "http://127.0.0.1:30100,http://127.0.0.1:30101" : "http://127.0.0.1:30100,http://127.0.0.1:30101,http://127.0.0.1:30102,http://127.0.0.1:30103");
+  const extra = p === "reasoning" ? " CG_MAX_BS=128 RESERVED_SMS=4 DSPARK_BLOCK_SIZE=4" : "";
+  cmdLabel.textContent = `B300 (SM103 · 288GB) · PROFILE=${p}`;
+  cmdPre.textContent = `# 1) 전용 SM103 캐시 + 패치 적용 + 기동
+${containerRun}${applyLine} && \
+  PROFILE=${p}${extra} MODEL_DIR=${m} CACHE_DIR=/local/scratch/dsv41_opt_sm103 ROUTER_PORT=${port} \
+  ./launch_dsv41_b300_sm103.sh'
+
+# 2) Day-0 검증
+python3 verify_dsv41.py --mode smoke --url http://127.0.0.1:${port} --metrics-url ${metrics}`;
+}
+[cfgProfile, cfgRuntime].forEach(el => el.onchange = updateCmd);
+[cfgModel, cfgPort].forEach(el => el.oninput = updateCmd);
+updateCmd();
+document.querySelectorAll(".codebox").forEach(box => {
+  const pre = box.querySelector("pre");
+  let btn = box.querySelector(".btn-mini");
+  if (!pre) return;
+  if (!btn) {
+    let bar = box.querySelector(".codebar");
+    if (!bar) {
+      bar = document.createElement("div");
+      bar.className = "codebar";
+      bar.innerHTML = "<span>bash</span>";
+      box.insertBefore(bar, pre);
+    }
+    btn = document.createElement("button");
+    btn.className = "btn-mini";
+    btn.type = "button";
+    btn.textContent = "복사";
+    bar.appendChild(btn);
+  }
+  btn.onclick = () => {
+    navigator.clipboard.writeText(pre.textContent).then(() => {
+      const prev = btn.textContent;
+      btn.textContent = "복사됨 ✓";
+      setTimeout(() => btn.textContent = prev, 1400);
+    });
+  };
+});
+</script>
+</body>
+</html>

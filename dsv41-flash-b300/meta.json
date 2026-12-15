@@ -1,0 +1,9 @@
+{
+  "slug": "dsv41-flash-b300",
+  "title": "DeepSeek-V4.1-Flash-1214 (763B) · 8× HGX B300 (SM103 · 288GB) 추론 최적화 실행 가이드",
+  "summary": "8×B300 (SM103 · 288 GiB · ~1.5× FP4) 종합 실행 런북 · 4프로파일(reasoning/throughput/interactive/quad_dp2) + Day-0 자동 캘리브레이션 · 비에이전틱 장문 추론 c512 ~46–54K Modeled (c512×32K KV 1.8% / c1024×32K 3.7% / c512×128K 7.2%) · 2×TP4 GPU-Engram 해금(~140 GiB KV) · SM103 100% 코드 검증",
+  "source": "local",
+  "category": "Serving / B300",
+  "date": "2026-12-15",
+  "icon": "🚀"
+}

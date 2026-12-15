@@ -1,0 +1,675 @@
+diff --git a/python/sglang/kernels/jit/csrc/moe/mxfp4_decode/moe_mxfp4.cuh b/python/sglang/kernels/jit/csrc/moe/mxfp4_decode/moe_mxfp4.cuh
+index 2e7105d..4be853a 100644
+--- a/python/sglang/kernels/jit/csrc/moe/mxfp4_decode/moe_mxfp4.cuh
++++ b/python/sglang/kernels/jit/csrc/moe/mxfp4_decode/moe_mxfp4.cuh
+@@ -225,11 +225,12 @@ struct RouteParams {
+ template <class S, bool kPacked, uint32_t kWords>
+ __global__ void __launch_bounds__(kRouteThreads, 1) route_kernel(const RouteParams p) {
+   constexpr uint32_t kNumExperts = S::kNumExperts, kTopK = S::kTopK, kBlockN = S::kBlockN;
++  constexpr uint32_t kBitsExperts = kNumExperts < 32 ? 32 : kNumExperts;
+   static_assert(kWords <= kMaxWords && (kWords & (kWords - 1)) == 0);
+-  static_assert(kNumExperts * kWords * 6 + 32 * 4 <= 48 * 1024, "static smem");
+-  static_assert(kNumExperts >= 32, "invalid ids OR 0 into word lane_id of the first row");
+-  __shared__ alignas(16) uint32_t s_bits[kWords][kNumExperts];  // word-major: conflict-free per expert
+-  __shared__ uint16_t s_row[kWords][kNumExperts];               // first row of the tokens of word w of expert e
++  static_assert(kBitsExperts * kWords * 4 + kNumExperts * kWords * 2 + 32 * 4 <= 48 * 1024, "static smem");
++  static_assert(kNumExperts >= 16, "at least 16 local experts (s_bits padded to >=32 for lane_id invalid-id sink)");
++  __shared__ alignas(16) uint32_t s_bits[kWords][kBitsExperts];  // word-major: conflict-free per expert
++  __shared__ uint16_t s_row[kWords][kNumExperts];                // first row of the tokens of word w of expert e
+   __shared__ uint32_t s_scan[32];
+   const uint32_t tid = threadIdx.x;
+   if (blockIdx.x == 1) {
+@@ -246,7 +247,7 @@ __global__ void __launch_bounds__(kRouteThreads, 1) route_kernel(const RoutePara
+   const uint32_t lane_id = tid % 32, warp_id = tid / 32;
+   AlignedVector<uint32_t, 4> zero;
+   zero.fill(0);
+-  for (uint32_t i = tid; i < kWords * kNumExperts / 4; i += kRouteThreads) {
++  for (uint32_t i = tid; i < kWords * kBitsExperts / 4; i += kRouteThreads) {
+     zero.store(s_bits, i);
+   }
+   PDLWaitPrimary<true>();
+diff --git a/python/sglang/kernels/ops/moe/mxfp4_decode_moe.py b/python/sglang/kernels/ops/moe/mxfp4_decode_moe.py
+index 72409c6..d78f375 100644
+--- a/python/sglang/kernels/ops/moe/mxfp4_decode_moe.py
++++ b/python/sglang/kernels/ops/moe/mxfp4_decode_moe.py
+@@ -8,6 +8,7 @@ Kernel source: ``kernels/jit/csrc/moe/mxfp4_decode/moe_mxfp4.cuh``.
+ 
+ from __future__ import annotations
+ 
++import os
+ from typing import TYPE_CHECKING, Optional
+ 
+ import torch
+@@ -24,14 +25,34 @@ ACTIVATIONS = {"situ": 2, "swiglu": 1}
+ FC1_PREFETCH, FC2_PREFETCH = 2, 6
+ 
+ 
++def _allow_small_e() -> bool:
++    return os.environ.get("SGLANG_CUDA_MXFP4_ALLOW_SMALL_E", "0").strip().lower() in (
++        "1",
++        "true",
++        "yes",
++    )
++
++
++def _block_n_threshold() -> int:
++    raw = os.environ.get("SGLANG_CUDA_MXFP4_BLOCK_N_THRESHOLD", "").strip()
++    if not raw:
++        return 64
++    try:
++        return max(0, int(raw))
++    except ValueError:
++        return 64
++
++
+ def is_supported_shape(num_experts: int, top_k: int, hidden: int, inter: int) -> bool:
+     """Whether the kernels serve this per-rank shape (``inter`` after the 128 padding of the flashinfer_mxfp4
+     weights); mirrors the static_asserts of the kernel source."""
+-    # routing: one thread per expert, a [MAX_TOKENS / 32, E] bitmask + row table in 48 KB of static smem
++    # routing: one thread per expert, a [MAX_TOKENS / 32, max(E, 32)] bitmask + [MAX_TOKENS / 32, E] row table in 48 KB of static smem
++    min_experts = 16 if _allow_small_e() else 32
++    bits_experts = max(num_experts, 32)
+     return (
+-        32 <= num_experts <= 1024
++        min_experts <= num_experts <= 1024
+         and num_experts % 4 == 0
+-        and num_experts * MAX_TOKENS // 32 * 6 + 128 <= 48 * 1024
++        and (bits_experts * 4 + num_experts * 2) * (MAX_TOKENS // 32) + 128 <= 48 * 1024
+         and 1 <= top_k <= 4096 // MAX_TOKENS
+         and hidden % 512 == 0
+         and inter % 128 == 0
+@@ -40,8 +61,8 @@ def is_supported_shape(num_experts: int, top_k: int, hidden: int, inter: int) ->
+ 
+ def default_block_n(num_tokens: int) -> int:
+     """Tokens per virtual expert (MMA N). Measured on B300 with real routing: 16 wins at small T, 32 at large T
+-    (hot experts split into fewer virtual experts)."""
+-    return 16 if num_tokens <= 64 else 32
++    (hot experts split into fewer virtual experts). Override cutoff via SGLANG_CUDA_MXFP4_BLOCK_N_THRESHOLD."""
++    return 16 if num_tokens <= _block_n_threshold() else 32
+ 
+ 
+ @cache_once
+diff --git a/python/sglang/srt/entrypoints/engine.py b/python/sglang/srt/entrypoints/engine.py
+index 2310457..65c950b 100644
+--- a/python/sglang/srt/entrypoints/engine.py
++++ b/python/sglang/srt/entrypoints/engine.py
+@@ -1956,8 +1956,17 @@ def _set_envs_and_config(server_args: ServerArgs):
+     if cfg.nnodes > 1 and is_mnnvl_fabric_device():
+         os.environ.setdefault("NCCL_CUMEM_ENABLE", "1")
+         os.environ.setdefault("NCCL_MNNVL_ENABLE", "1")
+-    if "NCCL_CUMEM_ENABLE" not in os.environ or cfg.enable_symm_mem:
+-        os.environ["NCCL_CUMEM_ENABLE"] = str(int(cfg.enable_symm_mem))
++    if (
++        "NCCL_CUMEM_ENABLE" not in os.environ
++        or cfg.enable_nccl_nvls
++        or cfg.enable_symm_mem
++    ):
++        # NCCL NVLS (NVLink SHARP multicast) requires cuMem-backed allocations
++        # (NCCL_CUMEM_ENABLE=1); forcing 0 silently disables NVLS and falls back
++        # to RING all-reduce.
++        os.environ["NCCL_CUMEM_ENABLE"] = str(
++            int(cfg.enable_nccl_nvls or cfg.enable_symm_mem)
++        )
+     if (
+         "NCCL_NVLS_ENABLE" not in os.environ
+         or cfg.enable_nccl_nvls
+diff --git a/python/sglang/srt/managers/dsv41_prefill_coalescer.py b/python/sglang/srt/managers/dsv41_prefill_coalescer.py
+new file mode 100644
+index 0000000..49fa0b2
+--- /dev/null
++++ b/python/sglang/srt/managers/dsv41_prefill_coalescer.py
+@@ -0,0 +1,216 @@
++"""Saturation-aware prefill coalescer for DeepSeek-V4.1-Flash (ported from Kimi v9).
++
++Opt-in via ``SGLANG_DSV41_PREFILL_COALESCE=1`` (default OFF; strictly zero
++overhead or behavioral change when disabled).
++
++Supports BOTH:
++- DP-Attention (``DP4``/``DP8``): deterministic cluster-wide decision via
++  ``exchange_sync_rows`` across DP ranks so unsynchronized tiny delta prefills
++  never force peer DP ranks into IDLE steps under DSpark + DP-Attention.
++- Single-DP (``TP4``/``TP8``): holds tiny multi-turn delta prefills briefly
++  when decoding is already saturated, while bypassing instantly under low load
++  (``running_bs < MIN_RUNNING``) so interactive ``c1..c8`` sees zero TTFT tax.
++
++Environment variables (all read when ``SGLANG_DSV41_PREFILL_COALESCE=1``):
++- ``SGLANG_DSV41_PREFILL_COALESCE``: ``"0"`` (default) | ``"1"``
++- ``SGLANG_DSV41_PREFILL_COALESCE_MIN_TOK``: int (default ``2048``)
++- ``SGLANG_DSV41_PREFILL_COALESCE_MAX_PASSES``: int (default ``8``)
++- ``SGLANG_DSV41_PREFILL_COALESCE_MAX_PASSES_HIGH``: int (default ``3``)
++- ``SGLANG_DSV41_PREFILL_COALESCE_MIXED_MAX_PASSES``: int (default ``0``, inherits)
++- ``SGLANG_DSV41_PREFILL_COALESCE_HIGH_RATIO``: float (default ``0.85``)
++- ``SGLANG_DSV41_PREFILL_COALESCE_MIN_RUNNING``: int (default ``16``)
++- ``SGLANG_DSV41_PREFILL_COALESCE_MAX_DELAY_MS``: float (default ``25.0``)
++- ``SGLANG_DSV41_PREFILL_COALESCE_DP_SYNC``: ``"1"`` (default) | ``"0"``
++"""
++
++from __future__ import annotations
++
++import os
++from dataclasses import dataclass
++from typing import Sequence, Tuple
++
++
++def _env_bool(name: str, default: bool) -> bool:
++    raw = os.environ.get(name)
++    if raw is None or raw.strip() == "":
++        return default
++    return raw.strip().lower() in ("1", "true", "yes", "on")
++
++
++def _env_int(name: str, default: int, *, minimum: int = 0) -> int:
++    raw = os.environ.get(name)
++    if raw is None or raw.strip() == "":
++        return default
++    try:
++        return max(minimum, int(raw.strip()))
++    except ValueError:
++        return default
++
++
++def _env_float(name: str, default: float, *, minimum: float = 0.0) -> float:
++    raw = os.environ.get(name)
++    if raw is None or raw.strip() == "":
++        return default
++    try:
++        return max(minimum, float(raw.strip()))
++    except ValueError:
++        return default
++
++
++@dataclass(frozen=True)
++class Dsv41PrefillCoalesceConfig:
++    enabled: bool = False
++    min_tokens: int = 2048
++    max_passes: int = 8
++    max_passes_high: int = 3
++    mixed_max_passes: int = 0
++    high_ratio: float = 0.85
++    min_running: int = 16
++    max_delay_ms: float = 25.0
++    dp_sync: bool = True
++
++    @classmethod
++    def from_env(cls) -> "Dsv41PrefillCoalesceConfig":
++        enabled = _env_bool("SGLANG_DSV41_PREFILL_COALESCE", False)
++        if not enabled:
++            return cls(enabled=False)
++        min_tokens = _env_int("SGLANG_DSV41_PREFILL_COALESCE_MIN_TOK", 2048, minimum=0)
++        if min_tokens <= 0:
++            return cls(enabled=False, min_tokens=0)
++        return cls(
++            enabled=True,
++            min_tokens=min_tokens,
++            max_passes=_env_int(
++                "SGLANG_DSV41_PREFILL_COALESCE_MAX_PASSES", 8, minimum=0
++            ),
++            max_passes_high=_env_int(
++                "SGLANG_DSV41_PREFILL_COALESCE_MAX_PASSES_HIGH", 3, minimum=0
++            ),
++            mixed_max_passes=_env_int(
++                "SGLANG_DSV41_PREFILL_COALESCE_MIXED_MAX_PASSES", 0, minimum=0
++            ),
++            high_ratio=_env_float(
++                "SGLANG_DSV41_PREFILL_COALESCE_HIGH_RATIO", 0.85, minimum=0.0
++            ),
++            min_running=_env_int(
++                "SGLANG_DSV41_PREFILL_COALESCE_MIN_RUNNING", 16, minimum=0
++            ),
++            max_delay_ms=_env_float(
++                "SGLANG_DSV41_PREFILL_COALESCE_MAX_DELAY_MS", 25.0, minimum=0.0
++            ),
++            dp_sync=_env_bool("SGLANG_DSV41_PREFILL_COALESCE_DP_SYNC", True),
++        )
++
++
++def decide_dp_prefill_coalesce(
++    dp_states: Sequence[Tuple[int, int, int, int, int, int, int]],
++    *,
++    prev_delay_passes: int,
++    min_tokens: int,
++    max_passes: int,
++    max_passes_high: int,
++    high_ratio: float,
++    min_running: int,
++    max_running_per_dp: int,
++    chunk_size: int,
++    mixed_max_passes: int = 0,
++) -> Tuple[bool, int]:
++    """Deterministic cluster-wide prefill coalescing decision across DP ranks.
++
++    Each element of ``dp_states`` is a 7-tuple:
++    ``(can_admit, has_chunked, has_retracted, fills_slots, uncached_tokens,
++    running_bs, delay_timeout)`` for one DP rank.
++
++    Returns ``(allow_prefill, next_delay_passes)``.
++    Every DP rank observes identical ``dp_states`` and computes the exact same
++    decision, preventing unsynchronized single-DP prefills that force peer DP
++    ranks into IDLE steps under speculative decoding + DP attention.
++    """
++    if not dp_states:
++        return True, 0
++
++    any_chunked = any(s[1] > 0 for s in dp_states)
++    any_admit = any(s[0] > 0 for s in dp_states)
++    if not any_chunked and not any_admit:
++        return True, 0
++    if any_chunked or any(s[2] > 0 for s in dp_states):
++        return True, 0
++    if any(s[6] > 0 for s in dp_states):
++        return True, 0
++
++    # Instant low-load bypass when any admitting DP rank is below min_running
++    # (interactive c1..c8, cold start, or drain tail), without letting an idle
++    # non-admitting peer defeat a busy rank's coalescing.
++    if any(s[0] > 0 and s[5] < min_running for s in dp_states):
++        return True, 0
++
++    all_ready = all(s[0] > 0 for s in dp_states)
++    if all_ready and all(s[3] > 0 for s in dp_states):
++        return True, 0
++
++    max_running_bs = max(s[5] for s in dp_states)
++    high_occ = (
++        max_running_per_dp > 0
++        and max_running_bs >= int(max_running_per_dp * high_ratio)
++    )
++    eff_max_passes = max_passes_high if high_occ else max_passes
++    max_uncached = max(s[4] for s in dp_states)
++
++    if all_ready:
++        if (
++            max_uncached >= min_tokens
++            or (chunk_size > 0 and max_uncached >= chunk_size)
++            or prev_delay_passes >= eff_max_passes
++        ):
++            return True, 0
++        return False, prev_delay_passes + 1
++
++    eff_mixed = mixed_max_passes if mixed_max_passes > 0 else eff_max_passes
++    if high_occ:
++        eff_mixed = min(eff_mixed, max_passes_high)
++    if chunk_size > 0 and max_uncached >= chunk_size:
++        eff_mixed = min(eff_mixed, max_passes_high)
++    if prev_delay_passes >= eff_mixed:
++        return True, 0
++    return False, prev_delay_passes + 1
++
++
++def decide_single_dp_prefill_coalesce(
++    *,
++    running_bs: int,
++    waiting_count: int,
++    allocatable_reqs: int,
++    uncached_tokens: int,
++    has_chunked: bool,
++    has_retracted: bool,
++    prev_delay_passes: int,
++    delay_timeout: bool,
++    min_tokens: int,
++    max_passes: int,
++    max_passes_high: int,
++    high_ratio: float,
++    min_running: int,
++    max_running: int,
++    chunk_size: int,
++) -> Tuple[bool, int]:
++    """Saturation-aware prefill coalescing decision for single-DP (TP4/TP8)."""
++    if (
++        min_tokens <= 0
++        or has_chunked
++        or has_retracted
++        or delay_timeout
++        or waiting_count <= 0
++        or waiting_count >= allocatable_reqs
++        or running_bs < min_running
++    ):
++        return True, 0
++
++    high_occ = max_running > 0 and running_bs >= int(max_running * high_ratio)
++    eff_max_passes = max_passes_high if high_occ else max_passes
++    if (
++        uncached_tokens >= min_tokens
++        or (chunk_size > 0 and uncached_tokens >= chunk_size)
++        or prev_delay_passes >= eff_max_passes
++    ):
++        return True, 0
++    return False, prev_delay_passes + 1
+diff --git a/python/sglang/srt/managers/scheduler.py b/python/sglang/srt/managers/scheduler.py
+index 7870216..8ffcfd3 100644
+--- a/python/sglang/srt/managers/scheduler.py
++++ b/python/sglang/srt/managers/scheduler.py
+@@ -285,10 +285,16 @@ from sglang.srt.managers.scheduler_components.checkpoint_manager import (
+ from sglang.srt.managers.scheduler_components.deferred_responses import (
+     DeferredResponses,
+ )
++from sglang.srt.managers.dsv41_prefill_coalescer import (
++    Dsv41PrefillCoalesceConfig,
++    decide_dp_prefill_coalesce,
++    decide_single_dp_prefill_coalesce,
++)
+ from sglang.srt.managers.scheduler_components.dp_attn import (
+     DRAIN_STATE_NO_LISTENER,
+     MLP_SYNC_CARRIES_DRAIN_STATE,
+     SchedulerDPAttnAdapter,
++    exchange_sync_rows,
+     should_skip_scheduler_all_gather,
+ )
+ from sglang.srt.managers.scheduler_components.dynamic_chunk_sizer import (
+@@ -792,6 +798,7 @@ class Scheduler(
+         self.init_schedule_planner()
+         self.init_prefill_delayer()
+         self.init_priority_preemption()
++        self.init_dsv41_prefill_coalescer()
+         self.init_new_token_ratio_tracker()
+ 
+         # Init watchdog, memory saver, input blocker and recv skipper
+@@ -1770,6 +1777,74 @@ class Scheduler(
+             and not get_memory().enable_unified_memory
+         )
+ 
++    def init_dsv41_prefill_coalescer(self):
++        self._dsv41_coalesce_cfg = Dsv41PrefillCoalesceConfig.from_env()
++        self._dsv41_coalesce_delay_passes = 0
++        self._dsv41_coalesce_delay_start_time = 0.0
++        self._dsv41_coalesce_all_none = False
++        self._dsv41_coalesce_dp_sync = False
++        self._dsv41_coalesce_gather_group = None
++        self._dsv41_coalesce_gather_device = "cpu"
++        self._dsv41_coalesce_global_buf = None
++        cfg = self._dsv41_coalesce_cfg
++        if not cfg.enabled:
++            return
++        if self.prefill_delayer is not None:
++            logger.warning(
++                "Ignoring SGLANG_DSV41_PREFILL_COALESCE=1 because --enable-prefill-delayer is active."
++            )
++            self._dsv41_coalesce_cfg = Dsv41PrefillCoalesceConfig(enabled=False)
++            return
++        if get_disagg().disaggregation_mode == "decode" or self.dllm_config is not None:
++            self._dsv41_coalesce_cfg = Dsv41PrefillCoalesceConfig(enabled=False)
++            return
++
++        parallel = get_parallel()
++        self._dsv41_coalesce_dp_sync = (
++            cfg.dp_sync
++            and parallel.attn_dp_enabled
++            and parallel.num_dp_ranks > 1
++            and parallel.dwdp_size <= 1
++            and parallel.pp_size == 1
++            and not self.enable_priority_preemption
++            and (self.prefill_decode_interval or 0) == 0
++        )
++        if self._dsv41_coalesce_dp_sync:
++            use_nccl = (
++                get_schedule().disable_overlap_schedule
++                or envs.SGLANG_NCCL_ALL_GATHER_IN_OVERLAP_SCHEDULER_SYNC_BATCH.get()
++            )
++            if use_nccl:
++                self._dsv41_coalesce_gather_group = self.tp_group.device_group
++                self._dsv41_coalesce_gather_device = self.tp_group.device
++            else:
++                self._dsv41_coalesce_gather_group = self.tp_group.cpu_group
++                self._dsv41_coalesce_gather_device = "cpu"
++            self._dsv41_coalesce_global_buf = torch.empty(
++                (
++                    parallel.num_dp_ranks,
++                    parallel.attn_cp_size * parallel.attn_tp_size,
++                    7,
++                ),
++                dtype=torch.int64,
++                device=self._dsv41_coalesce_gather_device,
++            )
++        if parallel.tp_rank == 0:
++            logger.info(
++                "DSv4.1 saturation-aware prefill coalescer enabled "
++                "(dp_sync=%s, dp=%d, min_tok=%d, max_passes=%d, max_passes_high=%d, "
++                "mixed_max_passes=%d, min_running=%d, high_ratio=%.2f, max_delay_ms=%.1f)",
++                self._dsv41_coalesce_dp_sync,
++                parallel.num_dp_ranks,
++                cfg.min_tokens,
++                cfg.max_passes,
++                cfg.max_passes_high,
++                cfg.mixed_max_passes,
++                cfg.min_running,
++                cfg.high_ratio,
++                cfg.max_delay_ms,
++            )
++
+     def init_new_token_ratio_tracker(self):
+         self.new_token_ratio_tracker = NewTokenRatioTracker.from_config()
+ 
+@@ -5077,6 +5152,7 @@ class Scheduler(
+         if self._elastic_scale_down_in_transition():
+             return NextBatchPlan(batch_to_run=None, running_batch=running_batch)
+ 
++        self._dsv41_coalesce_all_none = False
+         if self.dllm_config is not None:
+             new_batch = self.get_new_batch_dllm(running_batch, staged)
+         elif self._should_defer_prefill(running_batch):
+@@ -5092,6 +5168,7 @@ class Scheduler(
+             need_mlp_sync
+             and not self.spec_algorithm.is_none()
+             and not envs.SGLANG_ENABLE_DP_SPEC_PREFILL_COORDINATION.get()
++            and not self._dsv41_coalesce_all_none
+         ):
+             # NOTE: This branch makes sure prefill and decode batches will not be mixed when spec and dp-attn is enabled.
+             # Before merging the new batch into running batch:
+@@ -5337,21 +5414,131 @@ class Scheduler(
+             # request clears the flag elsewhere, so admission would stay shut.
+             running_batch.batch_is_full = False
+ 
++        running_bs = len(running_batch.reqs)
++        priority_calculated = False
++        dp_peer_prefilling = False
++        blocked_by_min_free = False
++
++        if self._dsv41_coalesce_dp_sync:
++            cfg = self._dsv41_coalesce_cfg
++            has_chunked = self.chunked_req is not None
++            allocatable = self.get_num_allocatable_reqs(
++                running_bs, running_batch=running_batch
++            )
++            blocked_by_min_free = (
++                self.min_free_slots_delayer is not None
++                and not has_chunked
++                and self.min_free_slots_delayer.should_delay(
++                    running_bs=running_bs,
++                    num_allocatable_reqs=allocatable,
++                )
++            )
++            local_has_work = (
++                not running_batch.batch_is_full
++                and len(self.waiting_queue) > 0
++                and allocatable > 0
++            )
++            local_can_admit = local_has_work and not blocked_by_min_free
++            local_uncached = 0
++            local_has_retracted = False
++            local_fills_slots = False
++            if local_can_admit:
++                self._ack_waiting_health_checks()
++                self.schedule_planner.poll_storage_prefetches(self.waiting_queue)
++                self.waiting_queue.reorder(
++                    self.schedule_planner.calc_priority(
++                        self.waiting_queue,
++                        running_batch.reqs,
++                        processed_tokens=self.processed_tokens_counter,
++                        bootstrap_queue=(
++                            self.disagg_prefill_bootstrap_queue.queue
++                            if self.disagg_prefill_bootstrap_queue is not None
++                            else []
++                        ),
++                    )
++                )
++                priority_calculated = True
++                local_uncached = sum(
++                    prefill_work(self.tree_cache, r) for r in self.waiting_queue
++                )
++                local_has_retracted = any(
++                    getattr(r, "is_retracted", False) for r in self.waiting_queue
++                )
++                local_fills_slots = len(self.waiting_queue) >= allocatable
++
++            local_delay_timeout = (
++                cfg.max_delay_ms > 0.0
++                and self._dsv41_coalesce_delay_passes > 0
++                and (time.perf_counter() - self._dsv41_coalesce_delay_start_time)
++                * 1000.0
++                >= cfg.max_delay_ms
++            )
++            local_state = torch.tensor(
++                [
++                    int(local_can_admit),
++                    int(has_chunked),
++                    int(local_has_retracted),
++                    int(local_fills_slots),
++                    int(local_uncached),
++                    int(running_bs),
++                    int(local_delay_timeout),
++                ],
++                dtype=torch.int64,
++                device=self._dsv41_coalesce_gather_device,
++            )
++            exchange_sync_rows(
++                self._dsv41_coalesce_global_buf.flatten(),
++                local_state,
++                group=self._dsv41_coalesce_gather_group,
++            )
++            dp_states = [
++                tuple(row)
++                for row in self._dsv41_coalesce_global_buf[:, 0, :].tolist()
++            ]
++            allow_prefill, next_delay = decide_dp_prefill_coalesce(
++                dp_states,
++                prev_delay_passes=self._dsv41_coalesce_delay_passes,
++                min_tokens=cfg.min_tokens,
++                max_passes=cfg.max_passes,
++                max_passes_high=cfg.max_passes_high,
++                high_ratio=cfg.high_ratio,
++                min_running=cfg.min_running,
++                max_running_per_dp=self.get_max_running_requests(),
++                chunk_size=self.chunked_prefill_size or 0,
++                mixed_max_passes=cfg.mixed_max_passes,
++            )
++            if not allow_prefill:
++                if self._dsv41_coalesce_delay_passes == 0:
++                    self._dsv41_coalesce_delay_start_time = time.perf_counter()
++                self._dsv41_coalesce_delay_passes = next_delay
++                self._dsv41_coalesce_all_none = True
++                return None, running_batch
++            self._dsv41_coalesce_delay_passes = 0
++            self._dsv41_coalesce_delay_start_time = 0.0
++            dp_peer_prefilling = any(s[0] > 0 or s[1] > 0 for s in dp_states)
++
+         if (
+             running_batch.batch_is_full or len(self.waiting_queue) == 0
+         ) and self.chunked_req is None:
++            if not self._dsv41_coalesce_dp_sync:
++                self._dsv41_coalesce_delay_passes = 0
++                self._dsv41_coalesce_delay_start_time = 0.0
+             return None, running_batch
+ 
+-        running_bs = len(running_batch.reqs)
+         # Skipped during a chunked prefill: that pass must proceed regardless.
+         if (
+             self.min_free_slots_delayer is not None
+             and self.chunked_req is None
+-            and self.min_free_slots_delayer.should_delay(
+-                running_bs=running_bs,
+-                num_allocatable_reqs=self.get_num_allocatable_reqs(
+-                    running_bs, running_batch=running_batch
+-                ),
++            and not dp_peer_prefilling
++            and (
++                blocked_by_min_free
++                if self._dsv41_coalesce_dp_sync
++                else self.min_free_slots_delayer.should_delay(
++                    running_bs=running_bs,
++                    num_allocatable_reqs=self.get_num_allocatable_reqs(
++                        running_bs, running_batch=running_batch
++                    ),
++                )
+             )
+         ):
+             return None, running_batch
+@@ -5379,21 +5566,65 @@ class Scheduler(
+             return None, running_batch
+ 
+         # After the early returns, so a full-batch pass does not scan the queue.
+-        self._ack_waiting_health_checks()
+-        # Get priority queue
+-        self.schedule_planner.poll_storage_prefetches(self.waiting_queue)
+-        self.waiting_queue.reorder(
+-            self.schedule_planner.calc_priority(
+-                self.waiting_queue,
+-                running_batch.reqs,
+-                processed_tokens=self.processed_tokens_counter,
+-                bootstrap_queue=(
+-                    self.disagg_prefill_bootstrap_queue.queue
+-                    if self.disagg_prefill_bootstrap_queue is not None
+-                    else []
+-                ),
++        if not priority_calculated:
++            self._ack_waiting_health_checks()
++            # Get priority queue
++            self.schedule_planner.poll_storage_prefetches(self.waiting_queue)
++            self.waiting_queue.reorder(
++                self.schedule_planner.calc_priority(
++                    self.waiting_queue,
++                    running_batch.reqs,
++                    processed_tokens=self.processed_tokens_counter,
++                    bootstrap_queue=(
++                        self.disagg_prefill_bootstrap_queue.queue
++                        if self.disagg_prefill_bootstrap_queue is not None
++                        else []
++                    ),
++                )
+             )
+-        )
++
++        if (
++            self._dsv41_coalesce_cfg.enabled
++            and not self._dsv41_coalesce_dp_sync
++            and not self.enable_priority_preemption
++        ):
++            cfg = self._dsv41_coalesce_cfg
++            delay_timeout = (
++                cfg.max_delay_ms > 0.0
++                and self._dsv41_coalesce_delay_passes > 0
++                and (time.perf_counter() - self._dsv41_coalesce_delay_start_time)
++                * 1000.0
++                >= cfg.max_delay_ms
++            )
++            waiting_uncached = sum(
++                prefill_work(self.tree_cache, r) for r in self.waiting_queue
++            )
++            allow_prefill, next_delay = decide_single_dp_prefill_coalesce(
++                running_bs=running_bs,
++                waiting_count=len(self.waiting_queue),
++                allocatable_reqs=num_allocatable_reqs,
++                uncached_tokens=waiting_uncached,
++                has_chunked=self.chunked_req is not None,
++                has_retracted=any(
++                    getattr(r, "is_retracted", False) for r in self.waiting_queue
++                ),
++                prev_delay_passes=self._dsv41_coalesce_delay_passes,
++                delay_timeout=delay_timeout,
++                min_tokens=cfg.min_tokens,
++                max_passes=cfg.max_passes,
++                max_passes_high=cfg.max_passes_high,
++                high_ratio=cfg.high_ratio,
++                min_running=cfg.min_running,
++                max_running=self.get_max_running_requests(),
++                chunk_size=self.chunked_prefill_size or 0,
++            )
++            if not allow_prefill:
++                if self._dsv41_coalesce_delay_passes == 0:
++                    self._dsv41_coalesce_delay_start_time = time.perf_counter()
++                self._dsv41_coalesce_delay_passes = next_delay
++                return None, running_batch
++            self._dsv41_coalesce_delay_passes = 0
++            self._dsv41_coalesce_delay_start_time = 0.0
+ 
+         if TEST_RETRACT and running_bs > TEST_RETRACT_NO_PREFILL_BS:
+             # If we are testing retraction and the running batch size exceeds
