@@ -1188,6 +1188,16 @@ footer{text-align:center;color:var(--muted);font-size:12.5px;margin-top:28px;pad
               • <b>현재 16 GPU 가동</b>: 5번 마지막 엣지 런(<code>edge3_p6swa1_kl_opt</code>: Tier-1 + Patch 6 단일 SWA + KL <code>kl_interval=1</code> 결합) 완료 직전(~3분 남음). 완료 즉시 <b>50스텝(각 4억 토큰) Baseline OFF vs Tier-1 ON 장기 수렴 궤적 일치성 검증</b> 착수 예정(~08:25 완료 목표).
             </td>
           </tr>
+          <tr>
+            <td class="num">07:30</td>
+            <td><span class="pill pill-ok">50스텝 장기 수렴 검증 중</span> 엣지 5/5 전체 통과 &amp; 4억 토큰 Baseline 41/50 스텝 진행</td>
+            <td>
+              • <b>극한 엣지케이스 5/5 전체 클린 완료</b>: 마지막 <code>edge3_p6swa1_kl_opt</code>(Tier-1 + Patch 6 단일 SWA + KL <code>kl_interval=1</code> 결합) 통과 — <b><code>step2=15.80s</code></b>(KL 매 스텝 실행에도 <code>fresh_apply_OFF</code> 정상 스텝 <code>16.16s</code>보다 빠름), <b><code>lm_loss=[13.170556, 13.170951]</code> 6자리 완전 일치</b>, <code>retries=0</code>, <code>drift=0.0</code>, <code>PP1 124.4/133.0G</code>.<br/>
+              • <b>현재 16 GPU 가동 — 50스텝(각 4억 토큰, 총 8억 토큰) 장기 수렴 궤적 일치성 검증 (<code>Baseline OFF</code> vs <code>Tier-1 ON</code>, <code>8 MBs</code>, <code>kl_interval=10</code>, <code>long→mixed→ush</code>)</b>:<br/>
+              &nbsp;&nbsp;- <code>parity50_base_OFF</code> 현재 <b>41/50 스텝</b> 순항 중(<code>long 29.8s / mixed 29.3s / ush 26.9s</code>, <code>PP1 106.4/117.3G</code>, <code>retries=0</code>, <code>drift=0.0</code>) → ~4분 후 완료 즉시 <code>parity50_tier1_ON</code> 50스텝 자동 실행(~08:02 전체 완료 예정).<br/>
+              &nbsp;&nbsp;- 중간 교차 확인(step 26~29): 동일 시드 26~29번째 옵티마이저 업데이트 후에도 Baseline vs 30스텝 Tier-1 ON <code>lm_loss</code>가 <b><code>13.17153 / 13.16970 / 13.17174</code> 5자리 완전 일치</b> 및 <b><code>-11.5% ~ -15.2%</code></b> 지속 가속 확인.
+            </td>
+          </tr>
         </tbody>
       </table>
     </div>
