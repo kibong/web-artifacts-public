@@ -794,8 +794,8 @@ footer{text-align:center;color:var(--muted);font-size:12.5px;margin-top:28px;pad
       <strong>저장소별 통합 패치 (<code>git apply --check</code> 0-conflict 검증 완료):</strong><br/>
       • <code>/data1/exaone/bong/k3_170s_opt/patches/exaone-kernels.patch</code> (Patch 1 MSA 32G 조기 병합 + Patch 2 Byte-Budget/Tuple-Key RETAIN + <code>kv_arrival</code> 연동)<br/>
       • <code>/data1/exaone/bong/k3_170s_opt/patches/Megatron-LM.patch</code> (Patch 3 Linear-CE 행 압축 + Patch 4b Offload 하한 + Patch 5 Tied DDP 버킷 분리 + Patch 6 후반 선택적 Recompute 생략 + Patch 8 SWA CP=8 Halo Fold 일반화)<br/>
-      • <code>/data1/exaone/bong/k3_170s_opt/patches/Megatron-Bridge.patch</code> (Patch 4a PP20 worker <code>LOOPRES_SKIP_EXPERT_REPLAY=2</code> 허용)<br/>
-      <strong>기능별 개별 패치:</strong> <code>01_msa_early_head_merge.patch</code>, <code>02_msa_retain_budget_tuple.patch</code>, <code>03_linear_ce_compact_loss_rows.patch</code>, <code>04_pp20_worker_allow_replay2.patch</code>, <code>04_05_06_offload_tied_ddp_and_selective_recompute.patch</code>, <code>08_swa_cp8_halo_fold_generalize.patch</code><br/>
+      • <code>/data1/exaone/bong/k3_170s_opt/patches/Megatron-Bridge.patch</code> (Patch 3b <code>gpt_step.py</code> <code>loss_mask</code> 전달 + Patch 4a PP20 worker <code>LOOPRES_SKIP_EXPERT_REPLAY=2</code> 허용)<br/>
+      <strong>기능별 개별 패치:</strong> <code>01_msa_early_head_merge.patch</code>, <code>02_msa_retain_budget_tuple.patch</code>, <code>03_linear_ce_compact_loss_rows.patch</code>, <code>03_04_bridge_loss_mask_and_replay2.patch</code>, <code>04_05_06_offload_tied_ddp_and_selective_recompute.patch</code>, <code>08_swa_cp8_halo_fold_generalize.patch</code><br/>
       <strong>상세 적용 가이드 &amp; 벤치마크 JSON:</strong> <code>/data1/exaone/bong/k3_170s_opt/README.md</code> · <code>/data1/exaone/bong/k3_170s_opt/benchmarks/</code>
     </div>
 
@@ -979,6 +979,18 @@ footer{text-align:center;color:var(--muted);font-size:12.5px;margin-top:28px;pad
               &nbsp;&nbsp;- <code>5L+1MSA</code> vs <code>5L+2MSA</code> 불균형 실측: <b>MSA 1층 추가만으로 <code>+370.7 ms/MB (+36.7s/1F1B)</code> 병목</b> 확인 → Patch 1(<code>-23.3 GiB</code>) 기반 PP20 균형 재배치의 핵심 효과를 B200 하드웨어에서 직접 입증.<br/>
               &nbsp;&nbsp;- <code>5L+1MSA</code> 초단문 SFT(<code>2048×512</code>): 기준선 <code>2216.7 ms/MB (80MB = 177.3s)</code>로 실제 120노드 평균 활성시간(<code>178.4s</code>)과 0.6% 오차 내 정밀 일치.<br/>
               • <b>현재 16 GPU 가동</b>: 초단문 <code>5L+1MSA opt</code>(노드 B 마지막 런) 및 <code>PP19 (4L+CE vs 3L+CE)</code> 보정(노드 A) 진행 중. 완료 즉시 <code>window=127</code> True SWA 기반 2노드 16×B200 최종 E2E ABBA 및 10스텝 장기 안정성 테스트 착수.
+            </td>
+          </tr>
+          <tr>
+            <td class="num">23:00</td>
+            <td><span class="pill pill-ok">실전 버그 해소·실측</span> Bridge <code>loss_mask</code> 누락 보완 &amp; PP19 <code>-20.7%</code> 입증</td>
+            <td>
+              • <b>120노드 실전 필수 보완 포착 (<code>Megatron-Bridge/gpt_step.py</code>)</b>: 기존 <code>gpt_step.py</code>가 <code>model(**forward_args)</code> 호출 시 <code>loss_mask</code>를 전달하지 않아 120노드 실전에서 Patch 3(Linear-CE 행 압축)가 무효화될 뻔한 누락을 포착 → 3줄 opt-in 전달 패치 추가, 전 수정 파일 <code>py_compile</code> 및 3개 레포 <code>git apply --check</code> 0-conflict 재검증 완료.<br/>
+              • <b>CP=8 지그재그 × Patch 3 실측 (<code>PP19 4L+1MSA+CE</code>, 8×B200)</b>: 단일 턴 <code>[41% prompt | 59% answer]</code>에서는 CP rank 7(중앙 청크 7·8)이 100% 유효 토큰을 받아 E2E 속도가 rank 7에 묶이는 반면, 전 랭크에 마스크가 분포하는 <b>멀티턴 SFT(58.6% 유효)</b>에서는 Patch 3 ON만으로 <b><code>2355.0 → 2126.9 ms/MB (-228.1 ms/MB, -9.7%, 1F1B -22.6s)</code></b>(기준선 <code>2498.9 ms</code> 대비 <b><code>-14.9%</code></b>, <code>check_val=13.17257</code> 완전 일치) 실측.<br/>
+              • <b><code>PP19</code> 균형 배치(<code>4L+CE → 3L+CE</code>) B200 하드웨어 입증</b>:<br/>
+              &nbsp;&nbsp;- 혼합 SFT: <code>4L+1MSA+CE (3547.6 ms)</code> → <b><code>3L+1MSA+CE opt (2910.9 ms, -17.9%)</code></b> (<code>5L+1MSA 3417.7 ms</code>보다 <code>-507 ms/MB</code> 여유, <code>pk_fwd 55.3G / pk_bwd 76.1G</code>).<br/>
+              &nbsp;&nbsp;- 초단문 SFT(<code>2048×512</code>): <code>4L+1MSA+CE base (2498.9 ms, 1F1B 247.4s)</code> → <b><code>3L+1MSA+CE opt_c2 (1982.6 ms, 1F1B 196.3s, -20.7%, -51.1s/step)</code></b> (<code>5L+1MSA opt_c2 2086.7 ms</code> 아래로 해소).<br/>
+              • <b>현재 16 GPU 가동</b>: 노드 A에서 <code>PP19</code> RAG(20% 유효) Patch 3 마지막 런, 노드 B에서 <code>PP16 (5L+2MSA)</code> 6단계 패치별 누적 절감 분해 ablation(<code>base → +P1 → +P2 → +P4/MoE → +P8/SWA → +c2</code>) 진행 중.
             </td>
           </tr>
         </tbody>
