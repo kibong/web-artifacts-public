@@ -1005,6 +1005,17 @@ footer{text-align:center;color:var(--muted);font-size:12.5px;margin-top:28px;pad
               • <b>현재 16 GPU 가동</b>: 실학습 동일 True SWA(<code>window=127</code>) + 멀티턴 마스크 기반 2노드 16×B200 최종 E2E ABBA v4(10개 런: 장문 ABBA, 초단문 + Patch 6 <code>MAX_LAYERS=1</code> 검증, KL 스텝) 실행 중 — 1번 런 <code>A1_base_long</code> 완료(<code>19.21s</code>, <code>retries=0</code>, <code>drift=0.0</code>). 완료 즉시 20스텝 이종 문서 장기 안정성 소크 테스트로 연결.
             </td>
           </tr>
+          <tr>
+            <td class="num">00:00</td>
+            <td><span class="pill pill-ok">ABBA 확정</span> 2노드 16×B200 True-SWA 1M 장문 E2E <code>-9.1%</code> &amp; <code>-10.2 GiB</code></td>
+            <td>
+              • <b>2노드 16×B200 실학습 동일 True-SWA (<code>window=127, window_attn_skip_freq</code>) 1M LoopRes 장문(<code>4×256K</code>, 멀티턴 58.6% 마스크) ABBA 4개 런 확정</b> (전 런 <code>retries=0</code>, <code>drift=0.0</code>, <code>lm_loss=[13.169257, 13.171934]</code> <b>6자리 완전 일치</b>):<br/>
+              &nbsp;&nbsp;- <b><code>A1/A2_base_long</code> (기준선 ABBA 재현 오차 0.25%)</b>: <code>A1=19.21s (step2 16.60s)</code>, <code>A2=19.39s (step2 16.64s)</code> → 평균 <b><code>19.30s (step2 16.62s)</code></b>, <code>PP0=104.3/112.7G</code>, <code>PP1=105.8/116.3G</code>.<br/>
+              &nbsp;&nbsp;- <b><code>B1_opt_c16_long</code> (Tier-1 0-HBM 풀스택: P1+P2+P3+P4+P5+P8, <code>chunks=16</code>)</b>: <b><code>mean=17.57s (-9.0%)</code>, <code>step2=15.11s (-9.1%)</code></b>, <b><code>PP0=97.8G (-6.5 GiB)</code>, <code>PP1=95.6G (-10.2 GiB)</code></b>.<br/>
+              &nbsp;&nbsp;- <b><code>B2_opt_c2_long</code> (Tier-2 <code>chunks=2/393K</code>)</b>: <code>mean=18.38s (-4.8%)</code>, <code>step2=15.08s (-9.2%)</code>, <code>PP0=110.5G (+12.7G vs c16)</code>, <code>PP1=108.4G (+12.8G vs c16)</code> → 장문(<code>4×256K</code>)에서는 <b>Tier-1 <code>c16</code>이 <code>c2</code>와 동일 정상상태 속도를 내면서 HBM <code>12.8 GiB</code>를 추가 절약</b>함을 확인.<br/>
+              • <b>현재 16 GPU 가동</b>: E2E ABBA v4 5번 런 <code>A_base_ush</code>(초단문 <code>2048×512</code>) 실행 중 → 이어서 <code>B1_opt_c16_ush</code>, <code>B2_opt_c2_ush</code>, <code>B3_opt_p6swa1_ush</code>(Patch 6 단일 SWA 층 검증), KL 스텝(<code>A_base_kl</code> vs <code>B1_opt_c16_kl</code>), 그리고 20스텝 이종 문서 장기 안정성 소크 테스트로 자동 연계 예정.
+            </td>
+          </tr>
         </tbody>
       </table>
     </div>
