@@ -1,0 +1,1124 @@
+diff --git a/python/sglang/kernels/jit/csrc/gemm/per_token_group_quant.cuh b/python/sglang/kernels/jit/csrc/gemm/per_token_group_quant.cuh
+index 173986f..2fc2d88 100644
+--- a/python/sglang/kernels/jit/csrc/gemm/per_token_group_quant.cuh
++++ b/python/sglang/kernels/jit/csrc/gemm/per_token_group_quant.cuh
+@@ -539,7 +539,7 @@ QuantHostContext<Trait> build_quant_context( //
+     TensorMatcher({N, H}).with_dtype<T>().with_device(device).verify(input);
+     TensorMatcher({N, H}).with_strides({-1, 1}).with_dtype<Q>().with_device(device).ensure_alignment(16).verify(
+         output_q);
+-    TensorMatcher({N, G}).with_dtype<S>().with_device(device).verify(output_s);
++    TensorMatcher({N, G}).with_strides({-1, -1}).with_dtype<S>().with_device(device).verify(output_s);
+   } else if constexpr (kMasked) {
+     TensorMatcher({E, N, -1}).with_strides({-1, -1, 1}).with_dtype<T>().with_device(device).verify(input);
+     TensorMatcher({E, N, H}).with_strides({-1, -1, 1}).with_dtype<Q>().with_device(device).verify(output_q);
+diff --git a/python/sglang/kernels/ops/attention/dsv4/candidate_blocks.py b/python/sglang/kernels/ops/attention/dsv4/candidate_blocks.py
+index f63cddf..549ae0a 100644
+--- a/python/sglang/kernels/ops/attention/dsv4/candidate_blocks.py
++++ b/python/sglang/kernels/ops/attention/dsv4/candidate_blocks.py
+@@ -162,7 +162,11 @@ def amax_topk_blocks(
+ 
+ 
+ def candidate_block_mask(
+-    blocks: torch.Tensor, width: int, block_size: int
++    blocks: torch.Tensor,
++    width: int,
++    block_size: int,
++    *,
++    block_level: bool = False,
+ ) -> torch.Tensor:
+     """Materialize a source's block IDs once for Hopper paged-score consumers."""
+     num_blocks = (width + block_size - 1) // block_size
+@@ -170,6 +174,8 @@ def candidate_block_mask(
+         (*blocks.shape[:-1], num_blocks + 1), dtype=torch.bool, device=blocks.device
+     )
+     keep.scatter_(-1, blocks.to(torch.int64).masked_fill(blocks < 0, num_blocks), True)
++    if block_level:
++        return keep[..., :num_blocks]
+     return keep[..., :num_blocks].repeat_interleave(block_size, dim=-1)[..., :width]
+ 
+ 
+diff --git a/python/sglang/kernels/ops/attention/dsv4/fp4_indexer.py b/python/sglang/kernels/ops/attention/dsv4/fp4_indexer.py
+index fa99c02..2ef1e92 100644
+--- a/python/sglang/kernels/ops/attention/dsv4/fp4_indexer.py
++++ b/python/sglang/kernels/ops/attention/dsv4/fp4_indexer.py
+@@ -1,5 +1,7 @@
+ from __future__ import annotations
+ 
++import os
++
+ import torch
+ import triton
+ import triton.language as tl
+@@ -22,6 +24,9 @@ INDEX_K_SLOT_BYTES = INDEX_K_PAYLOAD_BYTES.value + INDEX_K_SCALE_BYTES.value
+ # Paged decode batches up to this many rows split all rows' tiles evenly over the GPU;
+ # scores are bitwise identical to the per-row grid.
+ _PAGED_BALANCED_MAX_BATCH = 4096
++_SM90_RAGGED_GROUPED_INDEXER = os.environ.get(
++    "SGLANG_DSV41_SM90_RAGGED_GROUPED_INDEXER", "0"
++) == "1"
+ 
+ 
+ @triton.jit(do_not_specialize=["length"])
+@@ -557,6 +562,7 @@ def _fp4_index_logits_paged_kernel(
+     RATIO: tl.constexpr,
+     HAS_MASK: tl.constexpr,
+     BLOCK_L: tl.constexpr,
++    MASK_BLOCK_SIZE: tl.constexpr = 1,
+ ):
+     b = tl.program_id(0)
+     n_vis = tl.minimum(tl.load(lens_ptr + b), L)
+@@ -566,7 +572,9 @@ def _fp4_index_logits_paged_kernel(
+         valid = offs_l < n_vis
+         if HAS_MASK:
+             valid = valid & tl.load(
+-                mask_ptr + b * mask_stride + offs_l, mask=offs_l < n_vis, other=False
++                mask_ptr + b * mask_stride + (offs_l // MASK_BLOCK_SIZE),
++                mask=offs_l < n_vis,
++                other=False,
+             )
+         slot = (
+             tl.load(
+@@ -605,6 +613,7 @@ def fp4_index_logits_paged(
+     candidate_mask: torch.Tensor | None = None,
+     *,
+     rows_per_request: int = 1,
++    candidate_mask_block_size: int = 1,
+ ) -> torch.Tensor:
+     """Score visible compressed positions directly from the request table.
+ 
+@@ -618,7 +627,14 @@ def fp4_index_logits_paged(
+     assert ratio in (1, 2) and max_len <= req_table.shape[1] // ratio
+     assert req_table.stride(1) == 1
+     if candidate_mask is not None:
+-        assert candidate_mask.shape[1] >= max_len and candidate_mask.stride(1) == 1
++        assert candidate_mask_block_size >= 1
++        expected_mask_cols = (
++            max_len + candidate_mask_block_size - 1
++        ) // candidate_mask_block_size
++        assert (
++            candidate_mask.shape[1] >= expected_mask_cols
++            and candidate_mask.stride(1) == 1
++        )
+     batch, heads, _ = q.shape
+     q = q.contiguous()
+     weights = weights.to(torch.bfloat16).contiguous()
+@@ -668,6 +684,7 @@ def fp4_index_logits_paged(
+             BLOCK_L=128,
+             HALF_D=INDEX_HEAD_DIM // 2,
+             H=heads,
++            MASK_BLOCK_SIZE=candidate_mask_block_size,
+             num_warps=4,
+         )
+         return out
+@@ -684,6 +701,7 @@ def fp4_index_logits_paged(
+             page_size,
+             max_len,
+             ratio,
++            candidate_mask_block_size=candidate_mask_block_size,
+         )
+         return out
+     num_sms = current_arch().num_sms
+@@ -711,6 +729,7 @@ def fp4_index_logits_paged(
+         RATIO=ratio,
+         HAS_MASK=candidate_mask is not None,
+         BLOCK_L=64,
++        MASK_BLOCK_SIZE=candidate_mask_block_size,
+         num_warps=4,
+     )
+     return out
+@@ -822,6 +841,7 @@ def _fp4_index_logits_paged_grouped_kernel(
+     BLOCK_L: tl.constexpr,
+     HALF_D: tl.constexpr,
+     H: tl.constexpr,
++    MASK_BLOCK_SIZE: tl.constexpr = 1,
+ ):
+     first = tl.program_id(0) * GROUP
+     lanes = tl.arange(0, LANES)
+@@ -849,7 +869,9 @@ def _fp4_index_logits_paged_grouped_kernel(
+             visible = cols < tl.minimum(tl.load(lens + row), width)
+             if HAS_MASK:
+                 visible = visible & tl.load(
+-                    mask + row * mask_stride + cols, mask=visible, other=False
++                    mask + row * mask_stride + (cols // MASK_BLOCK_SIZE),
++                    mask=visible,
++                    other=False,
+                 )
+             logits = _fp4_index_logits_from_k(q_even, q_odd, w, k_low, k_high, visible)
+             tl.store(out + row * out_stride + cols, logits, cols < width)
+@@ -881,6 +903,7 @@ def _fp4_index_logits_paged_balanced_kernel(
+     HAS_MASK: tl.constexpr,
+     BLOCK_L: tl.constexpr,
+     BLOCK_B: tl.constexpr,
++    MASK_BLOCK_SIZE: tl.constexpr = 1,
+ ):
+     # Every program takes an equal, contiguous share of all rows' tiles, so one long
+     # row is spread over the whole GPU instead of a fixed number of CTAs per row.
+@@ -909,7 +932,7 @@ def _fp4_index_logits_paged_balanced_kernel(
+             valid = offs_l < n_vis
+             if HAS_MASK:
+                 valid = valid & tl.load(
+-                    mask_ptr + b * mask_stride + offs_l,
++                    mask_ptr + b * mask_stride + (offs_l // MASK_BLOCK_SIZE),
+                     mask=offs_l < n_vis,
+                     other=False,
+                 )
+@@ -931,6 +954,146 @@ def _fp4_index_logits_paged_balanced_kernel(
+         row_start = row_end
+ 
+ 
++@triton.jit
++def _fp4_index_logits_paged_ragged_grouped_kernel(
++    q_ptr,
++    w_ptr,
++    req_ptr,
++    req_table_ptr,
++    lens_ptr,
++    table_ptr,
++    mask_ptr,
++    out_ptr,
++    B,
++    L,
++    page_size,
++    row_stride,
++    req_stride,
++    mask_stride,
++    out_stride,
++    stride_qb,
++    stride_qh,
++    stride_wb,
++    H: tl.constexpr,
++    HALF_D: tl.constexpr,
++    RATIO: tl.constexpr,
++    HAS_MASK: tl.constexpr,
++    BLOCK_L: tl.constexpr,
++    BLOCK_B: tl.constexpr,
++    MASK_BLOCK_SIZE: tl.constexpr = 1,
++):
++    # Balanced request-grouped FP4 paged indexer for ragged/compact verify on SM90:
++    # groups consecutive rows sharing the same request with non-decreasing lens so
++    # each K tile is loaded and FP4-dequantized once per request instead of per token.
++    rows = tl.arange(0, BLOCK_B)
++    valid_row = rows < B
++    req_ids = tl.load(req_ptr + rows, mask=valid_row, other=-1)
++    row_lens = tl.minimum(tl.load(lens_ptr + rows, mask=valid_row, other=0), L)
++
++    next_rows = rows + 1
++    has_next = next_rows < B
++    next_req = tl.load(req_ptr + next_rows, mask=has_next, other=-2)
++    next_len = tl.minimum(tl.load(lens_ptr + next_rows, mask=has_next, other=-1), L)
++    is_end = valid_row & ((~has_next) | (req_ids != next_req) | (row_lens > next_len))
++
++    end_tiles = tl.where(is_end, tl.cdiv(row_lens, BLOCK_L), 0).to(tl.int64)
++    total = tl.sum(end_tiles, 0)
++    pid = tl.program_id(0).to(tl.int64)
++    start = pid * total // tl.num_programs(0)
++    end = (pid + 1) * total // tl.num_programs(0)
++    if start >= end:
++        return
++
++    cum_tiles = tl.cumsum(end_tiles, 0)
++    t = start
++    run_end = tl.sum((cum_tiles <= t).to(tl.int32), 0)
++    row_start = tl.sum(tl.where(rows < run_end, end_tiles, 0), 0)
++    run_start = tl.max(tl.where(is_end & (rows < run_end), rows + 1, 0), 0)
++
++    while t < end:
++        n_vis_max = tl.minimum(tl.load(lens_ptr + run_end), L)
++        row_end = row_start + tl.cdiv(n_vis_max, BLOCK_L)
++        stop = tl.minimum(row_end, end)
++        req = tl.load(req_ptr + run_end).to(tl.int64)
++        for tile in range(t, stop):
++            offs_l = (tile - row_start) * BLOCK_L + tl.arange(0, BLOCK_L)
++            valid_k = offs_l < n_vis_max
++            if HAS_MASK:
++                any_valid = tl.zeros((BLOCK_L,), dtype=tl.int1)
++                for b in range(run_start, run_end + 1):
++                    n_vis_b = tl.minimum(tl.load(lens_ptr + b), L)
++                    m_b = (offs_l < n_vis_b) & tl.load(
++                        mask_ptr + b * mask_stride + (offs_l // MASK_BLOCK_SIZE),
++                        mask=offs_l < n_vis_b,
++                        other=False,
++                    )
++                    any_valid = any_valid | m_b
++                valid_k = valid_k & any_valid
++                if tl.sum(valid_k.to(tl.int32), 0) == 0:
++                    neg_inf = tl.full((BLOCK_L,), float("-inf"), dtype=tl.float32)
++                    for b in range(run_start, run_end + 1):
++                        tl.store(
++                            out_ptr + b * out_stride + offs_l,
++                            neg_inf,
++                            mask=offs_l < L,
++                        )
++                else:
++                    slot = (
++                        tl.load(
++                            req_table_ptr + req * req_stride + offs_l * RATIO,
++                            mask=valid_k,
++                            other=0,
++                        ).to(tl.int64)
++                        // RATIO
++                    )
++                    k_low, k_high = _fp4_index_k_tile(
++                        table_ptr, slot, valid_k, page_size, row_stride, BLOCK_L, HALF_D
++                    )
++                    for b in range(run_start, run_end + 1):
++                        n_vis = tl.minimum(tl.load(lens_ptr + b), L)
++                        valid = (offs_l < n_vis) & tl.load(
++                            mask_ptr + b * mask_stride + (offs_l // MASK_BLOCK_SIZE),
++                            mask=offs_l < n_vis,
++                            other=False,
++                        )
++                        q_even, q_odd, w = _fp4_index_row_query(
++                            q_ptr, w_ptr, b, stride_qb, stride_qh, stride_wb, H, HALF_D
++                        )
++                        logit = _fp4_index_logits_from_k(
++                            q_even, q_odd, w, k_low, k_high, valid
++                        )
++                        tl.store(
++                            out_ptr + b * out_stride + offs_l, logit, mask=offs_l < L
++                        )
++            else:
++                slot = (
++                    tl.load(
++                        req_table_ptr + req * req_stride + offs_l * RATIO,
++                        mask=valid_k,
++                        other=0,
++                    ).to(tl.int64)
++                    // RATIO
++                )
++                k_low, k_high = _fp4_index_k_tile(
++                    table_ptr, slot, valid_k, page_size, row_stride, BLOCK_L, HALF_D
++                )
++                for b in range(run_start, run_end + 1):
++                    n_vis = tl.minimum(tl.load(lens_ptr + b), L)
++                    valid = offs_l < n_vis
++                    q_even, q_odd, w = _fp4_index_row_query(
++                        q_ptr, w_ptr, b, stride_qb, stride_qh, stride_wb, H, HALF_D
++                    )
++                    logit = _fp4_index_logits_from_k(
++                        q_even, q_odd, w, k_low, k_high, valid
++                    )
++                    tl.store(out_ptr + b * out_stride + offs_l, logit, mask=offs_l < L)
++        t = stop
++        if t < end:
++            run_end = tl.sum((cum_tiles <= t).to(tl.int32), 0)
++            row_start = tl.sum(tl.where(rows < run_end, end_tiles, 0), 0)
++            run_start = tl.max(tl.where(is_end & (rows < run_end), rows + 1, 0), 0)
++
++
+ def _launch_fp4_index_logits_paged_balanced(
+     q,
+     weights,
+@@ -946,10 +1109,19 @@ def _launch_fp4_index_logits_paged_balanced(
+     programs_per_sm=8,
+     num_warps=4,
+     block_l=128,
++    candidate_mask_block_size=1,
+ ):
+     batch, heads, _ = q.shape
+     num_sms = current_arch().num_sms
+-    _fp4_index_logits_paged_balanced_kernel[(num_sms * programs_per_sm,)](
++    kernel = (
++        _fp4_index_logits_paged_ragged_grouped_kernel
++        if _SM90_RAGGED_GROUPED_INDEXER
++        and heads == 32
++        and batch > 1
++        and current_arch().is_sm(9)
++        else _fp4_index_logits_paged_balanced_kernel
++    )
++    kernel[(num_sms * programs_per_sm,)](
+         q,
+         weights,
+         req,
+@@ -974,5 +1146,6 @@ def _launch_fp4_index_logits_paged_balanced(
+         HAS_MASK=candidate_mask is not None,
+         BLOCK_L=block_l,
+         BLOCK_B=triton.next_power_of_2(batch),
++        MASK_BLOCK_SIZE=candidate_mask_block_size,
+         num_warps=num_warps,
+     )
+diff --git a/python/sglang/kernels/ops/quantization/fp8_kernel.py b/python/sglang/kernels/ops/quantization/fp8_kernel.py
+index 52ec35d..cec890f 100644
+--- a/python/sglang/kernels/ops/quantization/fp8_kernel.py
++++ b/python/sglang/kernels/ops/quantization/fp8_kernel.py
+@@ -630,7 +630,7 @@ def _run_per_token_group_quant_8bit_kernel(
+         and not (
+             x.dtype == torch.bfloat16
+             and x.ndim == 2
+-            and x_s.is_contiguous()
++            and (x_s.is_contiguous() or x_s.stride(-2) == 1)
+             and x_q.dtype == fp8_dtype
+             and group_size == 32
+             and eps == 1e-10
+diff --git a/python/sglang/srt/distributed/device_communicators/configs/custom_all_reduce_v2.py b/python/sglang/srt/distributed/device_communicators/configs/custom_all_reduce_v2.py
+index 69b7e2b..bc39572 100644
+--- a/python/sglang/srt/distributed/device_communicators/configs/custom_all_reduce_v2.py
++++ b/python/sglang/srt/distributed/device_communicators/configs/custom_all_reduce_v2.py
+@@ -310,8 +310,18 @@ def _sm90_configs(num_sm: int) -> dict[int, AllReduceConfig]:
+                 two_shot_push_threshold=two_shot_push
+             ),
+             num_push_blocks=num_sm,
+-            num_pull_blocks=64,
+-            num_mc_blocks=None if world_size < 4 else 128 // world_size,
++            num_pull_blocks=int(os.environ.get("SGLANG_SM90_AR_PULL_BLOCKS", "64")),
++            num_mc_blocks=(
++                None
++                if (
++                    world_size < 4
++                    or (
++                        world_size == 8
++                        and os.environ.get("SGLANG_SM90_AR_DISABLE_MC_TP8", "0") == "1"
++                    )
++                )
++                else 128 // world_size
++            ),
+         )
+ 
+     return {
+@@ -353,8 +363,36 @@ def _sm90_configs(num_sm: int) -> dict[int, AllReduceConfig]:
+         ),
+         8: config(
+             8,
+-            graph=(64.00 * KB, 64.00 * KB, 32.00 * MB, Range(0, 64 * MB)),
+-            eager=(64.00 * KB, 64.00 * KB, 16.00 * MB, Range(0, 64 * MB)),
++            graph=(
++                64.00 * KB,
++                64.00 * KB,
++                max(
++                    32.00 * MB,
++                    int(os.environ.get("SGLANG_SM90_AR_EAGER_MAX_MB", "0")) * MB,
++                ),
++                Range(
++                    0,
++                    max(
++                        64 * MB,
++                        int(os.environ.get("SGLANG_SM90_AR_EAGER_MAX_MB", "0")) * MB,
++                    ),
++                ),
++            ),
++            eager=(
++                64.00 * KB,
++                64.00 * KB,
++                max(
++                    16.00 * MB,
++                    int(os.environ.get("SGLANG_SM90_AR_EAGER_MAX_MB", "0")) * MB,
++                ),
++                Range(
++                    0,
++                    max(
++                        64 * MB,
++                        int(os.environ.get("SGLANG_SM90_AR_EAGER_MAX_MB", "0")) * MB,
++                    ),
++                ),
++            ),
+             two_shot_push=2 * MB,
+         ),
+     }
+diff --git a/python/sglang/srt/distributed/device_communicators/custom_all_reduce_v2.py b/python/sglang/srt/distributed/device_communicators/custom_all_reduce_v2.py
+index c4270fa..b99978a 100644
+--- a/python/sglang/srt/distributed/device_communicators/custom_all_reduce_v2.py
++++ b/python/sglang/srt/distributed/device_communicators/custom_all_reduce_v2.py
+@@ -61,7 +61,9 @@ from sglang.srt.utils.cuda_vmm_utils import (
+ )
+ 
+ from .configs.custom_all_reduce_v2 import (
++    MB,
+     AllReduceConfig,
++    Range,
+     get_all_reduce_config,
+     get_supported_world_sizes,
+ )
+@@ -356,6 +358,38 @@ class CustomAllReduceV2:
+         self.world_size = dist.get_world_size(group=self.group)
+         spx = _is_hip and _is_gfx1250(device) and probe_spx(group, device)
+         base_config = get_all_reduce_config(self.world_size, spx=spx)
++        if (
++            not _is_hip
++            and self.world_size == 8
++            and torch.cuda.get_device_capability(device)[0] == 9
++        ):
++            _env = __import__("os").environ
++            _push_mb = int(_env.get("SGLANG_SM90_AR_TWO_SHOT_PUSH_MB", "0") or "0")
++            if _push_mb > 0:
++                _push_bytes = _push_mb * MB
++                base_config = base_config._replace(
++                    graph=base_config.graph._replace(
++                        two_shot_push_threshold=_push_bytes
++                    ),
++                    eager=base_config.eager._replace(
++                        two_shot_push_threshold=_push_bytes
++                    ),
++                )
++            _graph_mc_min_mb = int(
++                _env.get("SGLANG_SM90_AR_GRAPH_MC_MIN_MB", "0") or "0"
++            )
++            if _graph_mc_min_mb > 0 and base_config.graph.mc.max_bytes > 0:
++                _mc_min = _graph_mc_min_mb * MB
++                base_config = base_config._replace(
++                    graph=base_config.graph._replace(
++                        mc=Range(_mc_min, max(_mc_min, base_config.graph.mc.max_bytes))
++                    )
++                )
++            _mc_blocks = int(_env.get("SGLANG_SM90_AR_MC_BLOCKS", "0") or "0")
++            if _mc_blocks > 0 and base_config.num_mc_blocks is not None:
++                base_config = base_config._replace(
++                    num_mc_blocks=min(_mc_blocks, base_config.num_pull_blocks)
++                )
+         if max_size is None:
+             max_size = _DEFAULT_MAX_SIZE
+             if not envs.SGLANG_CUSTOM_ALL_REDUCE_V2_MAX_SIZE_KB.is_set():
+diff --git a/python/sglang/srt/distributed/device_communicators/vocab_exchange.py b/python/sglang/srt/distributed/device_communicators/vocab_exchange.py
+index c65c827..a341f67 100644
+--- a/python/sglang/srt/distributed/device_communicators/vocab_exchange.py
++++ b/python/sglang/srt/distributed/device_communicators/vocab_exchange.py
+@@ -41,7 +41,16 @@ def vocab_gather_for(
+         local_width=local_width,
+         dtype=dtype,
+         prefer_nvlink=torch.cuda.is_available() and torch.version.hip is None,
+-        symm_rows=0,
++        symm_rows=(
++            int(
++                __import__("os").environ.get(
++                    "SGLANG_SM90_LM_HEAD_VOCAB_GATHER_ROWS", "0"
++                )
++                or "0"
++            )
++            if slot_rows == 0
++            else 0
++        ),
+         push_slot_bytes=max(
+             v2_push_slot_bytes(group.cpu_group) or _MIN_PUSH_SLOT_BYTES,
+             slot_rows * local_width * dtype.itemsize,
+diff --git a/python/sglang/srt/distributed/device_communicators/vocab_gather.py b/python/sglang/srt/distributed/device_communicators/vocab_gather.py
+index e8d9aa0..86eac82 100644
+--- a/python/sglang/srt/distributed/device_communicators/vocab_gather.py
++++ b/python/sglang/srt/distributed/device_communicators/vocab_gather.py
+@@ -138,13 +138,24 @@ class NVLinkVocabGather(VocabGather):
+             return self._pull(local, self.pull_out[:total_rows])
+         return self.fallback(local)
+ 
+-    def gather_stacked(self, local: torch.Tensor) -> torch.Tensor:
++    def gather_stacked(
++        self, local: torch.Tensor, *, allow_pull_alias: bool = False
++    ) -> torch.Tensor:
+         # Compact argmax partials need rank-major output, no symmetric pull buffer.
+         if (
+             local.shape[1] * local.element_size() % 16 == 0
+             and local.nbytes <= self.slot_bytes
+         ):
+             return self._push_stacked(local)
++        if allow_pull_alias and self.pull_out is not None:
++            total_rows = self.world_size * local.shape[0]
++            if (
++                local.shape[1] == self.pull_out.shape[1]
++                and local.dtype == self.pull_out.dtype
++                and local.shape[1] * local.element_size() % 16 == 0
++                and total_rows <= self.pull_out.shape[0]
++            ):
++                return self._pull_stacked(local, self.pull_out[:total_rows])
+         return self.fallback.gather_stacked(local)
+ 
+     @staticmethod
+@@ -168,12 +179,24 @@ class NVLinkVocabGather(VocabGather):
+         nvlink_comm.all_gather_push(self.comm, self._kernel_input(local), gathered)
+         return gathered
+ 
+-    def _pull(self, local: torch.Tensor, out: torch.Tensor) -> torch.Tensor:
++    def _pull_stacked(self, local: torch.Tensor, out: torch.Tensor) -> torch.Tensor:
+         from sglang.kernels.ops.communication import nvlink_comm
+ 
++        pull_blocks = int(
++            __import__("os").environ.get("SGLANG_SM90_NVLINK_AG_PULL_BLOCKS", "0")
++            or "0"
++        )
+         nvlink_comm.all_gather_pull(
+-            self.comm, self._kernel_input(local), out, out_mc_ptr=self.pull_mc_ptr
++            self.comm,
++            self._kernel_input(local),
++            out,
++            out_mc_ptr=self.pull_mc_ptr,
++            num_blocks_hint=pull_blocks,
+         )
++        return out
++
++    def _pull(self, local: torch.Tensor, out: torch.Tensor) -> torch.Tensor:
++        self._pull_stacked(local, out)
+         full = self._unstack(out)
+         # the transpose copies except at one row, where it would alias the
+         # shared buffer that the next call overwrites
+@@ -220,7 +243,19 @@ def _nvlink_lease(
+             push_slot_bytes=(
+                 V2_PUSH_SLOT if push_slot_bytes is None else push_slot_bytes
+             ),
+-            semaphores=int(symm_rows > 0),
++            semaphores=(
++                max(
++                    1,
++                    int(
++                        __import__("os").environ.get(
++                            "SGLANG_SM90_NVLINK_AG_PULL_BLOCKS", "0"
++                        )
++                        or "0"
++                    ),
++                )
++                if symm_rows > 0
++                else 0
++            ),
+         ),
+     )
+     return lease
+diff --git a/python/sglang/srt/layers/attention/dsv4/v41_indexer/dense_blocks.py b/python/sglang/srt/layers/attention/dsv4/v41_indexer/dense_blocks.py
+index aa4213d..a163fca 100644
+--- a/python/sglang/srt/layers/attention/dsv4/v41_indexer/dense_blocks.py
++++ b/python/sglang/srt/layers/attention/dsv4/v41_indexer/dense_blocks.py
+@@ -61,6 +61,7 @@ class BlockIds(CandidateMetadata, msgspec.Struct):
+     rows_per_request: Optional[List[int]] = None
+     # Hopper decode materializes this once at the source and reuses it in consumers.
+     decode_mask: Optional[torch.Tensor] = None
++    decode_mask_block_size: int = 1
+ 
+     def tail(self, rows_per_request: List[int]) -> BlockIds:
+         assert self.rows_per_request is not None, "prefill block ids missing"
+@@ -140,9 +141,18 @@ class DenseBlocksBackend:
+                 d.scores, d.lens, (d.lens + 7) // 8, self.topk_blocks
+             )
+             # Paged consumers read the blocks only through decode_mask, so order is free.
++            use_block_mask = (
++                __import__("os").environ.get(
++                    "SGLANG_DSV41_SM90_BLOCK_CANDIDATE_MASK", "0"
++                )
++                == "1"
++            )
+             published = BlockIds(
+                 blocks=blocks,
+-                decode_mask=candidate_block_mask(blocks, d.lmax, self.block_size),
++                decode_mask=candidate_block_mask(
++                    blocks, d.lmax, self.block_size, block_level=use_block_mask
++                ),
++                decode_mask_block_size=self.block_size if use_block_mask else 1,
+             )
+         else:
+             blocks = select_candidate_block_ids(
+@@ -166,6 +176,9 @@ class DenseBlocksBackend:
+             token_to_kv_pool=self.token_to_kv_pool,
+             req_to_token=self.req_to_token,
+             candidate_mask=published.decode_mask if published is not None else None,
++            candidate_mask_block_size=(
++                published.decode_mask_block_size if published is not None else 1
++            ),
+             compute_topk_plan=self.selector.needs_topk_plan,
+         )
+         if d is None:
+diff --git a/python/sglang/srt/layers/attention/dsv4/v41_indexer/scoring.py b/python/sglang/srt/layers/attention/dsv4/v41_indexer/scoring.py
+index fe93f7f..5a344a4 100644
+--- a/python/sglang/srt/layers/attention/dsv4/v41_indexer/scoring.py
++++ b/python/sglang/srt/layers/attention/dsv4/v41_indexer/scoring.py
+@@ -571,6 +571,7 @@ def decode_scores(
+     token_to_kv_pool: DeepSeekV4TokenToKVPool,
+     req_to_token: torch.Tensor,
+     candidate_mask: Optional[torch.Tensor] = None,
++    candidate_mask_block_size: int = 1,
+     compute_topk_plan: bool = True,
+ ) -> Optional[DecodeScores | PagedDecodeScores]:
+     """None when there is no row, or nothing visible yet."""
+@@ -618,6 +619,7 @@ def decode_scores(
+                 and envs.SGLANG_OPT_DSV41_VERIFY_INDEXER_BF16_K_REUSE.get()
+                 else 1
+             ),
++            candidate_mask_block_size=candidate_mask_block_size,
+         )
+         return PagedDecodeScores(
+             bs=bs,
+diff --git a/python/sglang/srt/layers/logits_processor.py b/python/sglang/srt/layers/logits_processor.py
+index 342dd4d..f66721b 100644
+--- a/python/sglang/srt/layers/logits_processor.py
++++ b/python/sglang/srt/layers/logits_processor.py
+@@ -1405,6 +1405,43 @@ class LogitsProcessor(nn.Module):
+             gather = vocab_gather_for(
+                 group, local_width=local_logits.shape[1], dtype=local_logits.dtype
+             )
++            if (
++                os.environ.get("SGLANG_SM90_LM_HEAD_FUSED_GATHER_SOFTCAP", "0") == "1"
++                and local_logits.is_cuda
++                and local_logits.dtype in (torch.float16, torch.bfloat16)
++                and local_logits.is_contiguous()
++            ):
++                from sglang.srt.distributed.device_communicators.vocab_gather import NVLinkVocabGather
++                if isinstance(gather, NVLinkVocabGather):
++                    stacked = gather.gather_stacked(
++                        local_logits, allow_pull_alias=True
++                    )
++                else:
++                    stacked = gather.gather_stacked(local_logits)
++                gathered = stacked.view(
++                    group.world_size, local_rows, local_logits.shape[1]
++                )
++                width = min(self.vocab_size, group.world_size * local_logits.shape[1])
++                out = (
++                    logits_metadata.next_token_logits_buffer
++                    if use_logits_buffer
++                    else None
++                )
++                if (
++                    out is None
++                    or tuple(out.shape) != (local_rows, width)
++                    or out.dtype != torch.float32
++                ):
++                    out = torch.empty(
++                        (local_rows, width),
++                        dtype=torch.float32,
++                        device=local_logits.device,
++                    )
++                return self._mask_invalid_vocab_columns(
++                    gathered_softcap_logits(
++                        gathered, self.final_logit_softcapping, out
++                    )
++                )
+             return self._finish_logits(
+                 gather(local_logits), logits_metadata, use_logits_buffer
+             )
+diff --git a/python/sglang/srt/layers/quantization/fp8_utils.py b/python/sglang/srt/layers/quantization/fp8_utils.py
+index 2a220a0..c754be0 100755
+--- a/python/sglang/srt/layers/quantization/fp8_utils.py
++++ b/python/sglang/srt/layers/quantization/fp8_utils.py
+@@ -1,7 +1,10 @@
+ from __future__ import annotations
+ 
+ import logging
++import os
+ import re
++
++_SM90_FP8_TMA_SCALES = os.environ.get("SGLANG_DSV41_SM90_FP8_TMA_SCALES", "0") == "1"
+ from enum import Enum
+ from functools import lru_cache, partial
+ from typing import TYPE_CHECKING, Callable, List, Optional, Tuple, Union
+@@ -2113,10 +2116,37 @@ def deepgemm_w8a8_block_fp8_linear_with_fallback(
+ 
+     if get_platform().is_sm90 and act_scale_ue8m0:
+         # Keep the checkpoint's power-of-two activation quantization. SM90
+-        # consumes fp32 scales; DeepGEMM aligns their storage for TMA.
+-        q_input, x_scale = sglang_per_token_group_quant_fp8(
+-            input_2d, block_size[1], scale_ue8m0=True
+-        )
++        # consumes fp32 scales; when SGLANG_DSV41_SM90_FP8_TMA_SCALES=1, write
++        # column-major TMA-aligned fp32 power-of-two scales directly to eliminate
++        # DeepGEMM's 210+ transpose_fp32 kernel launches per step.
++        if (
++            _SM90_FP8_TMA_SCALES
++            and input_2d.dtype == torch.bfloat16
++            and block_size[1] == 32
++            and input_2d.data_ptr() % 32 == 0
++        ):
++            from sglang.kernels.ops.quantization.fp8_kernel import (
++                create_per_token_group_quant_fp8_output_scale,
++            )
++
++            tma_x_scale = create_per_token_group_quant_fp8_output_scale(
++                x_shape=input_2d.shape,
++                device=input_2d.device,
++                group_size=block_size[1],
++                column_major_scales=True,
++                scale_tma_aligned=True,
++                scale_ue8m0=False,
++            )
++            q_input, x_scale = sglang_per_token_group_quant_fp8(
++                input_2d,
++                block_size[1],
++                scale_ue8m0=True,
++                output_s=tma_x_scale,
++            )
++        else:
++            q_input, x_scale = sglang_per_token_group_quant_fp8(
++                input_2d, block_size[1], scale_ue8m0=True
++            )
+     elif not _is_musa and not _is_sail:
+         q_input, x_scale = sglang_per_token_group_quant_fp8(
+             input_2d,
+diff --git a/python/sglang/srt/models/deepseek_v4.py b/python/sglang/srt/models/deepseek_v4.py
+index 1690ad6..daf0a2d 100644
+--- a/python/sglang/srt/models/deepseek_v4.py
++++ b/python/sglang/srt/models/deepseek_v4.py
+@@ -484,6 +484,9 @@ if _is_hip:
+         _wo_a_fp8_mxscale_prequant = apply_wo_a_fp8_mxscale_prequant
+ 
+ 
++_SM90_WO_A_TP8_FAST = __import__("os").environ.get("SGLANG_DSV41_WO_A_TP8_FAST", "0") == "1"
++
++
+ @functools.lru_cache(maxsize=1)
+ def _fused_wo_a_arch_supported() -> bool:
+     return _is_cuda and torch.cuda.get_device_capability()[0] == 10
+@@ -538,12 +541,18 @@ def _apply_wo_a_bf16_matmul(
+                 or (
+                     is_target_verify
+                     and 0 < o.shape[0] <= 384
+-                    and get_platform().is_blackwell
++                    and (
++                        get_platform().is_blackwell
++                        or (_SM90_WO_A_TP8_FAST and get_platform().is_sm90)
++                    )
+                 )
+                 or (
+                     is_prefill
+                     and 4096 <= o.shape[0] <= 65536
+-                    and get_platform().is_blackwell
++                    and (
++                        get_platform().is_blackwell
++                        or (_SM90_WO_A_TP8_FAST and get_platform().is_sm90)
++                    )
+                 )
+             )
+         )
+@@ -570,13 +579,19 @@ def _apply_wo_a_bf16_matmul(
+     if (
+         fast_path
+         and _is_cuda
+-        and is_target_verify
++        and (is_target_verify or (_SM90_WO_A_TP8_FAST and get_platform().is_sm90))
+         and o.shape[0] > 0
+-        and get_platform().is_blackwell
++        and (
++            get_platform().is_blackwell
++            or (_SM90_WO_A_TP8_FAST and get_platform().is_sm90)
++        )
+         and o.dtype == wo_a.dtype == torch.bfloat16
+         and o.stride(2) == 1
+         and wo_a.is_contiguous()
+     ):
++        # Covers both MQALayer and DSparkAttention at TP8 (G=1): plain 2D GEMM.
++        if o.shape[1] == 1 and wo_a.shape[0] == 1:
++            return F.linear(o, wo_a.squeeze(0))
+         return _wo_a_bf16_bmm_token_major(o, wo_a)
+     # the 16-row decode kernels also serve V4.1's target-verify rows
+     if (is_decode or is_target_verify) and hip_fast_path:
+@@ -1538,7 +1553,12 @@ class MQALayer(MqaAttentionBase):
+             self.alt_streams = None
+             self.alt_streams_indexer = None
+ 
+-        self._multi_stream_bs_limit = 128 if get_platform().is_blackwell else 64
++        _ms_limit_env = __import__("os").environ.get("SGLANG_DSV41_MULTI_STREAM_BS_LIMIT")
++        self._multi_stream_bs_limit = (
++            int(_ms_limit_env)
++            if _ms_limit_env
++            else (128 if get_platform().is_blackwell else 64)
++        )
+ 
+         self.compressor = None
+         self.indexer = None
+@@ -1600,6 +1620,17 @@ class MQALayer(MqaAttentionBase):
+             prefix=add_prefix("attn_mqa", prefix),
+         )
+ 
++        _sm90_ov_env = __import__("os").environ
++        _sm90_ov_master = _sm90_ov_env.get("SGLANG_DSV41_SM90_OVERLAP_OPT", "0") == "1"
++        self._sm90_low_ratio_ms = (
++            _sm90_ov_env.get(
++                "SGLANG_DSV41_SM90_LOW_RATIO_MS", "1" if _sm90_ov_master else "0"
++            )
++            == "1"
++        )
++        self._sm90_low_ratio_ms_verify = (
++            _sm90_ov_env.get("SGLANG_DSV41_SM90_LOW_RATIO_MS_VERIFY", "0") == "1"
++        )
+         self.use_mega_attention = (
+             self.is_dsv41
+             and _is_cuda
+@@ -2810,16 +2841,27 @@ class MQALayer(MqaAttentionBase):
+         )
+ 
+         low_ratio_multi_stream = (
+-            ((_is_cuda and get_platform().is_blackwell) or _is_gfx95_supported)
++            (
++                (
++                    _is_cuda
++                    and (
++                        get_platform().is_blackwell
++                        or (self._sm90_low_ratio_ms and get_platform().is_sm90)
++                    )
++                )
++                or _is_gfx95_supported
++            )
+             and self.compress_ratio in (1, 2)
+             and self.alt_streams is not None
+             and (
+                 forward_batch.forward_mode.is_decode()
+                 or (
+                     forward_batch.forward_mode.is_target_verify()
+-                    # Other MXFP8 backends may share mutable GEMM workspace.
++                    # Other MXFP8 backends may share mutable GEMM workspace; SM90 uses
++                    # native DeepGEMM block32 (opt-in separately via LOW_RATIO_MS_VERIFY).
+                     and (
+                         _is_gfx95_supported
++                        or (self._sm90_low_ratio_ms_verify and get_platform().is_sm90)
+                         or getattr(self.wq_b.quant_method, "mxfp8_dense_backend", None)
+                         == Mxfp8DenseGemmBackend.FLASHINFER_CUTEDSL
+                     )
+@@ -3234,14 +3276,20 @@ class MQALayer(MqaAttentionBase):
+                 wo_a_weight = getattr(self.wo_a, "weight", None)
+                 if wo_a_weight is not None:
+                     if (
+-                        _NPU_BF16_WO_A_GEMM
+-                        and forward_batch.forward_mode.is_decode()
++                        (
++                            (
++                                _NPU_BF16_WO_A_GEMM
++                                and forward_batch.forward_mode.is_decode()
++                            )
++                            or (_SM90_WO_A_TP8_FAST and _is_cuda)
++                        )
+                         and self.n_local_groups == 1
+                         and o.dtype == wo_a_weight.dtype == torch.bfloat16
+                         and wo_a_weight.is_contiguous()
+                     ):
+                         # One local group needs no grouped contraction; linear
+-                        # avoids materializing a transpose of the BF16 weight.
++                        # avoids materializing a transpose of the BF16 weight
++                        # and replaces slow torch.einsum on Hopper TP8.
+                         o = F.linear(o, wo_a_weight)
+                     else:
+                         wo_a = wo_a_weight.view(
+diff --git a/python/sglang/srt/models/deepseek_v4_dspark.py b/python/sglang/srt/models/deepseek_v4_dspark.py
+index 197c5ce..d3b0559 100644
+--- a/python/sglang/srt/models/deepseek_v4_dspark.py
++++ b/python/sglang/srt/models/deepseek_v4_dspark.py
+@@ -155,7 +155,12 @@ class DSparkAttention(MqaAttentionBase):
+ 
+         self.alt_streams = alt_streams
+         self._is_npu_arch22 = is_npu_arch22()
+-        self._multi_stream_bs_limit = 128 if get_platform().is_blackwell else 64
++        _ms_limit_env = __import__("os").environ.get("SGLANG_DSV41_MULTI_STREAM_BS_LIMIT")
++        self._multi_stream_bs_limit = (
++            int(_ms_limit_env)
++            if _ms_limit_env
++            else (128 if get_platform().is_blackwell else 64)
++        )
+         if _is_npu:
+             self.register_buffer(
+                 "_q_post_norm_weight",
+@@ -821,11 +826,28 @@ class DeepseekV4ForCausalLMDSpark(nn.Module):
+             and getattr(config, "hc_pre_from_prev_sublayer", False)
+             else None
+         )
++        _sm90_ov_env = __import__("os").environ
++        _sm90_ov_master = _sm90_ov_env.get("SGLANG_DSV41_SM90_OVERLAP_OPT", "0") == "1"
++        _sm90_stats_opt = (
++            _sm90_ov_env.get(
++                "SGLANG_DSV41_SM90_STATS_STREAM", "1" if _sm90_ov_master else "0"
++            )
++            == "1"
++        )
++        self._sm90_dspark_strided_kv = (
++            _sm90_ov_env.get(
++                "SGLANG_DSV41_SM90_DSPARK_STRIDED_KV", "1" if _sm90_ov_master else "0"
++            )
++            == "1"
++        )
+         self.hc_stats_stream = (
+             torch.cuda.Stream()
+             if use_multi_stream
+             and torch.version.cuda is not None
+-            and get_platform().is_blackwell
++            and (
++                get_platform().is_blackwell
++                or (_sm90_stats_opt and get_platform().is_sm90)
++            )
+             and getattr(config, "hc_pre_from_prev_sublayer", False)
+             else None
+         )
+@@ -931,7 +953,10 @@ class DeepseekV4ForCausalLMDSpark(nn.Module):
+             wkv_linears=[stage.self_attn.wkv for stage in self.stages],
+             # The FlashMLA writer reads an explicit KV row stride, so views are fine.
+             allow_strided_output=(
+-                get_platform().is_blackwell
++                (
++                    get_platform().is_blackwell
++                    or (self._sm90_dspark_strided_kv and get_platform().is_sm90)
++                )
+                 and not is_unified_kv_triton()
+                 and not pool.uniform_fp8
+             ),
+diff --git a/python/sglang/srt/models/deepseek_v4_mhc.py b/python/sglang/srt/models/deepseek_v4_mhc.py
+index 2308c06..ea1bab7 100644
+--- a/python/sglang/srt/models/deepseek_v4_mhc.py
++++ b/python/sglang/srt/models/deepseek_v4_mhc.py
+@@ -22,7 +22,25 @@ TODO: move dsv4 MHC into the same abstraction
+ 
+ from __future__ import annotations
+ 
++import os
+ from functools import partial
++
++_SM90_MHC_OPT = os.environ.get("SGLANG_DSV41_MHC_SM90_OPT", "0") == "1"
++_SM90_MHC_SMALL_M_STATS = (
++    os.environ.get("SGLANG_DSV41_MHC_SM90_SMALL_M_STATS", "1" if _SM90_MHC_OPT else "0")
++    == "1"
++)
++_SM90_MHC_SPLIT_H_MAX = int(
++    os.environ.get("SGLANG_DSV41_MHC_SM90_SPLIT_H_MAX", "384" if _SM90_MHC_OPT else "64")
++)
++_SM90_MHC_POST_COMBINE = (
++    os.environ.get("SGLANG_DSV41_MHC_SM90_POST_COMBINE", "1" if _SM90_MHC_OPT else "0")
++    == "1"
++)
++_SM90_MHC_PREFILL_COMBINE = (
++    os.environ.get("SGLANG_DSV41_MHC_SM90_PREFILL_COMBINE", "1" if _SM90_MHC_OPT else "0")
++    == "1"
++)
+ from typing import Any, Callable, NamedTuple, Optional, Tuple, TypeAlias, Union
+ 
+ import msgspec
+@@ -332,6 +350,23 @@ def make_boundary(
+ # ---------------------------------------------------------------------------
+ 
+ 
++_SM90_OVERLAP_MASTER = (
++    __import__("os").environ.get("SGLANG_DSV41_SM90_OVERLAP_OPT", "0") == "1"
++)
++_SM90_STATS_STREAM_OPT = (
++    __import__("os").environ.get(
++        "SGLANG_DSV41_SM90_STATS_STREAM", "1" if _SM90_OVERLAP_MASTER else "0"
++    )
++    == "1"
++)
++_SM90_COMBINE_NORM_ALL_M = (
++    __import__("os").environ.get(
++        "SGLANG_DSV41_SM90_COMBINE_NORM_ALL_M", "1" if _SM90_OVERLAP_MASTER else "0"
++    )
++    == "1"
++)
++
++
+ def use_stats_stream(cfg: HcConfig, forward_batch: ForwardBatch, x: torch.Tensor):
+     if not cfg.pre_from_prev:
+         return False
+@@ -340,6 +375,7 @@ def use_stats_stream(cfg: HcConfig, forward_batch: ForwardBatch, x: torch.Tensor
+     )
+     return decode_like and (
+         not get_platform().is_sm90
++        or _SM90_STATS_STREAM_OPT
+         or x.shape[0] == 1
+         or (forward_batch.forward_mode.is_decode() and 1 < x.shape[0] <= 64)
+     )
+@@ -421,7 +457,9 @@ def _mix_stats_impl(hc: HcSubLayer, x: torch.Tensor) -> HcTriplet:
+         hopper_medium or bf16_decode_grid or 4096 <= x_flat.shape[0] <= 65536
+     )
+     hopper_fused_stats = get_platform().is_sm90 and (
+-        x.shape[0] == 1 or (bf16_parts is not None and 32 <= x.shape[0] <= 65536)
++        x.shape[0] == 1
++        or (_SM90_MHC_SMALL_M_STATS and 1 <= x.shape[0] < 32)
++        or (bf16_parts is not None and 32 <= x.shape[0] <= 65536)
+     )
+     # gfx950 uses the fused Triton port at every row count (MI350X).
+     use_fused_stats = _is_gfx95_supported or (
+@@ -607,7 +645,11 @@ def _combine(
+     hopper_fused = (
+         get_platform().is_sm90
+         and not quantize
+-        and (0 < x.shape[0] <= 96 or 4096 <= x.shape[0] <= 65536)
++        and (
++            (0 < x.shape[0] <= 65536)
++            if _SM90_COMBINE_NORM_ALL_M
++            else (0 < x.shape[0] <= 96 or 4096 <= x.shape[0] <= 65536)
++        )
+         and not is_batch_invariant_mode_enabled()
+     )
+     if (
+@@ -705,7 +747,7 @@ def post(
+             and get_platform().is_sm90
+             and cfg.mult == 4
+             and cfg.hidden == 5120
+-            and 1 <= x.shape[0] <= 64
++            and 1 <= x.shape[0] <= _SM90_MHC_SPLIT_H_MAX
+         ):
+             return mhc_post_split_h(x, residual, post_mix, comb)
+ 
+@@ -879,8 +921,12 @@ def mega_closed_seam(hc: HcSubLayer, state: HcState, extend: bool) -> HcState:
+ def _can_use_decode_post_combine(cfg: HcConfig, rows: int) -> bool:
+     return (
+         0 < rows <= DECODE_POST_COMBINE_MAX_ROWS
+-        # SM80 runs the kernel with one CTA per row (no clusters).
+-        and (get_platform().is_blackwell or get_platform().device_sm == 80)
++        # SM80 runs one CTA per row; SM90+ supports thread-block clusters natively.
++        and (
++            get_platform().is_blackwell
++            or get_platform().device_sm == 80
++            or (_SM90_MHC_POST_COMBINE and get_platform().is_sm90)
++        )
+         and cfg.pre_from_prev
+         and cfg.mult == 4
+         and cfg.hidden == 5120
+@@ -976,7 +1022,10 @@ def _post_fusion(
+         next is not None
+         and next.norm_fusable
+         and cfg.pre_from_prev
+-        and get_platform().is_blackwell
++        and (
++            get_platform().is_blackwell
++            or (_SM90_MHC_PREFILL_COMBINE and get_platform().is_sm90)
++        )
+         and 4096 <= y.shape[0] <= 65536
+         and cfg.hidden == 5120
+         and cfg.mult == 4
+diff --git a/python/sglang/srt/speculative/dspark_components/dspark_planner.py b/python/sglang/srt/speculative/dspark_components/dspark_planner.py
+index ee2fd6d..506f682 100644
+--- a/python/sglang/srt/speculative/dspark_components/dspark_planner.py
++++ b/python/sglang/srt/speculative/dspark_components/dspark_planner.py
+@@ -416,6 +416,21 @@ class DSparkVerifyPlanner:
+             return None
+         return self.prepare_verify_budget
+ 
++    def _broadcast_tp_budget(self, budget: Optional[int]) -> Optional[int]:
++        if __import__("os").environ.get("SGLANG_DSPARK_COMPACT_TP_SYNC", "0") != "1":
++            return budget
++        tp_group = get_parallel().tp_group
++        if tp_group is None or tp_group.world_size <= 1:
++            return budget
++        buf = torch.tensor(
++            [-1 if budget is None else int(budget)], dtype=torch.int64
++        )
++        torch.distributed.broadcast(
++            buf, src=tp_group.ranks[0], group=tp_group.cpu_group
++        )
++        val = int(buf.item())
++        return None if val < 0 else val
++
+     def _budget_from_resolved(
+         self,
+         *,
+@@ -424,11 +439,11 @@ class DSparkVerifyPlanner:
+     ) -> Optional[int]:
+         if resolved is None:
+             self._budget_planner.note_non_decode_step()
+-            return None
++            return self._broadcast_tp_budget(None)
+         current_generation = self.model_runner.req_to_token_pool.req_generation[
+             req_pool_indices_cpu.to(torch.int64)
+         ]
+-        return int(
++        budget = int(
+             self._budget_planner.compute_budget(
+                 confidence=resolved.confidence,
+                 generation=resolved.generation,
+@@ -436,6 +451,7 @@ class DSparkVerifyPlanner:
+                 req_pool_indices_cpu=req_pool_indices_cpu,
+             )
+         )
++        return self._broadcast_tp_budget(budget)
+ 
+     def schedule_layout(
+         self,
+@@ -635,7 +651,13 @@ class DSparkVerifyPlanner:
+             budget=budget,
+             cfg=self._schedule_cfg,
+         ).to(device=device, dtype=torch.int32)
+-        self._tp_sync.sync(SpecTpSyncSite.DSPARK_PLAN, verify_lens)
++        if (
++            __import__("os").environ.get("SGLANG_DSPARK_COMPACT_TP_SYNC", "0") == "1"
++            and self._tp_sync._tp_group.world_size > 1
++        ):
++            self._tp_sync._tp_group.broadcast(verify_lens, src=0)
++        else:
++            self._tp_sync.sync(SpecTpSyncSite.DSPARK_PLAN, verify_lens)
+ 
+         if resolve_level() >= InvariantCheckLevel.WARN:
+             verify_lens_64 = verify_lens.to(torch.int64)

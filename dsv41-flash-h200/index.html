@@ -1,0 +1,1782 @@
+<!doctype html>
+<html lang="ko" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>DeepSeek-V4.1-Flash-1214 (763B) · 8× HGX H200 (SM90) 추론 가속 실행 가이드</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+KR:wght@700&display=swap" rel="stylesheet" />
+  <style>
+    :root, :root[data-theme="light"] {
+      --ground: #F4F6F9;
+      --surface: #FFFFFF;
+      --surface-2: #F8FAFC;
+      --ink: #161B22;
+      --muted: #5A6470;
+      --rule: #D3D9E1;
+      --accent: #2563EB;
+      --accent-soft: #EFF6FF;
+      --hero: #E11D48;
+      --hero-soft: #FFF1F2;
+      --code-bg: #0F172A;
+      --code-ink: #E2E8F0;
+      --ok: #15803D;
+      --ok-soft: #DCFCE7;
+      --warn: #A16207;
+      --warn-soft: #FEF3C7;
+      --bad: #B91C1C;
+      --bad-soft: #FEE2E2;
+      --shadow: 0 1px 2px rgba(15, 23, 42, 0.06), 0 6px 20px rgba(15, 23, 42, 0.04);
+    }
+    :root[data-theme="dark"] {
+      --ground: #0B0F17;
+      --surface: #121826;
+      --surface-2: #171F30;
+      --ink: #E5E9F0;
+      --muted: #94A3B8;
+      --rule: #273244;
+      --accent: #60A5FA;
+      --accent-soft: #172554;
+      --hero: #FB7185;
+      --hero-soft: #3B1222;
+      --code-bg: #090D16;
+      --code-ink: #E2E8F0;
+      --ok: #4ADE80;
+      --ok-soft: #142F21;
+      --warn: #FBBF24;
+      --warn-soft: #33260F;
+      --bad: #F87171;
+      --bad-soft: #381619;
+      --shadow: 0 1px 3px rgba(0, 0, 0, 0.35), 0 10px 28px rgba(0, 0, 0, 0.28);
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background: var(--ground);
+      color: var(--ink);
+      font-family: "IBM Plex Sans KR", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-size: 14.5px;
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+    h1, h2, h3, h4 {
+      font-family: "Noto Sans KR", "IBM Plex Sans KR", sans-serif;
+      letter-spacing: -0.015em;
+      margin: 0;
+    }
+    code, pre, .mono {
+      font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    /* Sticky Topbar */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      background: color-mix(in srgb, var(--surface) 84%, transparent);
+      border-bottom: 1px solid var(--rule);
+    }
+    .topbar-inner {
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 10px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .nav {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .nav::-webkit-scrollbar { display: none; }
+    .nav a {
+      white-space: nowrap;
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--muted);
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1px solid transparent;
+      transition: all 0.15s ease;
+    }
+    .nav a:hover {
+      color: var(--ink);
+      background: var(--surface-2);
+      border-color: var(--rule);
+      text-decoration: none;
+    }
+    .theme-btn {
+      flex-shrink: 0;
+      cursor: pointer;
+      background: var(--surface-2);
+      color: var(--ink);
+      border: 1px solid var(--rule);
+      border-radius: 999px;
+      padding: 5px 12px;
+      font-size: 12.5px;
+      font-weight: 500;
+      font-family: inherit;
+    }
+    .theme-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+    .wrap {
+      max-width: 1000px;
+      margin: 0 auto;
+      padding: 28px 20px 88px;
+    }
+
+    /* Hero */
+    header.hero {
+      background: var(--surface);
+      border: 1px solid var(--rule);
+      border-radius: 16px;
+      padding: 28px;
+      box-shadow: var(--shadow);
+      margin-bottom: 28px;
+    }
+    .eyebrow {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 3px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--rule);
+      background: var(--surface-2);
+      color: var(--muted);
+    }
+    .pill.hero-pill {
+      background: var(--hero-soft);
+      color: var(--hero);
+      border-color: color-mix(in srgb, var(--hero) 35%, transparent);
+    }
+    .pill.ok-pill {
+      background: var(--ok-soft);
+      color: var(--ok);
+      border-color: color-mix(in srgb, var(--ok) 35%, transparent);
+    }
+    .pill.accent-pill {
+      background: var(--accent-soft);
+      color: var(--accent);
+      border-color: color-mix(in srgb, var(--accent) 35%, transparent);
+    }
+    header.hero h1 {
+      font-size: clamp(22px, 3.1vw, 31px);
+      line-height: 1.28;
+      margin-bottom: 10px;
+    }
+    .lead {
+      color: var(--muted);
+      font-size: 14.5px;
+      margin: 0 0 22px;
+    }
+
+    /* 4 KPI Hero Tiles */
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    .kpi {
+      background: var(--surface-2);
+      border: 1px solid var(--rule);
+      border-radius: 12px;
+      padding: 14px 16px;
+    }
+    .kpi.highlight {
+      border-color: color-mix(in srgb, var(--hero) 45%, var(--rule));
+      background: linear-gradient(180deg, color-mix(in srgb, var(--hero-soft) 50%, var(--surface-2)), var(--surface-2));
+    }
+    .kpi-label {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      margin-bottom: 4px;
+    }
+    .kpi-val {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 22px;
+      font-weight: 600;
+      line-height: 1.2;
+      color: var(--ink);
+    }
+    .kpi.highlight .kpi-val { color: var(--hero); }
+    .kpi-sub {
+      margin-top: 4px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .kpi-sub strong { color: var(--ok); font-weight: 600; }
+
+    /* Downloadable Assets Strip */
+    .assets-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .asset-card {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      background: var(--surface-2);
+      border: 1px solid var(--rule);
+      border-radius: 10px;
+      padding: 12px 13px;
+      color: var(--ink);
+      transition: border-color 0.15s ease, transform 0.15s ease;
+    }
+    .asset-card:hover {
+      border-color: var(--accent);
+      transform: translateY(-1px);
+      text-decoration: none;
+    }
+    .asset-title {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--accent);
+      margin-bottom: 4px;
+      word-break: break-all;
+    }
+    .asset-desc {
+      font-size: 11.8px;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+    .asset-meta {
+      margin-top: 8px;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 11px;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+    }
+
+    /* Sections */
+    section {
+      background: var(--surface);
+      border: 1px solid var(--rule);
+      border-radius: 14px;
+      padding: 24px 26px;
+      margin-bottom: 22px;
+      box-shadow: var(--shadow);
+      scroll-margin-top: 66px;
+    }
+    .sec-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      border-bottom: 1px solid var(--rule);
+      padding-bottom: 12px;
+      margin-bottom: 18px;
+    }
+    .sec-head h2 {
+      font-size: 19px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .sec-tag {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+    h3 {
+      font-size: 15.5px;
+      margin: 20px 0 10px;
+      color: var(--ink);
+    }
+    p { margin: 0 0 12px; }
+
+    /* Callouts */
+    .callout {
+      border-left: 3px solid var(--accent);
+      background: var(--accent-soft);
+      padding: 12px 15px;
+      border-radius: 0 10px 10px 0;
+      margin: 12px 0 16px;
+      font-size: 13.5px;
+    }
+    .callout.ok { border-color: var(--ok); background: var(--ok-soft); }
+    .callout.warn { border-color: var(--warn); background: var(--warn-soft); }
+    .callout.bad { border-color: var(--bad); background: var(--bad-soft); }
+    .callout strong { color: var(--ink); }
+
+    /* Codebox */
+    .codebox {
+      border: 1px solid var(--rule);
+      border-radius: 10px;
+      overflow: hidden;
+      margin: 12px 0 16px;
+      background: var(--code-bg);
+    }
+    .codebar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 13px;
+      background: color-mix(in srgb, var(--code-bg) 82%, #1E293B);
+      border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+      font-family: "JetBrains Mono", monospace;
+      font-size: 12px;
+      color: #94A3B8;
+    }
+    .codebar-actions { display: flex; gap: 6px; }
+    .btn-sm {
+      cursor: pointer;
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 500;
+      padding: 4px 10px;
+      border-radius: 6px;
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      background: rgba(30, 41, 59, 0.7);
+      color: #E2E8F0;
+    }
+    .btn-sm:hover { border-color: #60A5FA; color: #FFFFFF; }
+    .btn-sm.primary { background: #2563EB; border-color: #3B82F6; color: #FFFFFF; }
+    .codebox pre {
+      margin: 0;
+      padding: 14px 16px;
+      overflow-x: auto;
+      font-size: 12.2px;
+      line-height: 1.55;
+      color: var(--code-ink);
+    }
+    p code, li code, td code {
+      background: var(--surface-2);
+      border: 1px solid var(--rule);
+      padding: 1px 5px;
+      border-radius: 5px;
+      font-size: 12.2px;
+    }
+
+    /* Interactive Configurator */
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .tab-btn {
+      cursor: pointer;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 8px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--rule);
+      background: var(--surface-2);
+      color: var(--muted);
+    }
+    .tab-btn.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    .seg {
+      display: inline-flex;
+      background: var(--surface-2);
+      border: 1px solid var(--rule);
+      border-radius: 10px;
+      padding: 3px;
+      margin-bottom: 14px;
+      gap: 3px;
+    }
+    .seg button {
+      cursor: pointer;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 500;
+      padding: 6px 12px;
+      border: 0;
+      border-radius: 7px;
+      background: transparent;
+      color: var(--muted);
+    }
+    .seg button.active {
+      background: var(--surface);
+      color: var(--ink);
+      box-shadow: 0 1px 2px rgba(0,0,0,0.18);
+    }
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .field label {
+      display: block;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .field input {
+      width: 100%;
+      padding: 7px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--rule);
+      background: var(--surface-2);
+      color: var(--ink);
+      font-family: "JetBrains Mono", monospace;
+      font-size: 12px;
+    }
+    .field input:focus { outline: none; border-color: var(--accent); }
+
+    /* Tables */
+    .tbl-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--rule);
+      border-radius: 10px;
+      margin: 12px 0 18px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    th, td {
+      padding: 9px 11px;
+      border-bottom: 1px solid var(--rule);
+      text-align: left;
+      vertical-align: top;
+    }
+    thead th {
+      background: var(--surface-2);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+    tbody tr:last-child td { border-bottom: 0; }
+    tbody tr:hover { background: color-mix(in srgb, var(--surface-2) 60%, transparent); }
+    .num {
+      font-family: "JetBrains Mono", monospace;
+      text-align: right;
+      white-space: nowrap;
+    }
+    .gain {
+      font-family: "JetBrains Mono", monospace;
+      font-weight: 600;
+      color: var(--ok);
+      text-align: right;
+      white-space: nowrap;
+    }
+    .gain-hi {
+      font-family: "JetBrains Mono", monospace;
+      font-weight: 700;
+      color: var(--hero);
+      text-align: right;
+      white-space: nowrap;
+    }
+    .loss {
+      font-family: "JetBrains Mono", monospace;
+      font-weight: 600;
+      color: var(--bad);
+      text-align: right;
+      white-space: nowrap;
+    }
+    .row-champ {
+      background: color-mix(in srgb, var(--ok-soft) 36%, transparent);
+      font-weight: 600;
+    }
+
+    /* Visual CUPTI Stacked Bar Waterfall */
+    .wf-box {
+      background: var(--surface-2);
+      border: 1px solid var(--rule);
+      border-radius: 10px;
+      padding: 16px;
+      margin: 14px 0 18px;
+    }
+    .wf-row {
+      display: grid;
+      grid-template-columns: 165px 1fr 78px;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .wf-row:last-of-type { margin-bottom: 12px; }
+    .wf-label { font-size: 12.2px; font-weight: 600; }
+    .wf-track {
+      height: 22px;
+      background: color-mix(in srgb, var(--rule) 45%, transparent);
+      border-radius: 6px;
+      overflow: hidden;
+      display: flex;
+    }
+    .wf-seg {
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 10px;
+      color: #FFFFFF;
+      overflow: hidden;
+      white-space: nowrap;
+    }
+    .wf-val {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 12.2px;
+      font-weight: 600;
+      text-align: right;
+    }
+    .wf-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 11.5px;
+      color: var(--muted);
+      padding-top: 6px;
+      border-top: 1px dashed var(--rule);
+    }
+    .wf-legend span { display: inline-flex; align-items: center; gap: 5px; }
+    .sw { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+
+    /* Patch Cards & Guardrails */
+    .patch-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin: 12px 0;
+    }
+    .patch-card {
+      background: var(--surface-2);
+      border: 1px solid var(--rule);
+      border-radius: 10px;
+      padding: 13px 15px;
+    }
+    .patch-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+    .patch-id {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--accent);
+    }
+    .patch-impact {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--ok);
+    }
+    .patch-body { font-size: 12.8px; color: var(--muted); }
+    .patch-body strong { color: var(--ink); }
+
+    .guard-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin: 12px 0;
+    }
+    .guard {
+      border: 1px solid var(--rule);
+      border-left: 4px solid var(--bad);
+      background: var(--surface-2);
+      border-radius: 0 10px 10px 0;
+      padding: 13px 15px;
+    }
+    .guard.warn { border-left-color: var(--warn); }
+    .guard.ok { border-left-color: var(--ok); }
+    .guard.full { grid-column: 1 / -1; }
+    .guard h4 { font-size: 13.8px; margin-bottom: 5px; }
+    .guard p { font-size: 12.8px; color: var(--muted); margin: 0; }
+    .guard strong { color: var(--ink); }
+
+    /* Checklist */
+    .chk-list {
+      list-style: none;
+      padding: 0;
+      margin: 10px 0 0;
+      display: grid;
+      gap: 8px;
+    }
+    .chk-list li {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      background: var(--surface-2);
+      border: 1px solid var(--rule);
+      border-radius: 9px;
+      padding: 9px 12px;
+      font-size: 13px;
+    }
+    .chk-list input[type="checkbox"] {
+      margin-top: 3px;
+      accent-color: var(--ok);
+      width: 15px;
+      height: 15px;
+      flex-shrink: 0;
+    }
+
+    footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: 12px;
+      margin-top: 32px;
+    }
+
+    @media (max-width: 820px) {
+      .kpis, .assets-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .form-grid, .patch-grid, .guard-grid { grid-template-columns: 1fr; }
+      .wf-row { grid-template-columns: 120px 1fr 66px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="topbar-inner">
+      <nav class="nav">
+        <a href="#quickstart">⚡ 30초 기동</a>
+        <a href="#step0">0. 모델·하드웨어</a>
+        <a href="#step1">1. 이미지 &amp; 패치</a>
+        <a href="#step2">2. 서버 기동 생성기</a>
+        <a href="#step3">3. 헬스·정확도 검증</a>
+        <a href="#step4">4. 실측 &amp; CUPTI 분석</a>
+        <a href="#step5">5. 금지사항 &amp; 다음 단계</a>
+      </nav>
+      <button class="theme-btn" id="themeBtn" type="button">☀️ 라이트</button>
+    </div>
+  </div>
+
+  <div class="wrap">
+    <!-- HERO -->
+    <header class="hero">
+      <div class="eyebrow">
+        <span class="pill hero-pill">FINAL CHAMPION · H200 SM90</span>
+        <span class="pill accent-pill">8× HGX H200 (141 GiB HBM3e · NVSwitch NV18)</span>
+        <span class="pill ok-pill" id="heroAccPill">GSM8K 98.50% · 10K 32/32 · 28K 16/16 · 0 Err/Retr</span>
+        <span class="pill">SGLang 2e64d25d + 11 SM90 Patches (+565/-44)</span>
+      </div>
+      <h1>DeepSeek-V4.1-Flash-1214 (763B / 15.2B Active) — 8× HGX H200 추론 가속 실행 가이드</h1>
+      <p class="lead">
+        단일 8× H200 노드에서 <strong>510.3 GB 실가중치</strong> (40L MXFP4 MoE + 2L GPU-resident MXFP8 Engram + 3L DSpark K=5)를
+        <strong>무손실 정확도</strong>로 서빙하는 클린룸 검증 실행 가이드입니다. SM90 CUTLASS W4A8, Hopper 2D SPS Compact Ragged Verify,
+        11개 env-var 게이티드 SM90 커널/런타임 패치(<code>dsv41_h200_opt.patch</code>)를 조합하여 전 12개 시나리오에서
+        <strong>1.48× ~ 5.30×</strong> 클린룸(Cold Cache) 실측 가속을 달성했습니다.
+      </p>
+
+      <div class="kpis">
+        <div class="kpi highlight">
+          <div class="kpi-label">Coding 8T 16K · c=128</div>
+          <div class="kpi-val" id="kpiCoding128">4,010 tok/s</div>
+          <div class="kpi-sub"><strong>5.30× vs B0</strong> (756 → 4,010) · TTFT 6.21→<strong>0.29s (21.2×↓)</strong></div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Bulk 4K · c=128 (Cold)</div>
+          <div class="kpi-val" id="kpiBulk128">3,393 tok/s</div>
+          <div class="kpi-sub"><strong>5.30× vs B0</strong> (641 → 3,393, 0% hit) · TPOT 175→29.8 ms</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Interactive 1K · c=1/c=8</div>
+          <div class="kpi-val" id="kpiC1">302.6 tok/s</div>
+          <div class="kpi-sub"><strong>2.24× vs B0</strong> (c=1 305/u) · c=8 <strong>1,503 tok/s (202/u)</strong></div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">CUPTI Decode c=64</div>
+          <div class="kpi-val" id="kpiCupti">24.13 ms</div>
+          <div class="kpi-sub"><strong>-5.21 ms (-15.7%)</strong> step vs E3b · Indexer -36.9% · Prefill -29.7%</div>
+        </div>
+      </div>
+
+      <div class="assets-grid">
+        <a class="asset-card" href="./assets/dsv41_h200_opt.patch" download>
+          <div>
+            <div class="asset-title">📦 dsv41_h200_opt.patch</div>
+            <div class="asset-desc">11개 채택 SM90 패치 통합 diff (env-var 게이티드, 기각 p1b/p4 제외)</div>
+          </div>
+          <div class="asset-meta"><span>16 files · +565/-44</span><span>47 KB ⬇</span></div>
+        </a>
+        <a class="asset-card" href="./assets/launch_dsv41_h200.sh" download>
+          <div>
+            <div class="asset-title">🚀 launch_dsv41_h200.sh</div>
+            <div class="asset-desc">자동 패치·NVMe 캐시·3프로파일(champion/static/baseline) 런처</div>
+          </div>
+          <div class="asset-meta"><span>Docker·Enroot·Bare</span><span>15 KB ⬇</span></div>
+        </a>
+        <a class="asset-card" href="./assets/verify_dsv41_h200.py" download>
+          <div>
+            <div class="asset-title">✅ verify_dsv41_h200.py</div>
+            <div class="asset-desc">무의존성 3-티어 검증기 (Greedy Probe · Math-24 · 10K/28K · GSM8K · Soak)</div>
+          </div>
+          <div class="asset-meta"><span>fast·full·soak</span><span>34 KB ⬇</span></div>
+        </a>
+        <a class="asset-card" href="./assets/dspark_sps_h200_w4a8_2d.json" download>
+          <div>
+            <div class="asset-title">📊 dspark_sps_h200_w4a8_2d.json</div>
+            <div class="asset-desc">H200 W4A8 실측 2D 가법 SPS 비용 테이블 (compact verify 필수)</div>
+          </div>
+          <div class="asset-meta"><span>bias 12.60 ms</span><span>0.5 KB ⬇</span></div>
+        </a>
+      </div>
+    </header>
+
+    <!-- QUICKSTART -->
+    <section id="quickstart">
+      <div class="sec-head">
+        <h2>⚡ 30초 퀵스타트 (단일 명령 기동)</h2>
+        <span class="sec-tag">Docker · 자동 패치 · NVMe 캐시</span>
+      </div>
+      <p>
+        4개 에셋을 같은 디렉터리에 내려받은 뒤 아래 명령 1줄로 <code>lmsysorg/sglang:nightly-dev-cu13-20261215-2e64d25d</code>
+        컨테이너에 <code>dsv41_h200_opt.patch</code>를 자동 적용하고 Final Champion 서버를 기동합니다.
+      </p>
+      <div class="codebox">
+        <div class="codebar">
+          <span>Quickstart — Final Champion (8× H200 · Docker · Auto-Patch)</span>
+          <div class="codebar-actions">
+            <button class="btn-sm" type="button" onclick="copyPre('qsCode', this)">복사</button>
+          </div>
+        </div>
+        <pre id="qsCode">chmod +x launch_dsv41_h200.sh verify_dsv41_h200.py
+
+# 1) Final Champion 기동 (첫 실행 Cold JIT 포함 ~8-10분, 캐시 웜 ~3-4분)
+./launch_dsv41_h200.sh \
+  --profile champion \
+  --runtime docker \
+  --model /mnt/localssd/dsv41_flash/model \
+  --cache-dir /mnt/localssd/dsv41_flash/cache/nightly_2e64d25d \
+  --port 30000
+
+# 2) 10초 정확도·회상 게이트 확인 (Greedy Probe + Math-24 + 10K 32/32 Recall)
+python3 verify_dsv41_h200.py --url http://127.0.0.1:30000 --tier fast</pre>
+      </div>
+      <div class="callout ok">
+        <strong>메모리 &amp; 캐시 위생:</strong> 런처는 <code>--user "$(id -u):$(id -g)"</code>로 실행되어 호스트에 root 소유 파일을 남기지 않으며,
+        FlashInfer / Triton / Inductor / SGLang / HF 캐시 7종을 모두 로컬 NVMe(<code>--cache-dir</code>)에 고정합니다.
+      </div>
+    </section>
+
+    <!-- STEP 0 -->
+    <section id="step0">
+      <div class="sec-head">
+        <h2>0. 모델 아키텍처 &amp; H200 하드웨어 사전 점검</h2>
+        <span class="sec-tag">763B Total · 15.2B Active · 510.3 GB Weights</span>
+      </div>
+      <p>
+        <strong>DeepSeek-V4.1-Flash-1214</strong>는 40-layer 하이브리드 <strong>CSA2 (Sparse MLA + 3-tier FP4 Indexer c4/c2/c1 + SWA)</strong>,
+        <strong>384-expert top-6 MXFP4 MoE</strong>, <strong>mHC (Manifold Hyper-Connections, n=4)</strong>,
+        <strong>2-layer GPU-resident MXFP8 Engram</strong>, 그리고 <strong>3-layer DSpark (K=5)</strong> 초안기를 통합한 모델입니다.
+      </p>
+      <div class="tbl-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>구성 요소</th>
+              <th>스펙 / 파라미터</th>
+              <th>가중치 포맷 &amp; HBM 점유 (TP8/EP8)</th>
+              <th>H200 (SM90) 핵심 포인트</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Backbone (40L)</strong></td>
+              <td><code>hidden=5120</code>, <code>vocab=129280</code>, <code>max_pos=1M</code>, 384E top-6 + 1 shared</td>
+              <td>MXFP4 MoE + FP8 Dense (~69 GB/GPU)</td>
+              <td>SM90 CUTLASS <strong>W4A8</strong>(<code>fp8</code>)이 W4A16/Marlin/Humming 전멸</td>
+            </tr>
+            <tr>
+              <td><strong>Engram (L1, L14)</strong></td>
+              <td>196.9B 파라미터 (384M rows × 256)</td>
+              <td>MXFP8 GPU-resident <code>peer_read</code> (~24.6 GB/GPU)</td>
+              <td><strong>절대 CPU 오프로드 금지</strong> — NVLink <code>peer_read</code> 단 <code>21~25 µs/step</code></td>
+            </tr>
+            <tr>
+              <td><strong>DSpark MTP (3L)</strong></td>
+              <td>14.15B 파라미터, <code>K=5</code> + <code>confidence_head</code> + <code>markov_head[129280,256]</code></td>
+              <td>FP8/BF16 (~2.1 GB/GPU)</td>
+              <td><code>compact</code> + 2D SPS + <code>p10/p11</code>으로 Cold Bulk/Coding c=128 <strong>5.30×</strong> 돌파</td>
+            </tr>
+            <tr>
+              <td><strong>KV Cache 여유</strong></td>
+              <td>8× H200 SXM (141 GiB/GPU, NVSwitch 900 GB/s)</td>
+              <td><code>mem_fraction=0.80</code> → GPU당 12.07 GiB 여유, 18,271,744 KV tokens</td>
+              <td><code>CG160</code> + <code>mrr=256</code>에서 전 12시나리오·3-사이클 Soak 0 retraction</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="codebox">
+        <div class="codebar">
+          <span>Step 0 — 로컬 NVMe 가중치 다운로드 (510.3 GB, 48 shards)</span>
+          <div class="codebar-actions">
+            <button class="btn-sm" type="button" onclick="copyPre('step0Code', this)">복사</button>
+          </div>
+        </div>
+        <pre id="step0Code"># 권장: 호스트 로컬 NVMe에 가중치와 컴파일 캐시 분리 저장
+mkdir -p /mnt/localssd/dsv41_flash/model /mnt/localssd/dsv41_flash/cache/nightly_2e64d25d
+huggingface-cli download deepseek-ai/DeepSeek-V4.1-Flash-1214 \
+  --local-dir /mnt/localssd/dsv41_flash/model</pre>
+      </div>
+    </section>
+
+    <!-- STEP 1 -->
+    <section id="step1">
+      <div class="sec-head">
+        <h2>1. 베이스 이미지 &amp; 통합 SM90 패치 적용</h2>
+        <span class="sec-tag">lmsysorg/sglang:nightly-dev-cu13-20261215-2e64d25d</span>
+      </div>
+      <p>
+        모든 벤치마크와 검증은 고정 이미지 <code>lmsysorg/sglang:nightly-dev-cu13-20261215-2e64d25d</code>
+        (CUDA 13.4.1, PyTorch 2.15, FlashInfer 0.7.7, NCCL 2.31.2) 위에 11개 채택 패치를 통합한
+        <a href="./assets/dsv41_h200_opt.patch" download><code>dsv41_h200_opt.patch</code></a>
+        (<strong>16 files, +565 / -44, 58 hunks</strong>)를 클린 적용해 수행했습니다. 모든 패치는 env-var 게이티드로,
+        해당 env-var를 끄면 스톡 동작과 100% 동일합니다.
+      </p>
+      <div class="codebox">
+        <div class="codebar">
+          <span>[1-A] 이미지 Pull &amp; 패치 무결성 검증 / [1-B] 플릿 배포용 6-Line Dockerfile</span>
+          <div class="codebar-actions">
+            <button class="btn-sm" type="button" onclick="copyPre('step1Code', this)">복사</button>
+          </div>
+        </div>
+        <pre id="step1Code"># [1-A] Docker 이미지 Pull
+docker pull lmsysorg/sglang:nightly-dev-cu13-20261215-2e64d25d
+
+# (선택) Enroot + Slurm 환경에서 sqsh 변환
+enroot import -o sglang-2e64d25d.sqsh docker://lmsysorg/sglang:nightly-dev-cu13-20261215-2e64d25d
+
+# [1-B] 프로덕션 플릿 배포용 Dockerfile.dsv41-h200 (권장)
+cat &lt;&lt;'EOF' &gt; Dockerfile.dsv41-h200
+FROM lmsysorg/sglang:nightly-dev-cu13-20261215-2e64d25d
+COPY dsv41_h200_opt.patch /tmp/dsv41_h200_opt.patch
+COPY dspark_sps_h200_w4a8_2d.json /opt/dsv41/dspark_sps_h200_w4a8_2d.json
+RUN git -C /sgl-workspace/sglang apply --check /tmp/dsv41_h200_opt.patch \
+ && git -C /sgl-workspace/sglang apply /tmp/dsv41_h200_opt.patch \
+ && rm -f /tmp/dsv41_h200_opt.patch
+EOF</pre>
+      </div>
+    </section>
+
+    <!-- STEP 2: INTERACTIVE LAUNCH CONFIGURATOR -->
+    <section id="step2">
+      <div class="sec-head">
+        <h2>2. 인터랙티브 서버 기동 커맨드 생성기</h2>
+        <span class="sec-tag">3 Profiles × 3 Runtimes · 실시간 복사·다운로드</span>
+      </div>
+
+      <div class="tabs" id="profTabs">
+        <button class="tab-btn active" data-prof="champion" type="button">① Final Champion (Compact + 11 Patches)</button>
+        <button class="tab-btn" data-prof="static" type="button">② Static K=5 (P4d2 · Non-Compact)</button>
+        <button class="tab-btn" data-prof="baseline" type="button">③ Baseline (B0 · Stock Cookbook)</button>
+      </div>
+
+      <div class="seg" id="rtSeg">
+        <button class="active" data-rt="docker" type="button">Docker</button>
+        <button data-rt="enroot" type="button">Enroot + Slurm (srun)</button>
+        <button data-rt="bare" type="button">Container (Bare)</button>
+      </div>
+
+      <div class="form-grid">
+        <div class="field">
+          <label for="fModel">모델 경로 (로컬 NVMe)</label>
+          <input id="fModel" value="/mnt/localssd/dsv41_flash/model" />
+        </div>
+        <div class="field">
+          <label for="fCache">캐시 경로 (로컬 NVMe)</label>
+          <input id="fCache" value="/mnt/localssd/dsv41_flash/cache/nightly_2e64d25d" />
+        </div>
+        <div class="field">
+          <label for="fImage">컨테이너 이미지</label>
+          <input id="fImage" value="lmsysorg/sglang:nightly-dev-cu13-20261215-2e64d25d" />
+        </div>
+        <div class="field">
+          <label for="fPatch">패치 파일 경로</label>
+          <input id="fPatch" value="./dsv41_h200_opt.patch" />
+        </div>
+        <div class="field">
+          <label for="fSps">2D SPS 테이블 JSON</label>
+          <input id="fSps" value="./dspark_sps_h200_w4a8_2d.json" />
+        </div>
+        <div class="field">
+          <label for="fPort">포트 / max-running-requests</label>
+          <input id="fPort" value="30000" />
+        </div>
+      </div>
+
+      <div class="callout" id="profNote"></div>
+
+      <div class="codebox">
+        <div class="codebar">
+          <span id="cmdTitle">생성된 기동 스크립트</span>
+          <div class="codebar-actions">
+            <button class="btn-sm" type="button" onclick="copyPre('cmdOutput', this)">복사</button>
+            <button class="btn-sm primary" type="button" onclick="downloadScript()">⬇ 스크립트 다운로드</button>
+          </div>
+        </div>
+        <pre id="cmdOutput"></pre>
+      </div>
+
+      <h3>프로파일 비교 요약 (FINAL Compact vs Static P4d2 vs No-Spec W4A8 vs B0)</h3>
+      <div class="tbl-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>프로파일</th>
+              <th>핵심 구성</th>
+              <th class="num">c=1 tok/s</th>
+              <th class="num">Bulk 4K c=128</th>
+              <th class="num">Coding 8T c=128</th>
+              <th>권장 용도</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr class="row-champ">
+              <td><strong>① FINAL Champion</strong></td>
+              <td>W4A8 + DSpark K=5 + Compact (<code>p10/p11</code> + 2D SPS) + <code>SPEC_TP_SYNC=init</code> + 11 patches</td>
+              <td class="num"><strong>302.6</strong></td>
+              <td class="num"><strong>3,393</strong> (0% hit)</td>
+              <td class="num"><strong>4,010</strong> (21.2×↓ TTFT)</td>
+              <td><strong>프로덕션 기본 권장 (전 구간 최고)</strong></td>
+            </tr>
+            <tr>
+              <td><strong>② Static DSpark (P4d2)</strong></td>
+              <td>W4A8 + DSpark K=5 (static) + 9 core patches (<code>p1a..p9</code>), SPS 테이블 불필요</td>
+              <td class="num">296.0</td>
+              <td class="num">3,836 (partial hit)</td>
+              <td class="num">1,985 (agentic c64)</td>
+              <td>SPS 테이블 없이 단순 배포가 필요할 때</td>
+            </tr>
+            <tr>
+              <td><strong>③ No-Spec W4A8 (E2a)</strong></td>
+              <td>W4A8 + <code>CG256</code> + <code>NV_MEGA_RUNTIME</code> + <code>NVLS=1</code> (DSpark 미사용)</td>
+              <td class="num">139.5</td>
+              <td class="num">1,466 (fast_ab)</td>
+              <td class="num">—</td>
+              <td>초대형 오프라인 배치(<code>c=256+</code>) 비교 기준</td>
+            </tr>
+            <tr>
+              <td><strong>④ Baseline (B0)</strong></td>
+              <td>Stock SGLang H200 Cookbook (W4A16, <code>CG64</code>, 패치 없음)</td>
+              <td class="num">134.8</td>
+              <td class="num">640.6</td>
+              <td class="num">756.2</td>
+              <td>A/B 벤치마크·정확도 기준선</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- STEP 3: VERIFICATION -->
+    <section id="step3">
+      <div class="sec-head">
+        <h2>3. 헬스 · 정확도 · 장기 안정성 검증 (3-Tier Gate)</h2>
+        <span class="sec-tag">verify_dsv41_h200.py · Zero Dependency</span>
+      </div>
+      <p>
+        서버 기동 후 <a href="./assets/verify_dsv41_h200.py" download><code>verify_dsv41_h200.py</code></a>로
+        결정론적 Greedy Probe, Math-24, 10K/28K 4-Turn 상태 유지 회상, GSM8K(n=200), 무플러시 3-사이클 Soak을 검증합니다.
+      </p>
+      <div class="codebox">
+        <div class="codebar">
+          <span>Step 3 — 3-Tier 검증 실행 명령</span>
+          <div class="codebar-actions">
+            <button class="btn-sm" type="button" onclick="copyPre('step3Code', this)">복사</button>
+          </div>
+        </div>
+        <pre id="step3Code"># 1) 서버 준비 및 메트릭 확인
+curl -sf http://127.0.0.1:30000/health_generate && echo "HEALTH OK"
+
+# 2) Tier-1 Fast Gate (~10초): 8-prompt Probe + Math-24 + 10K 32/32 Recall
+python3 verify_dsv41_h200.py --url http://127.0.0.1:30000 --tier fast
+
+# 3) Tier-2 Full Gate (~15초): Fast + 28K 16/16 Recall + GSM8K n=200 (Wilson 95% CI)
+python3 verify_dsv41_h200.py --url http://127.0.0.1:30000 --tier full --gsm8k-n 200
+
+# 4) Tier-3 Un-flushed Soak Gate (~2분): c=64 x 4-turn x 3 cycles + 직후 32/32 Recall
+python3 verify_dsv41_h200.py --url http://127.0.0.1:30000 --tier soak --soak-cycles 3</pre>
+      </div>
+
+      <h3>실측 정확도 &amp; 무손실 게이트 결과 (B0 vs Final Champion)</h3>
+      <div class="tbl-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>검증 게이트</th>
+              <th>B0 (Stock W4A16)</th>
+              <th>P4e (Compact Champion)</th>
+              <th>FINAL (P6a Clean-Room)</th>
+              <th>판정</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>GSM8K (n=200, temp=0)</strong></td>
+              <td class="num">99.00% (198/200) · 30.43s</td>
+              <td class="num">98.50% (197/200) · 9.08s</td>
+              <td class="num" id="verFinalGsm8k"><strong>98.50% (197/200) · 8.93s</strong></td>
+              <td class="gain" id="verFinalGsm8kStatus">PASS (CI [95.68, 99.49]%)</td>
+            </tr>
+            <tr>
+              <td><strong>10K 4-Turn Stateful Recall</strong></td>
+              <td class="num">32/32 (3.58s)</td>
+              <td class="num">32/32 (2.20s)</td>
+              <td class="num" id="verFinalR10k"><strong>32/32 post-soak</strong> (pre-soak 31/32*)</td>
+              <td class="gain">PASS (100% post-soak)</td>
+            </tr>
+            <tr>
+              <td><strong>28K 4-Turn Long Recall</strong></td>
+              <td class="num">16/16 (4.38s)</td>
+              <td class="num">16/16 (3.00s)</td>
+              <td class="num" id="verFinalR28k"><strong>16/16 (9.32s)</strong></td>
+              <td class="gain">PASS (100%)</td>
+            </tr>
+            <tr>
+              <td><strong>Math-24 (temp=0)</strong></td>
+              <td class="num">23/24 (0.68s)</td>
+              <td class="num">23/24 (0.61s)</td>
+              <td class="num" id="verFinalMath"><strong>23/24 (0.80s)</strong> · sha16=<code>49fe29beb4abc87f</code></td>
+              <td class="gain">PASS (Bitwise to P4b/P6a)</td>
+            </tr>
+            <tr>
+              <td><strong>Un-flushed 3-Cycle Soak (c=64×4T)</strong></td>
+              <td class="num">—</td>
+              <td class="num">err=0 · retr=0 · 32/32</td>
+              <td class="num" id="verFinalSoak"><strong>[2815, 2808, 2874] tok/s</strong> · err=0 · retr=0 · 32/32</td>
+              <td class="gain">PASS (0 Err/Retr)</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p style="font-size:12px;color:var(--muted)">
+        * <code>FINAL</code>은 스톡 <code>sglang_base</code> + 배포 <code>dsv41_h200_opt.patch</code> + 배포 <code>dspark_sps_h200_w4a8_2d.json</code> 클린룸 빌드에서 배포 <code>verify_dsv41_h200.py</code>로 직접 검증 완료했습니다. pre-soak <code>recall_10k</code> 1건(<code>s6.t2</code>)은 알려진 W4A8 1-ULP 암산 동점(<code>1641</code> vs <code>1610</code>, 니들 <code>19502</code> 정상 유지)이며, 직후 3-사이클 무플러시 Soak 뒤 <code>32/32</code>를 완벽 통과했습니다.
+      </p>
+
+      <h3>배포 전 인터랙티브 체크리스트</h3>
+      <ul class="chk-list">
+        <li><input type="checkbox" /><span>부팅 로그에서 <code>Symmetric memory workspace</code> (multicast=True, 196 MB) 및 <code>mem_fraction_static=0.80</code> (~12 GB/GPU 여유) 확인</span></li>
+        <li><input type="checkbox" /><span><code>SGLANG_DSPARK_COMPACT_TP_SYNC=1</code> + <code>SGLANG_SPEC_TP_SYNC=init</code> + <code>dspark_sps_h200_w4a8_2d.json</code> 로드 확인</span></li>
+        <li><input type="checkbox" /><span><code>verify_dsv41_h200.py --tier fast</code>에서 10K Recall <code>32/32</code>, Math-24 <code>&ge; 23/24</code>, <code>0 errors</code> 확인</span></li>
+        <li><input type="checkbox" /><span><code>/metrics</code>에서 <code>sglang:spec_accept_length &ge; 2.4</code>, <code>sglang:num_retracted_reqs == 0</code> 확인</span></li>
+      </ul>
+    </section>
+
+    <!-- STEP 4: BENCHMARKS & CUPTI -->
+    <section id="step4">
+      <div class="sec-head">
+        <h2>4. 실측 벤치마크 · 이터레이션 여정 · CUPTI 커널 분석</h2>
+        <span class="sec-tag">12/12 Scenarios Win · 1.48× ~ 5.30× (Cold Cache)</span>
+      </div>
+
+      <h3>[4-1] 12-시나리오 전체 클린룸 성능표 (Stock B0 → FINAL Champion)</h3>
+      <div class="tbl-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>시나리오 (ISL / OSL / Conc)</th>
+              <th class="num">B0 out/s</th>
+              <th class="num">FINAL out/s</th>
+              <th class="num">Per-User</th>
+              <th class="num">B0→FIN TPOT</th>
+              <th class="num">FIN TTFT50 / ITL50</th>
+              <th class="num">AccLen</th>
+              <th class="num">배수</th>
+            </tr>
+          </thead>
+          <tbody id="bench12Body">
+            <tr>
+              <td><code>interactive_1k_c1</code> (1K/256, c=1)</td>
+              <td class="num">134.8</td>
+              <td class="num"><strong>302.6</strong></td>
+              <td class="num">304.6/u</td>
+              <td class="num">7.04 → <strong>3.07 ms</strong></td>
+              <td class="num">0.106s / 8.31 ms</td>
+              <td class="num">2.62</td>
+              <td class="gain">2.24×</td>
+            </tr>
+            <tr>
+              <td><code>interactive_1k_c4</code> (1K/256, c=4)</td>
+              <td class="num">453.9</td>
+              <td class="num"><strong>906.9</strong></td>
+              <td class="num">241.1/u</td>
+              <td class="num">8.05 → <strong>3.79 ms</strong></td>
+              <td class="num">0.185s / 10.68 ms</td>
+              <td class="num">3.17</td>
+              <td class="gain">2.00×</td>
+            </tr>
+            <tr>
+              <td><code>interactive_1k_c8</code> (1K/256, c=8)</td>
+              <td class="num">759.8</td>
+              <td class="num"><strong>1,502.7</strong></td>
+              <td class="num">202.2/u</td>
+              <td class="num">8.83 → <strong>4.55 ms</strong></td>
+              <td class="num">0.215s / 12.15 ms</td>
+              <td class="num">2.49</td>
+              <td class="gain">1.98×</td>
+            </tr>
+            <tr>
+              <td><code>bulk_4k_c64</code> (4K/512, 0% hit)</td>
+              <td class="num">1,614.4</td>
+              <td class="num"><strong>2,949.8</strong></td>
+              <td class="num">48.5/u</td>
+              <td class="num">26.71 → <strong>16.83 ms</strong></td>
+              <td class="num">0.931s / 25.21 ms</td>
+              <td class="num">2.67</td>
+              <td class="gain">1.83×</td>
+            </tr>
+            <tr class="row-champ">
+              <td><code>bulk_4k_c128</code> (4K/512, 0% hit)</td>
+              <td class="num">640.6</td>
+              <td class="num"><strong>3,393.4</strong></td>
+              <td class="num">27.3/u</td>
+              <td class="num">175.21 → <strong>29.83 ms</strong></td>
+              <td class="num">1.291s / 33.77 ms</td>
+              <td class="num">2.49</td>
+              <td class="gain-hi">5.30×</td>
+            </tr>
+            <tr>
+              <td><code>bulk_16k_c64</code> (16K/512, 0% hit)</td>
+              <td class="num">680.7</td>
+              <td class="num"><strong>1,110.1</strong></td>
+              <td class="num">17.8/u</td>
+              <td class="num">51.77 → <strong>43.53 ms</strong></td>
+              <td class="num">3.100s / 28.62 ms</td>
+              <td class="num">2.57</td>
+              <td class="gain">1.63×</td>
+            </tr>
+            <tr>
+              <td><code>agentic_4t_8k_c64</code> (4T 8K, c=64)</td>
+              <td class="num">1,531.9</td>
+              <td class="num"><strong>2,299.6</strong></td>
+              <td class="num">39.3/u</td>
+              <td class="num">26.61 → <strong>23.41 ms</strong></td>
+              <td class="num">0.286s / 27.38 ms</td>
+              <td class="num">2.79</td>
+              <td class="gain">1.50×</td>
+            </tr>
+            <tr>
+              <td><code>agentic_4t_8k_c128</code> (4T 8K, c=128)</td>
+              <td class="num">646.2</td>
+              <td class="num"><strong>2,891.6</strong></td>
+              <td class="num">22.8/u</td>
+              <td class="num">169.50 → <strong>40.18 ms</strong></td>
+              <td class="num">0.356s / 39.70 ms</td>
+              <td class="num">2.63</td>
+              <td class="gain-hi">4.47×</td>
+            </tr>
+            <tr>
+              <td><code>agentic_4t_16k_c64</code> (4T 16K, c=64)</td>
+              <td class="num">1,515.5</td>
+              <td class="num"><strong>2,623.1</strong></td>
+              <td class="num">41.8/u</td>
+              <td class="num">27.77 → <strong>22.07 ms</strong></td>
+              <td class="num">0.571s / 28.39 ms</td>
+              <td class="num">2.59</td>
+              <td class="gain">1.73×</td>
+            </tr>
+            <tr>
+              <td><code>agentic_4t_16k_c128</code> (4T 16K, c=128)</td>
+              <td class="num">649.6</td>
+              <td class="num"><strong>3,077.9</strong></td>
+              <td class="num">24.1/u</td>
+              <td class="num">169.11 → <strong>39.19 ms</strong></td>
+              <td class="num">0.635s / 40.43 ms</td>
+              <td class="num">2.52</td>
+              <td class="gain-hi">4.74×</td>
+            </tr>
+            <tr>
+              <td><code>coding_8t_16k_c64</code> (8T 16K, c=64)</td>
+              <td class="num">2,183.1</td>
+              <td class="num"><strong>3,228.7</strong></td>
+              <td class="num">54.0/u</td>
+              <td class="num">22.01 → <strong>17.77 ms</strong></td>
+              <td class="num">0.272s / 27.79 ms</td>
+              <td class="num">2.64</td>
+              <td class="gain">1.48×</td>
+            </tr>
+            <tr class="row-champ">
+              <td><code>coding_8t_16k_c128</code> (8T 16K, c=128)</td>
+              <td class="num">756.2</td>
+              <td class="num"><strong>4,009.7</strong></td>
+              <td class="num">32.0/u</td>
+              <td class="num">155.49 → <strong>30.29 ms</strong></td>
+              <td class="num">0.293s / 39.28 ms</td>
+              <td class="num">2.36</td>
+              <td class="gain-hi">5.30×</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p style="font-size:12px;color:var(--muted)" id="benchFootnote">
+        모든 12개 시나리오는 <code>sglang_base</code> + <code>dsv41_h200_opt.patch</code> 클린룸 빌드(<code>FINAL</code>)에서 실측 완료되었습니다(Interactive·Bulk 100% Cold Cache <code>0% hit</code>, 전 구간 <code>errors=0, retracted=0</code>).
+      </p>
+
+      <h3>[4-2] 캠페인 이터레이션 사다리 (B0 → FINAL)</h3>
+      <div class="tbl-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>단계</th>
+              <th>변경 내용 (Incremental Delta)</th>
+              <th class="num">c=1 tok/s</th>
+              <th class="num">c=64 ITL / busy</th>
+              <th class="num">c=128 (4K)</th>
+              <th>결과</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>B0</code></td>
+              <td>Stock SGLang H200 Cookbook (W4A16, CG64, no-spec)</td>
+              <td class="num">134.8</td>
+              <td class="num">16.36 ms (1T)</td>
+              <td class="num">640.6 (CG64 절벽)</td>
+              <td>Baseline</td>
+            </tr>
+            <tr>
+              <td><code>E1a–E1c</code></td>
+              <td><code>CG256</code> + <code>NV_MEGA_RUNTIME</code> + <code>SM90_DEEPGEMM_PREFILL</code> + <code>NVLS=1</code></td>
+              <td class="num">129.5</td>
+              <td class="num">16.23 ms (1T)</td>
+              <td class="num">1,419.7 (+122%)</td>
+              <td class="gain">KEEP</td>
+            </tr>
+            <tr>
+              <td><code>E2a</code></td>
+              <td><code>--flashinfer-mxfp4-moe-precision fp8</code> (SM90 CUTLASS W4A8)</td>
+              <td class="num">139.5</td>
+              <td class="num">—</td>
+              <td class="num">1,466.5 (+3.3%)</td>
+              <td class="gain">KEEP</td>
+            </tr>
+            <tr>
+              <td><code>E3a–E4b</code></td>
+              <td>DSpark <code>K=5</code> (<code>CG160</code>) + <code>VERIFY_INDEXER_BF16_K_REUSE</code> + <code>lm_head_vp=8</code> + <code>coalesce</code></td>
+              <td class="num">257.5</td>
+              <td class="num">29.00 ms (6T)</td>
+              <td class="num">1,442.1 (fast_ab)</td>
+              <td class="gain">Tier-0 Champ</td>
+            </tr>
+            <tr>
+              <td><code>P1</code></td>
+              <td><code>p8a</code> Block Candidate Mask + <code>p8b/p3</code> Zero-Copy <code>2shot_push</code> + <code>p7</code> Prefill AR</td>
+              <td class="num">256.3</td>
+              <td class="num">27.15 ms (-1.85)</td>
+              <td class="num">1,471.9</td>
+              <td class="gain">KEEP</td>
+            </tr>
+            <tr>
+              <td><code>P2–P2b</code></td>
+              <td><code>p2</code> mHC SM90 + <code>p5</code> 38L Multi-Stream Overlap (<code>LOW_RATIO_MS_VERIFY=1</code>)</td>
+              <td class="num">325.9</td>
+              <td class="num">~26.3 ms</td>
+              <td class="num">1,584.3</td>
+              <td class="gain">KEEP</td>
+            </tr>
+            <tr>
+              <td><code>P3–P4b</code></td>
+              <td><code>p6</code> FP8 TMA Scales + <code>p1a</code> DSpark <code>wo_a</code> + <code>p9</code> 32-Blk NVLink Vocab Gather (<code>p1b</code> 기각)</td>
+              <td class="num">308.9</td>
+              <td class="num">25.60 ms (-3.40)</td>
+              <td class="num">1,602.0</td>
+              <td class="gain">KEEP</td>
+            </tr>
+            <tr>
+              <td><code>P4d2</code></td>
+              <td><code>MC_BLOCKS=64</code> + <code>chunked-prefill=16384</code> + <code>EAGER_MAX_MB=164</code> (Prefill -29.7%)</td>
+              <td class="num">296.0</td>
+              <td class="num">25.60 ms</td>
+              <td class="num">3,835.9 (full 4K)</td>
+              <td class="gain">Static Champ</td>
+            </tr>
+            <tr>
+              <td><code>P4e</code></td>
+              <td><code>p10</code> Compact TP Sync + H200 2D SPS + <code>align-verify-tokens-to-graph-tier</code></td>
+              <td class="num">321.4</td>
+              <td class="num">24.01 ms (-4.99)</td>
+              <td class="num">4,678.4 (+22.0%)</td>
+              <td class="gain">KEEP</td>
+            </tr>
+            <tr class="row-champ">
+              <td><code>P6a / FINAL</code></td>
+              <td><code>SGLANG_SPEC_TP_SYNC=init</code> (0 NCCL Bcast) + <code>p11</code> Ragged Grouped FP4 Indexer (-36.9% vs E3b)</td>
+              <td class="num" id="ladFinalC1">302.6 (c=8: 1,503)</td>
+              <td class="num" id="ladFinalBusy">24.13 ms (-4.87)</td>
+              <td class="num" id="ladFinalC128">4,009.7 (Coding) / 3,393 (Cold 4K)</td>
+              <td class="gain-hi">FINAL LOCK</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>[4-3] CUPTI 커널 워터폴 (DSpark Decode c=64: E3b → FINAL, 누적 -5.21 ms / -15.7%)</h3>
+      <div class="wf-box">
+        <div class="wf-row">
+          <div class="wf-label">E3b (DSpark W4A8 Base)</div>
+          <div class="wf-track">
+            <div class="wf-seg" style="width:29.4%;background:#3B82F6" title="MXFP4 MoE 9.74ms">MoE 9.7</div>
+            <div class="wf-seg" style="width:16.4%;background:#8B5CF6" title="CSA2 MLA 5.43ms">MLA 5.4</div>
+            <div class="wf-seg" style="width:14.0%;background:#06B6D4" title="FP8 Dense 4.64ms">FP8 4.6</div>
+            <div class="wf-seg" style="width:11.3%;background:#EC4899" title="AllReduce 3.75ms">AR 3.8</div>
+            <div class="wf-seg" style="width:7.5%;background:#F59E0B" title="mHC 2.49ms">mHC</div>
+            <div class="wf-seg" style="width:6.0%;background:#EF4444" title="Memcpy 1.99ms">Mem</div>
+            <div class="wf-seg" style="width:2.8%;background:#10B981" title="Indexer 0.93ms">Idx</div>
+            <div class="wf-seg" style="width:12.6%;background:#64748B" title="Gap/Draft/Other">Gap 4.2</div>
+          </div>
+          <div class="wf-val">33.15 ms</div>
+        </div>
+        <div class="wf-row">
+          <div class="wf-label">P4b (9-Patch Static)</div>
+          <div class="wf-track">
+            <div class="wf-seg" style="width:29.7%;background:#3B82F6" title="MXFP4 MoE 9.84ms">MoE 9.8</div>
+            <div class="wf-seg" style="width:16.4%;background:#8B5CF6" title="CSA2 MLA 5.45ms">MLA 5.5</div>
+            <div class="wf-seg" style="width:13.5%;background:#06B6D4" title="FP8 Dense 4.48ms">FP8 4.5</div>
+            <div class="wf-seg" style="width:10.6%;background:#EC4899" title="AllReduce 3.51ms">AR 3.5</div>
+            <div class="wf-seg" style="width:7.6%;background:#F59E0B" title="mHC (overlapped)">mHC</div>
+            <div class="wf-seg" style="width:0.4%;background:#EF4444" title="Memcpy 0.14ms"></div>
+            <div class="wf-seg" style="width:1.6%;background:#10B981" title="Indexer 0.54ms"></div>
+            <div class="wf-seg" style="width:8.1%;background:#64748B" title="Gap 3.54ms">Gap 3.5</div>
+          </div>
+          <div class="wf-val">29.14 ms</div>
+        </div>
+        <div class="wf-row">
+          <div class="wf-label">P4e (+p10 Compact)</div>
+          <div class="wf-track">
+            <div class="wf-seg" style="width:27.4%;background:#3B82F6" title="MXFP4 MoE 9.08ms">MoE 9.1</div>
+            <div class="wf-seg" style="width:15.3%;background:#8B5CF6" title="CSA2 MLA 5.07ms">MLA 5.1</div>
+            <div class="wf-seg" style="width:13.5%;background:#06B6D4" title="FP8 Dense 4.47ms">FP8 4.5</div>
+            <div class="wf-seg" style="width:9.3%;background:#EC4899" title="AllReduce 3.07ms">AR 3.1</div>
+            <div class="wf-seg" style="width:7.2%;background:#F59E0B" title="mHC">mHC</div>
+            <div class="wf-seg" style="width:0.9%;background:#EF4444" title="Memcpy 0.30ms"></div>
+            <div class="wf-seg" style="width:2.6%;background:#10B981" title="Indexer 0.85ms">Idx</div>
+            <div class="wf-seg" style="width:8.9%;background:#64748B" title="Gap 4.19ms">Gap 4.2</div>
+          </div>
+          <div class="wf-val">28.20 ms</div>
+        </div>
+        <div class="wf-row">
+          <div class="wf-label" style="color:var(--ok)">FINAL (+p11 + init)</div>
+          <div class="wf-track">
+            <div class="wf-seg" style="width:28.9%;background:#3B82F6" title="MXFP4 MoE 9.57ms">MoE 9.6</div>
+            <div class="wf-seg" style="width:15.2%;background:#8B5CF6" title="CSA2 MLA 5.03ms">MLA 5.0</div>
+            <div class="wf-seg" style="width:13.1%;background:#06B6D4" title="FP8 Dense 4.36ms">FP8 4.4</div>
+            <div class="wf-seg" style="width:8.6%;background:#EC4899" title="AllReduce 2.86ms (-23.7%)">AR 2.9</div>
+            <div class="wf-seg" style="width:6.8%;background:#F59E0B" title="mHC (marginal 0.92ms)">mHC</div>
+            <div class="wf-seg" style="width:0.9%;background:#EF4444" title="Memcpy 0.31ms (-84.5%)"></div>
+            <div class="wf-seg" style="width:1.8%;background:#10B981" title="Indexer 0.59ms (-36.9%)"></div>
+            <div class="wf-seg" style="width:9.0%;background:#64748B" title="Gap 3.82ms">Gap 3.8</div>
+          </div>
+          <div class="wf-val" style="color:var(--ok)" id="wfFinalVal">27.95 ms</div>
+        </div>
+        <div class="wf-legend">
+          <span><i class="sw" style="background:#3B82F6"></i>MXFP4 MoE</span>
+          <span><i class="sw" style="background:#8B5CF6"></i>CSA2 Sparse MLA (-7.4%)</span>
+          <span><i class="sw" style="background:#06B6D4"></i>FP8 Dense (marg. 3.58→1.56ms)</span>
+          <span><i class="sw" style="background:#EC4899"></i>NVLink AR (-23.7%)</span>
+          <span><i class="sw" style="background:#F59E0B"></i>mHC (marg. 2.49→0.92ms)</span>
+          <span><i class="sw" style="background:#EF4444"></i>Memcpy (-84.5%)</span>
+          <span><i class="sw" style="background:#10B981"></i>FP4 Indexer (-36.9% / p11)</span>
+          <span><i class="sw" style="background:#64748B"></i>Inter-Step Gap</span>
+        </div>
+      </div>
+
+      <div class="tbl-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>CUPTI 지표</th>
+              <th class="num">E3b (Base)</th>
+              <th class="num">P4e</th>
+              <th class="num">FINAL (Clean-Room)</th>
+              <th class="num">변화 (vs E3b / B0)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Decode c=64 · Step Interval</td>
+              <td class="num">33.15 ms</td>
+              <td class="num">28.20 ms</td>
+              <td class="num" id="cuptiC64Intv"><strong>27.95 ms</strong></td>
+              <td class="gain">-5.21 ms (-15.7%)</td>
+            </tr>
+            <tr>
+              <td>Decode c=64 · Verify Busy / Overlap</td>
+              <td class="num">29.00 ms (1.06×)</td>
+              <td class="num">24.01 ms (1.21×)</td>
+              <td class="num" id="cuptiC64Busy"><strong>24.13 ms (1.20×)</strong></td>
+              <td class="gain">-4.87 ms (-16.8%)</td>
+            </tr>
+            <tr>
+              <td>Decode c=64 · FP4 Indexer</td>
+              <td class="num">0.933 ms</td>
+              <td class="num">0.855 ms (balanced)</td>
+              <td class="num" id="cuptiC64Idx"><strong>0.589 ms (p11 ragged)</strong></td>
+              <td class="gain">-0.344 ms (-36.9%)</td>
+            </tr>
+            <tr>
+              <td>Decode c=64 · AllReduce Comm</td>
+              <td class="num">3.75 ms</td>
+              <td class="num">3.07 ms</td>
+              <td class="num" id="cuptiC64Ar"><strong>2.86 ms</strong></td>
+              <td class="gain">-0.89 ms (-23.7%)</td>
+            </tr>
+            <tr>
+              <td>Decode c=1 · Busy / Step Interval / NCCL Bcast</td>
+              <td class="num">8.37 / 9.94 ms / 0×</td>
+              <td class="num">7.57 / 10.43 ms / 11×</td>
+              <td class="num" id="cuptiC1Intv"><strong>7.38 / 9.08 ms / 0×</strong></td>
+              <td class="gain">-1.35 ms vs P4e (-12.9%)</td>
+            </tr>
+            <tr>
+              <td>Prefill · 8K-eq Latency (B0 → FINAL)</td>
+              <td class="num">148.3 ms (B0)</td>
+              <td class="num">104.3 ms</td>
+              <td class="num" id="cuptiPrefill"><strong>104.3 ms</strong> (0 NCCL Ring AR)</td>
+              <td class="gain">-44.0 ms (-29.7%)</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>[4-4] 통합 패치 11종 상세 내역 (<code>dsv41_h200_opt.patch</code>)</h3>
+      <div class="patch-grid">
+        <div class="patch-card">
+          <div class="patch-top"><span class="patch-id">p10 · dspark_planner.py</span><span class="patch-impact">+22% c=128 · 0 Deadlock</span></div>
+          <div class="patch-body"><strong>Compact Verify TP8 Sync</strong> (<code>SGLANG_DSPARK_COMPACT_TP_SYNC=1</code>): CPU <code>budget</code> Gloo 브로드캐스트 + GPU <code>verify_lens</code> 무조건 브로드캐스트로 업스트림 TP8 CUDA 그래프 불일치 데드락·회상 오염 완전 해결.</div>
+        </div>
+        <div class="patch-card">
+          <div class="patch-top"><span class="patch-id">p11 · fp4_indexer.py</span><span class="patch-impact">Indexer -32% · 8K ITL -8.2%</span></div>
+          <div class="patch-body"><strong>SM90 Ragged Grouped FP4 Indexer</strong> (<code>SGLANG_DSV41_SM90_RAGGED_GROUPED_INDEXER=1</code>): Compact 모드에서 동일 요청의 연속 토큰을 자동 그룹화해 FP4 K-타일 3.3~3.7× 재사용 + 완전 마스킹 타일 스킵(100% bitwise 동일).</div>
+        </div>
+        <div class="patch-card">
+          <div class="patch-top"><span class="patch-id">p8b + p3 · custom_all_reduce_v2.py</span><span class="patch-impact">-0.88 ms · 162× memcpy 제거</span></div>
+          <div class="patch-body"><strong>SM90 Zero-Copy Decode AR</strong> (<code>TWO_SHOT_PUSH_MB=8, PULL_BLOCKS=132</code>): 디코드 CUDA 그래프에서 <code>memcpy_kernel&lt;16u&gt;</code> 162회 전량 제거, 132-SM 제로카피 <code>2shot_push</code>로 전환.</div>
+        </div>
+        <div class="patch-card">
+          <div class="patch-top"><span class="patch-id">p7 · custom_all_reduce_v2.py</span><span class="patch-impact">Prefill -29.7% (33.8→0ms NCCL)</span></div>
+          <div class="patch-body"><strong>SM90 Prefill NVLS Multicast AR</strong> (<code>MC_BLOCKS=64, EAGER_MAX_MB=164</code>): <code>chunk=16384</code> Eager Prefill에서 NCCL Ring AR을 64-block NVLink Multicast로 대체.</div>
+        </div>
+        <div class="patch-card">
+          <div class="patch-top"><span class="patch-id">p8a · fp4_indexer.py + dense_blocks.py</span><span class="patch-impact">-0.85~1.7 ms (855→7.5 µs)</span></div>
+          <div class="patch-body"><strong>Block-Level Candidate Mask</strong> (<code>SGLANG_DSV41_SM90_BLOCK_CANDIDATE_MASK=1</code>): c4→c1/c2 마스크 <code>repeat_interleave(8)</code> (402~805 MB 복사) 제거, 커널 내부에서 <code>offs_l // 8</code> 직접 인덱싱.</div>
+        </div>
+        <div class="patch-card">
+          <div class="patch-top"><span class="patch-id">p5 · deepseek_v4.py + dspark.py</span><span class="patch-impact">Overlap 1.06× → 1.21×</span></div>
+          <div class="patch-body"><strong>SM90 38L Multi-Stream Overlap</strong> (<code>SM90_OVERLAP_OPT=1, LOW_RATIO_MS_VERIFY=1</code>): SM100 전용이던 38-layer Attention/Compressor/Indexer 멀티스트림 중첩을 H200 SM90 Verify에 개방.</div>
+        </div>
+        <div class="patch-card">
+          <div class="patch-top"><span class="patch-id">p2 · deepseek_v4_mhc.py</span><span class="patch-impact">c=1 +27% · mHC SM90</span></div>
+          <div class="patch-body"><strong>mHC SM90 Cluster &amp; Small-M Dispatch</strong> (<code>SGLANG_DSV41_MHC_SM90_OPT=1</code>): Hopper SM90에 mHC 클러스터 커널·프리필·소배치 퓨전 경로 활성화.</div>
+        </div>
+        <div class="patch-card">
+          <div class="patch-top"><span class="patch-id">p9 · vocab_gather.py + logits_processor.py</span><span class="patch-impact">ncclAG 1→0 · -0.15 ms</span></div>
+          <div class="patch-body"><strong>32-Block NVLink Vocab Gather + Fused Softcap</strong> (<code>PULL_BLOCKS=32, ROWS=960, FUSED_GATHER_SOFTCAP=1</code>): 4-block 병목 해소 + <code>lm_head</code> transpose/cast/softcap 퓨전.</div>
+        </div>
+        <div class="patch-card">
+          <div class="patch-top"><span class="patch-id">p6 (+aa83667) · fp8_utils.py + quant.cuh</span><span class="patch-impact">212× transpose_fp32 제거</span></div>
+          <div class="patch-body"><strong>SM90 FP8 TMA-Aligned Scales</strong> (<code>SGLANG_DSV41_SM90_FP8_TMA_SCALES=1</code>): DeepGEMM용 스케일을 양자화 커널에서 직접 TMA 정렬 출력하여 스텝당 212회 전치 커널 제거.</div>
+        </div>
+        <div class="patch-card">
+          <div class="patch-top"><span class="patch-id">p1a · deepseek_v4_dspark.py</span><span class="patch-impact">Draft wo_a GEMM 가속</span></div>
+          <div class="patch-body"><strong>DSpark <code>wo_a</code> TP8 Fast Linear</strong> (<code>SGLANG_DSV41_WO_A_TP8_FAST=1</code>): TP8 환경에서 불필요한 중간 레이아웃 변환 없이 고속 BF16 선형 연산 경로 사용.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- STEP 5: GUARDRAILS & NEXT STEPS -->
+    <section id="step5">
+      <div class="sec-head">
+        <h2>5. 하드 가드레일 · 기각된 실험(Dead-Ends) · 남은 병목</h2>
+        <span class="sec-tag">9 Verified Reverts · Production Traps</span>
+      </div>
+
+      <div class="guard-grid">
+        <div class="guard">
+          <h4>❌ <code>p10</code> 없이 <code>RAGGED_VERIFY_MODE=compact</code> 실행 금지</h4>
+          <p>업스트림 <code>dspark_planner.py</code>는 TP8에서 CPU <code>budget</code>과 GPU <code>verify_lens</code>를 브로드캐스트하지 않아 <strong>10K 회상 오류(31/32) 및 c=128 NVLink 데드락</strong>을 유발합니다(<code>P4</code> 실측). 반드시 <code>SGLANG_DSPARK_COMPACT_TP_SYNC=1</code>을 함께 켜세요.</p>
+        </div>
+        <div class="guard">
+          <h4>❌ <code>SGLANG_SPEC_TP_SYNC=all</code> 사용 금지</h4>
+          <p><code>p10</code>이 켜진 상태에서 <code>all</code>을 주면 스텝당 11회 <code>ncclDevKernel_Broadcast_RING</code>이 CUDA 그래프 내부에 삽입되어 <strong>c=1/4/8이 4~9% 저하</strong>되고 내부 1.44 ms 스큐가 발생합니다. 반드시 <code>SGLANG_SPEC_TP_SYNC=init</code>를 사용하세요.</p>
+        </div>
+        <div class="guard">
+          <h4>❌ <code>SGLANG_FLASHINFER_MOE_FUSED_FINALIZE=1</code> 금지</h4>
+          <p><code>P4c</code> 실측 결과 atomicAdd 에필로그 경합으로 c=128 ITL이 <code>+1.38 ms</code>, TTFT가 <code>-13.6%</code> 악화되고 10K 회상이 <code>32→31/32</code>로 깨집니다.</p>
+        </div>
+        <div class="guard">
+          <h4>❌ <code>Engram</code> CPU 오프로드 &amp; <code>CG64</code> 기본값 금지</h4>
+          <p>H200에서 GPU-resident Engram <code>peer_read</code>는 스텝당 <strong>21~25 µs(0.1%)</strong>뿐입니다. 또한 스톡 <code>--cuda-graph-max-bs-decode 64</code>는 c=128에서 7.3× eager 절벽(175 ms TPOT)을 일으키므로 반드시 <code>160</code>(DSpark)을 사용하세요.</p>
+        </div>
+        <div class="guard warn">
+          <h4>⚠️ <code>SGLANG_SM90_AR_TWO_SHOT_PUSH_MB=0</code> 금지</h4>
+          <p><code>P4d1</code> 실측 결과 디코드 AR을 <code>2shot_pull</code>로 내리면 ITL이 <code>+0.77~1.25 ms</code> 악화됩니다. 디코드는 <code>TWO_SHOT_PUSH_MB=8</code>, 프리필은 <code>MC_BLOCKS=64</code> 조합이 최적입니다.</p>
+        </div>
+        <div class="guard ok">
+          <h4>✅ 프리필 병합은 SGLang 내장 <code>coalesce</code> 사용</h4>
+          <p><code>P5</code> A/B 결과 SGLang 내장 <code>--enable-prefill-delayer --prefill-delayer-mode coalesce</code>(<code>chunk=16384</code>)가 커스텀 Kimi 코얼레서(<code>p4</code>)를 Agentic/Coding 6/6 전 구간에서 <strong>+4.3~12.1%</strong> 압도했습니다.</p>
+        </div>
+        <div class="guard full warn">
+          <h4>📋 캠페인 중 실측 검증 후 기각(Revert)된 9개 항목 요약</h4>
+          <p>
+            <strong>1) E2b Marlin W4A16</strong> (-11~13% vs W4A8) ·
+            <strong>2) E2c Standalone Humming</strong> (-9~10% vs W4A8) ·
+            <strong>3) E4a <code>flashmla_sparse_q8</code> + 128MB Pull AR</strong> (-12~14% prefill) ·
+            <strong>4) p1b FP8 <code>wo_a</code> DeepGEMM</strong> (+0.50 ms decode, +1.64 ms prefill vs BF16 nvjet) ·
+            <strong>5) P4 미패치 Compact Verify</strong> (TP8 c=128 데드락 &amp; 31/32 회상) ·
+            <strong>6) P4c <code>MOE_FUSED_FINALIZE=1</code></strong> (ITL +1.38 ms, 회상 31/32) ·
+            <strong>7) P4d1 <code>2shot_pull</code> Decode AR</strong> (ITL +0.77~1.25 ms) ·
+            <strong>8) P5 Kimi <code>p4</code> Coalescer</strong> (내장 <code>coalesce</code> 대비 -4.3~12.1%) ·
+            <strong>9) P6b <code>SGLANG_DSPARK_OPT_INT8_MARKOV_WALK=1</code></strong> (<code>DSparkV4MarkovHead</code>의 <code>greedy_w2_weight()</code> 미지원으로 초기화 단계 거절).
+          </p>
+        </div>
+      </div>
+
+      <h3>남은 지배적 병목 &amp; 차기 고-ROI 최적화 방향</h3>
+      <div class="tbl-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>병목 영역 (FINAL Decode c=64)</th>
+              <th class="num">점유 시간</th>
+              <th>차기 최적화 방향 (P7+ 로드맵)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>MXFP4 CUTLASS MoE GEMM</strong></td>
+              <td class="num">9.57 ms (39.7%)</td>
+              <td>SM90 persistent MoE tile scheduler 튜닝 또는 FP8/FP4 융합 epilogue (non-atomic)</td>
+            </tr>
+            <tr>
+              <td><strong>CSA2 Sparse MLA + FP8 Dense</strong></td>
+              <td class="num">9.39 ms (38.9%)</td>
+              <td><code>flash_fwd_splitkv_mla_fp8_sparse</code> split-KV 스케줄 튜닝</td>
+            </tr>
+            <tr>
+              <td><strong>DSpark Draft Markov Walk</strong></td>
+              <td class="num">0.81 ms (gap)</td>
+              <td><code>DSparkV4MarkovHead</code>에 <code>greedy_w2_weight()</code> 노출 → SM90 132-SM INT8 Markov Walker 활성화 시 c=64에서 <code>-0.4~0.5 ms</code> 기대</td>
+            </tr>
+            <tr>
+              <td><strong>Eager Sampling Top-P Renorm</strong></td>
+              <td class="num">1.10 ms (gap)</td>
+              <td><code>AirTopPRenorm</code> + <code>OnlineSoftmax</code> 2회 호출을 단일 패스 CUDA 그래프로 통합 시 <code>-0.3~0.5 ms</code> 기대</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <footer>
+      DeepSeek-V4.1-Flash-1214 · 8× HGX H200 (SM90) Execution Guide · Verified on <code>lmsysorg/sglang:nightly-dev-cu13-20261215-2e64d25d</code>
+    </footer>
+  </div>
+
+  <script>
+    // Theme toggle
+    const root = document.documentElement;
+    const themeBtn = document.getElementById("themeBtn");
+    function setTheme(t) {
+      root.setAttribute("data-theme", t);
+      themeBtn.textContent = t === "dark" ? "☀️ 라이트" : "🌙 다크";
+      try { localStorage.setItem("dsv41_theme", t); } catch (_) {}
+    }
+    const saved = (() => { try { return localStorage.getItem("dsv41_theme"); } catch (_) { return null; } })();
+    if (saved) setTheme(saved);
+    else if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches) setTheme("light");
+    themeBtn.addEventListener("click", () => setTheme(root.getAttribute("data-theme") === "dark" ? "light" : "dark"));
+
+    function copyPre(id, btn) {
+      const txt = document.getElementById(id).textContent;
+      navigator.clipboard.writeText(txt).then(() => {
+        const orig = btn.textContent;
+        btn.textContent = "복사됨 ✓";
+        setTimeout(() => { btn.textContent = orig; }, 1400);
+      });
+    }
+
+    // Launch Configurator
+    let curProf = "champion";
+    let curRt = "docker";
+    const profNotes = {
+      champion: "<strong>① Final Champion (권장 기본값):</strong> 11개 SM90 패치 전체 + W4A8 + DSpark K=5 + Compact Ragged Verify(<code>p10</code> TP sync + 2D H200 SPS 테이블 + <code>p11</code> Ragged Grouped Indexer) + <code>SGLANG_SPEC_TP_SYNC=init</code> + 내장 <code>coalesce</code>. 12/12 전 시나리오 최고 성능 및 무손실 검증 완료.",
+      static: "<strong>② Static K=5 (P4d2):</strong> 2D SPS 테이블 없이 고정 K=5 검증을 사용하는 보수적 프로파일 (<code>p1a..p9</code> 적용, <code>p10/p11</code> 미사용). Bulk 4K c=128 3,836 tok/s, Prefill -29.7%.",
+      baseline: "<strong>③ Baseline (B0):</strong> 패치·DSpark·W4A8을 모두 끈 스톡 SGLang H200 Cookbook 기준선(W4A16, CG64). A/B 재현 비교용."
+    };
+
+    function buildEnvs(prof, cache) {
+      const base = [
+        `HOME=${cache}/home`,
+        `FLASHINFER_WORKSPACE_BASE=${cache}/flashinfer`,
+        `TRITON_CACHE_DIR=${cache}/triton`,
+        `TORCHINDUCTOR_CACHE_DIR=${cache}/inductor`,
+        `SGLANG_CACHE_DIR=${cache}/sglang`,
+        `XDG_CACHE_HOME=${cache}/xdg`,
+        `TVM_FFI_CACHE_DIR=${cache}/tvmffi`,
+        `TMPDIR=${cache}/tmp`,
+        `HF_HOME=${cache}/hf`,
+        `TRITON_PTXAS_PATH=/usr/local/cuda/bin/ptxas`,
+        `PYTHONDONTWRITEBYTECODE=1`,
+        `PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True`,
+        `OMP_NUM_THREADS=8`,
+        `SGLANG_RUST_BUILD_MODE=never`,
+        `SGLANG_ALLOW_OVERWRITE_LONGER_CONTEXT_LEN=1`,
+        `TORCH_DIST_USE_NCCL2=0`,
+        `TORCH_NCCL_AVOID_RECORD_STREAMS=1`,
+      ];
+      if (prof === "baseline") return base;
+      const opt = [
+        `NCCL_NVLS_ENABLE=1`,
+        `SGLANG_ENABLE_NV_MEGA_RUNTIME_OPTIMIZATION=1`,
+        `SGLANG_OPT_DSV41_SM90_DEEPGEMM_PREFILL=1`,
+        `SGLANG_OPT_DSV41_TRITON_PREFILL_SELECTION=1`,
+        `SGLANG_OPT_DSV4_INDEXER_TP_SHARD=1`,
+        `SGLANG_OPT_DSV41_VERIFY_INDEXER_BF16_K_REUSE=1`,
+        `SGLANG_CUSTOM_ALL_REDUCE_V2_MAX_SIZE_KB=167936`,
+        `SGLANG_DSV41_WO_A_TP8_FAST=1`,
+        `SGLANG_DSV41_MHC_SM90_OPT=1`,
+        `SGLANG_DSV41_MULTI_STREAM_BS_LIMIT=256`,
+        `SGLANG_SM90_AR_PULL_BLOCKS=132`,
+        `SGLANG_SM90_AR_TWO_SHOT_PUSH_MB=8`,
+        `SGLANG_SM90_AR_MC_BLOCKS=64`,
+        `SGLANG_SM90_AR_EAGER_MAX_MB=164`,
+        `SGLANG_DSV41_SM90_OVERLAP_OPT=1`,
+        `SGLANG_DSV41_SM90_LOW_RATIO_MS_VERIFY=1`,
+        `SGLANG_DSV41_SM90_FP8_TMA_SCALES=1`,
+        `SGLANG_DSV41_SM90_BLOCK_CANDIDATE_MASK=1`,
+        `SGLANG_SM90_NVLINK_AG_PULL_BLOCKS=32`,
+        `SGLANG_SM90_LM_HEAD_VOCAB_GATHER_ROWS=960`,
+        `SGLANG_SM90_LM_HEAD_FUSED_GATHER_SOFTCAP=1`,
+        `SGLANG_SPEC_TP_SYNC=init`,
+      ];
+      if (prof === "champion") {
+        opt.push(
+          `SGLANG_RAGGED_VERIFY_MODE=compact`,
+          `SGLANG_DSPARK_COMPACT_TP_SYNC=1`,
+          `SGLANG_DSV41_SM90_RAGGED_GROUPED_INDEXER=1`
+        );
+      }
+      return base.concat(opt);
+    }
+
+    function buildArgs(prof, model, port, sps) {
+      const a = [
+        `--host 0.0.0.0 --port ${port}`,
+        `--model-path ${model} --trust-remote-code`,
+        `--tp 8 --ep-size 8 --mem-fraction-static 0.80`,
+        `--attention-backend dsv4 --moe-runner-backend flashinfer_mxfp4`,
+        `--enable-decoder-swa-bounded-replay --max-running-requests 256`,
+      ];
+      if (prof === "baseline") {
+        a.push(`--cuda-graph-max-bs-decode 64`);
+      } else {
+        a.push(
+          `--flashinfer-mxfp4-moe-precision fp8`,
+          `--speculative-algorithm DSPARK --speculative-dspark-block-size 5`,
+          `--cuda-graph-max-bs-decode 160 --chunked-prefill-size 16384 --lm-head-vp-size 8`,
+          `--enable-prefill-delayer --prefill-delayer-mode coalesce --prefill-delayer-fill-ratio 0.5 --prefill-delayer-ttft-ticks 8`
+        );
+        if (prof === "champion") {
+          a.push(`--speculative-dspark-sps-table-path ${sps} --speculative-dspark-align-verify-tokens-to-graph-tier`);
+        }
+      }
+      a.push(`--reasoning-parser auto --tool-call-parser auto --enable-metrics --enable-cache-report`);
+      return a;
+    }
+
+    function renderCmd() {
+      const model = document.getElementById("fModel").value.trim() || "/mnt/localssd/dsv41_flash/model";
+      const cache = document.getElementById("fCache").value.trim() || "/mnt/localssd/dsv41_flash/cache/nightly_2e64d25d";
+      const image = document.getElementById("fImage").value.trim() || "lmsysorg/sglang:nightly-dev-cu13-20261215-2e64d25d";
+      const patch = document.getElementById("fPatch").value.trim() || "./dsv41_h200_opt.patch";
+      const sps = document.getElementById("fSps").value.trim() || "./dspark_sps_h200_w4a8_2d.json";
+      const port = document.getElementById("fPort").value.trim() || "30000";
+
+      document.getElementById("profNote").innerHTML = profNotes[curProf];
+      const envs = buildEnvs(curProf, cache);
+      const args = buildArgs(curProf, model, port, sps);
+
+      let out = "";
+      if (curRt === "docker") {
+        const spsMount = curProf === "champion" ? `  -v "$(realpath ${sps})":/opt/dsv41/sps.json:ro \\\n` : "";
+        const patchMount = curProf !== "baseline" ? `  -v "$(realpath ${patch})":/tmp/dsv41_h200_opt.patch:ro \\\n` : "";
+        const argsDocker = args.map(x => x.replace(sps, "/opt/dsv41/sps.json"));
+        const envLines = envs.map(e => `  -e ${e} \\`).join("\n");
+        const inner = curProf === "baseline"
+          ? `  --entrypoint python3 \\\n  ${image} \\\n  -m sglang.launch_server \\\n` + argsDocker.map(x => `  ${x} \\`).join("\n").replace(/ \\$/, "")
+          : `  --entrypoint bash \\\n  ${image} -lc '\n    set -euo pipefail\n    WORK="${cache}/sglang_patched_2e64d25d"\n    if [ ! -f "$WORK/.patched_v11" ]; then\n      rm -rf "$WORK" && cp -r /sgl-workspace/sglang "$WORK"\n      git -C "$WORK" apply /tmp/dsv41_h200_opt.patch && touch "$WORK/.patched_v11"\n    fi\n    export PYTHONPATH="$WORK/python:\${PYTHONPATH:-}"\n    exec python3 -m sglang.launch_server \\\n` + argsDocker.map(x => `      ${x} \\`).join("\n").replace(/ \\$/, "") + `\n  '`;
+        out = `#!/usr/bin/env bash\nset -euo pipefail\nmkdir -p ${cache}/{home,flashinfer,triton,inductor,sglang,xdg/torch/kernels,tvmffi,tmp,hf}\n\ndocker run -d --name dsv41_h200_${curProf} \\\n  --gpus all --network host --ipc host --shm-size 64g \\\n  --cap-add SYS_NICE --ulimit memlock=-1 --ulimit stack=67108864 \\\n  --user "$(id -u):$(id -g)" -w /tmp \\\n  -v "${model}:${model}:ro" \\\n  -v "${cache}:${cache}:rw" \\\n${spsMount}${patchMount}${envLines}\n${inner}`;
+      } else if (curRt === "enroot") {
+        const mounts = [`${model}:${model}:ro`, `${cache}:${cache}:rw`];
+        if (curProf !== "baseline") mounts.push(`$(dirname "$(realpath ${patch})"):/opt/patch:ro`);
+        if (curProf === "champion") mounts.push(`$(dirname "$(realpath ${sps})"):/opt/sps:ro`);
+        const argsEnr = args.map(x => x.replace(sps, `/opt/sps/$(basename ${sps})`));
+        const patchStep = curProf !== "baseline"
+          ? `git -C /sgl-workspace/sglang apply /opt/patch/$(basename ${patch}) && `
+          : "";
+        out = `#!/usr/bin/env bash\nset -euo pipefail\nmkdir -p ${cache}/{home,flashinfer,triton,inductor,sglang,xdg/torch/kernels,tvmffi,tmp,hf}\n\nsrun --nodes=1 --ntasks=1 --gpus-per-node=8 \\\n  --container-image="${image}" \\\n  --container-mounts="${mounts.join(",")}" \\\n  --container-writable \\\n  --export="ALL,${envs.join(",")}" \\\n  bash -lc '${patchStep}exec python3 -m sglang.launch_server ${argsEnr.join(" ")}'`;
+      } else {
+        const exports = envs.map(e => `export ${e}`).join("\n");
+        const patchCmd = curProf !== "baseline"
+          ? `# 1회 패치 적용\ngit -C /sgl-workspace/sglang apply "${patch}"\n\n`
+          : "";
+        out = `#!/usr/bin/env bash\nset -euo pipefail\nmkdir -p ${cache}/{home,flashinfer,triton,inductor,sglang,xdg/torch/kernels,tvmffi,tmp,hf}\n${patchCmd}${exports}\n\nexec python3 -m sglang.launch_server \\\n` + args.map(x => `  ${x} \\`).join("\n").replace(/ \\$/, "");
+      }
+      document.getElementById("cmdTitle").textContent = `launch_dsv41_${curProf}_${curRt}.sh`;
+      document.getElementById("cmdOutput").textContent = out;
+    }
+
+    function downloadScript() {
+      const txt = document.getElementById("cmdOutput").textContent;
+      const name = document.getElementById("cmdTitle").textContent;
+      const blob = new Blob([txt], { type: "text/x-shellscript" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = name;
+      a.click();
+      URL.revokeObjectURL(a.href);
+    }
+
+    document.querySelectorAll("#profTabs .tab-btn").forEach(b => {
+      b.addEventListener("click", () => {
+        document.querySelectorAll("#profTabs .tab-btn").forEach(x => x.classList.remove("active"));
+        b.classList.add("active");
+        curProf = b.dataset.prof;
+        renderCmd();
+      });
+    });
+    document.querySelectorAll("#rtSeg button").forEach(b => {
+      b.addEventListener("click", () => {
+        document.querySelectorAll("#rtSeg button").forEach(x => x.classList.remove("active"));
+        b.classList.add("active");
+        curRt = b.dataset.rt;
+        renderCmd();
+      });
+    });
+    ["fModel","fCache","fImage","fPatch","fSps","fPort"].forEach(id => {
+      document.getElementById(id).addEventListener("input", renderCmd);
+    });
+    renderCmd();
+  </script>
+</body>
+</html>

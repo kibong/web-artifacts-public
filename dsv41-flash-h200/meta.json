@@ -1,0 +1,9 @@
+{
+  "slug": "dsv41-flash-h200",
+  "title": "DeepSeek-V4.1-Flash-1214 (763B / 15.2B) · 8× HGX H200 (SM90) 추론 가속 실행 가이드",
+  "summary": "8× H200 단일 노드 실가중치(510 GB) SGLang + 11-패치 SM90 클린룸 최종 검증: Coding 8T 16K c=128 5.30×(4,010 tok/s, 32/u), Bulk 4K c=128 5.30×(3,393 tok/s, 0% hit), Interactive c=1 2.24×(303 tok/s, TPOT 3.07 ms), Prefill -29.7%, CUPTI Decode Busy -16.8%, GSM8K 98.50% / 28K 16/16 / 3-Cycle Soak 0 Err·Retr + 32/32 Post-Recall",
+  "source": "local",
+  "category": "Serving / H200",
+  "date": "2026-12-15",
+  "icon": "⚡"
+}
