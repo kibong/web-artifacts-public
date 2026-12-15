@@ -1103,6 +1103,20 @@ footer{text-align:center;color:var(--muted);font-size:12.5px;margin-top:28px;pad
               • <b>현재 16 GPU 가동</b>: 양 노드에서 잔여 <code>mcr=False</code> 보정(<code>5L+1MSA ush</code>, <code>PP19 4L</code>, KL 스텝) 마무리 중(~6분 남음). 완료 즉시 <b>2노드 16×B200 <code>moe_expert_chunk_recompute=False</code> 8-MB 풀스택 E2E ABBA</b>(<code>c16/c4/c1</code> × 혼합/초단문) 착수 예정.
             </td>
           </tr>
+          <tr>
+            <td class="num">04:00</td>
+            <td><span class="pill pill-ok">170초 목표권 입증</span> <code>mcr=False</code> 전 스테이지 완료 &amp; 120노드 <code>191.9s (VPP1) → 169.4s</code></td>
+            <td>
+              • <b><code>moe_expert_chunk_recompute=False</code> 14개 전체 스테이지 보정 완료 (전 구성 <code>check_val</code> 비트 일치)</b>:<br/>
+              &nbsp;&nbsp;- <b><code>5L+2MSA</code> 초단문 (<code>c1+mcrOFF</code>, offload 유지)</b>: <b><code>1877.7 ms/MB</code></b> (<code>fwd 598.1 / bwd 1279.7</code>, <code>1F1B 185.9s</code>, <code>pk 74.0/109.1G</code>) — 기준선 <code>2257.3ms</code> 대비 <b><code>-379.6 ms/MB (-16.8%)</code></b>.<br/>
+              &nbsp;&nbsp;- <b><code>5L+2MSA</code> 초단문 (<code>c16+mcrOFF</code>)</b>: <code>1920.9 ms/MB (-195.7ms, -9.25%)</code>; <b><code>5L+1MSA</code> 초단문 (<code>c4+mcrOFF</code>)</b>: <code>1865.8 ms/MB</code> (<code>pk 63.5/100.5G</code>).<br/>
+              &nbsp;&nbsp;- <b><code>PP19 4L+CE</code> 혼합 (<code>c4+mcrOFF + no_offload</code>)</b>: <b><code>2068.7 ms/MB (-146.9ms, -6.6%, pk 62.7/91.9G)</code></b>; <b><code>5L+2MSA</code> 혼합 KL 스텝 (<code>c4+mcrOFF</code>)</b>: <b><code>2431.0 ms/MB</code></b> (기준선 KL <code>2723.0ms</code> 대비 <b><code>-292.0 ms/MB, -10.7%</code></b>, <code>pk 66.1/103.1G</code>).<br/>
+              • <b>최종 B200 실측 기반 120노드 PP20 이산 이벤트 1F1B 재계산 (<code>Et*4|t*5×18|t*4L</code> + Tier-1 + <code>c4</code> + <code>mcr=False</code>)</b>:<br/>
+              &nbsp;&nbsp;- <b>VPP=1 단독</b>: 혼합 SFT <b><code>208.5s</code></b>(평균 활성 <code>154.9s</code>), 초단문 SFT <b><code>191.9s</code></b>(평균 활성 <code>150.8s</code>) — 현행 <code>371.5s</code> 대비 <b><code>-163 ~ -180s (1.78× ~ 1.94×)</code></b>.<br/>
+              &nbsp;&nbsp;- <b>Wave 3 W-overlap (버블 <code>21~26% → 11%</code>) 결합 시</b>: 초단문 <b><code>169.4s</code></b>, 혼합 <b><code>174.0s</code></b>로 <b>170초/스텝 목표권 도달</b>을 B200 하드웨어 실측으로 입증.<br/>
+              • <b>현재 16 GPU 가동</b>: 2노드 16×B200 <code>moe_expert_chunk_recompute=False</code> 8-MB 풀스택 E2E ABBA(9개 런) 실행 중 — 1·2번 완료(<code>A1_base 29.25s</code> vs <code>B1_opt_c16_mcrON 25.95s [-11.3%]</code>, <code>retries=0</code>, <code>loss</code> 6자리 일치), 현재 3번 <code>B2_opt_c16_mcrOFF_mix</code> 진행 중.
+            </td>
+          </tr>
         </tbody>
       </table>
     </div>
