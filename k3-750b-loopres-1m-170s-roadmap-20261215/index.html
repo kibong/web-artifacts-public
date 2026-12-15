@@ -880,11 +880,11 @@ footer{text-align:center;color:var(--muted);font-size:12.5px;margin-top:28px;pad
           </tr>
           <tr>
             <td><b>비채택 확인 (정직 보고)</b></td>
-            <td><code>PERF_MSA_KERNEL=own</code><br/><code>HJ_EDGE_LAYOUT=1</code></td>
-            <td>1M CP8 4×256K 장문 &amp; 256×4K 단문 패킹</td>
-            <td class="num muted"><code>236.37 → 236.53 ms</code><br/>(노이즈 ±0.1 ms, 유의미 가속 없음)</td>
-            <td class="num muted">변화 없음</td>
-            <td>정합성 일치하나 이득 없어 필수 권장 목록에서 제외</td>
+            <td><code>PERF_MSA_KERNEL=own</code>, <code>HJ_EDGE_LAYOUT=1</code><br/><code>MEGATRON_MSA_CP_KV_ASYNC=1</code><br/><code>MSA_BWD_TASK_INTERLEAVE=1</code></td>
+            <td>8×B200 1M CP=8 (단일노드 NVLink, 4×256K &amp; 256×4K, 일반 &amp; KL 스텝)</td>
+            <td class="num muted"><code>own/edge</code>: <code>236.37 → 236.53 ms</code> (±0.1 ms)<br/><code>CP_KV_ASYNC</code>: 일반 <code>+15.4 ms</code> / KL <code>+150.3 ms</code> 느려짐<br/><code>TASK_INTERLEAVE</code>: <code>+29.0 ms</code> 느려짐</td>
+            <td class="num muted"><code>CP_KV_ASYNC</code>만 <code>-4.0 GiB</code> 절감 (속도 역전)</td>
+            <td>정합성 일치하나 단일노드 NVLink CP=8에서 속도 이득 없음 → 2노드 IB CP=16 전용으로 분류, CP=8 권장 목록 제외</td>
           </tr>
         </tbody>
       </table>
@@ -939,6 +939,15 @@ footer{text-align:center;color:var(--muted);font-size:12.5px;margin-top:28px;pad
               • <b>Patch 8 (SWA CP=8 Halo Fold 일반화 — 대형 발굴)</b>: 8×B200 1M CP=8 전 3종 분포에서 <b>100% int16 비트 일치(<code>diff=0.00e+00</code>)</b> 및 <code>PERF_SWA_FOLD=verify</code> 전 랭크 통과. 혼합 SFT 기준 <b><code>37.95 → 12.46 ms (+67.2%, 3.05×)</code> · HBM <code>-5.19 GiB</code></b>, 단문 256×4K 기준 <b><code>124.68 → 44.29 ms (+64.5%)</code> · HBM <code>-19.75 GiB</code></b> (5L 스테이지×80MB 기준 <b><code>-12.9s ~ -39.1s/step</code></b> 절감; <code>ASYNC=both</code>는 대량 halo에서 <code>ASYNC=off</code>보다 소폭 느려 <code>FOLD=on + ASYNC=off</code> 채택).<br/>
               • <b>True Chunked MoE EP=8 1M 재스윕 (<code>EXAONE_L1_220_ENABLE=1</code>)</b>: 기준선(<code>16/131K, replay=1</code>) <b><code>340.1 ms</code></b> → 동일 청크 <code>replay2+ep_opt+hjfast</code> <b><code>285.4 ms (-16.1%, -54.7 ms/L, 추가 HBM 0 GiB)</code></b> → <code>chunks=2/393K</code> <b><code>253.4 ms (-25.5%, -86.7 ms/L, +12.8 GiB)</code></b> (5L×80MB 기준 <b><code>-21.9s ~ -34.7s/step</code></b>, 전 구성 <code>y_diff=0.0, dx_rel=0.0</code>).<br/>
               • <b>Patch 6 구현 &amp; MSA 정합성 정밀 점검 중</b>: 후반 스테이지(<code>PP19</code>) 선택적 recompute 생략 구현 및 3개 레포 <code>git apply --check</code> 통과. 한편 8-GPU <code>MinimaxSparseAttention</code> CP=8 통합 테스트 중 ① <code>PERF_MSA_RETAIN=auto</code> + <code>MEGATRON_MSA_CP_KV_ASYNC=1</code> 조합 시 <code>_arrival.ensure_all()</code> 누락 버그를 조기 포착해 <code>flash_msa.py</code> 3줄 패치 완료, ② <code>norm_p12</code>에서 <code>y_max_diff=0.0</code>이나 <code>dx_rel_l2=0.825</code>가 관찰되어 현재 4-way 단일 플래그 원인 분리 ablation 실행 중(원인 완전 해소 전까지 Patch 1/2 통합 E2E 배포 보류 원칙 준수).
+            </td>
+          </tr>
+          <tr>
+            <td class="num">21:00</td>
+            <td><span class="pill pill-blue">진행 중</span> 2노드 16GPU E2E ABBA</td>
+            <td>
+              • <b>MSA <code>dx</code> 편차 원인 100% 규명 (Patch 1·2 무결함 확정)</b>: <code>CUDA_LAUNCH_BLOCKING=1</code> 역추적 결과 <code>test_msa_patch7_cp8.py</code> 단일 테스트 스크립트가 RoPE freqs 길이를 <code>max_seqlen(262K)</code> 대신 <code>S_loc(131K)</code>로 넘겨 <code>tex.fused_rope_forward</code>가 인접 메모리를 OOB 읽기하던 테스트 버그로 판명(수정 완료). Patch 1·2 자체는 무결함 확인.<br/>
+              • <b>Patch 7 (<code>CP_KV_ASYNC</code> / <code>TASK_INTERLEAVE</code>) CP=8 정직 판정</b>: 8×B200 단일노드 NVLink CP=8 실측 결과 <code>MEGATRON_MSA_CP_KV_ASYNC=1</code>은 HBM <code>-4.0 GiB</code> 절감 대신 일반 <code>556.1 → 571.6 ms (+15.4 ms)</code>, KL <code>686.8 → 837.2 ms (+150.3 ms)</code> 느려지고, <code>MSA_BWD_TASK_INTERLEAVE=1</code>도 <code>+29.0 ms</code> 느려져 CP=8 비권장 확정.<br/>
+              • <b>2노드 16×B200 750B-폭 1M LoopRes (<code>PP=2, CP=8, EP=8, k=2</code>) 전체 스택 E2E ABBA 본 측정 가동</b>: 1번 런 기준선(<code>A1_base_long_norm</code>, <code>chunks=16/131K</code>) 0 OOM·0 NaN·<code>tied_drift=0.0</code> 클린 완료 — <b><code>mean=36.27s/step</code></b> (4MB), <code>loss=26.339 / 26.345</code>, <code>PP0=134.1/142.6 GiB</code>, <code>PP1=153.7/158.3 GiB</code>. 현재 2번 런 <code>B1_opt_long_norm</code>(Patch 1~5+8 + <code>chunks=2/393K</code>) 16 GPU 100% 가동 중(PP0 실사용 HBM ~109 GiB, 기준선 대비 <code>-33 GiB</code> 관측). 이어서 <code>+Patch 6</code>(후반 재계산 생략), ABBA 대칭 <code>A2</code>, 혼합 SFT 2런, KL 스텝 2런까지 총 8런 순차 실행.
             </td>
           </tr>
         </tbody>
