@@ -1198,6 +1198,16 @@ footer{text-align:center;color:var(--muted);font-size:12.5px;margin-top:28px;pad
               &nbsp;&nbsp;- 중간 교차 확인(step 26~29): 동일 시드 26~29번째 옵티마이저 업데이트 후에도 Baseline vs 30스텝 Tier-1 ON <code>lm_loss</code>가 <b><code>13.17153 / 13.16970 / 13.17174</code> 5자리 완전 일치</b> 및 <b><code>-11.5% ~ -15.2%</code></b> 지속 가속 확인.
             </td>
           </tr>
+          <tr>
+            <td class="num">08:00</td>
+            <td><span class="pill pill-ok">8억 토큰 수렴 일치 임박</span> <code>Baseline</code> 50스텝 완료 &amp; <code>Tier-1 ON</code> 39/50 스텝 순항</td>
+            <td>
+              • <b>50스텝(각 4억 토큰, 총 8억 토큰) 장기 수렴 궤적 일치성 검증 진행 현황 (2노드 16×B200, <code>8 MBs</code>, <code>kl_interval=10</code>, <code>long→mixed→ush</code>)</b>:<br/>
+              &nbsp;&nbsp;- <code>parity50_base_OFF</code> <b>50/50 스텝 클린 완료</b> (<code>retries=0</code>, <code>drift=0.0</code>, <code>PP0 100.5/113.3G</code>, <code>PP1 106.4/117.3G</code>).<br/>
+              &nbsp;&nbsp;- <code>parity50_tier1_ON</code> 현재 <b>39/50 스텝</b> 순항 중(~4.5분 후 완료 예정): <code>long 26.6s / mixed 25.8s / ush 22.8s</code> (기준선 대비 <b><code>-10.7% ~ -15.3%</code> 지속 가속</b>), <code>PP0</code> reserved <b><code>114.8G</code></b> · <code>PP1</code> reserved <b><code>112.9G</code></b> (step 9~38 <b>30스텝 연속 <code>+0.00 GiB</code> 완전 무누수</b>), <code>retries=0</code>, <code>drift=0.0</code>.<br/>
+              &nbsp;&nbsp;- <b>35~38스텝 누적 수렴 일치 확인</b>: step 35 <code>13.16994 vs 13.16994</code>(5자리 일치), step 38 <code>13.17088 vs 13.17087</code>(<code>1e-5</code> BF16 반올림 오차 내 완벽 추적). 완료 즉시 최종 야간 종합 요약표·패치 무결성 최종 점검·GPU 클린 반환으로 마무리 예정.
+            </td>
+          </tr>
         </tbody>
       </table>
     </div>
