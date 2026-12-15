@@ -848,11 +848,11 @@ footer{text-align:center;color:var(--muted);font-size:12.5px;margin-top:28px;pad
           </tr>
           <tr>
             <td><b>Patch 8 (신규 발굴): SWA CP=8 Halo Fold 일반화</b><br/><code>Megatron-LM.patch</code> (<code>08_swa_cp8...</code>)</td>
-            <td><code>PERF_SWA_GENERALIZE=1</code><br/><code>PERF_SWA_FOLD=on</code><br/>(<code>PERF_SWA_ASYNC=off</code> 권장)</td>
-            <td>8×B200 <code>CP=8</code> 1M THD (<code>window=4096, Hkv=8, D=128</code>), 98층 중 74개 SWA 레이어 대상 3종 분포</td>
-            <td class="num ok">장문 4×256K: <b><code>6.64 → 4.66 ms</code> (+29.9%)</b><br/>혼합 SFT: <b><code>37.95 → 12.46 ms</code> (+67.2%, 3.05×)</b><br/>단문 256×4K: <b><code>124.68 → 44.29 ms</code> (+64.5%, 2.81×)</b></td>
-            <td class="num ok">혼합 SFT: <b><code>8.31 → 3.13 GiB</code> (-5.19 GiB)</b><br/>단문 256×4K: <b><code>28.25 → 8.50 GiB</code> (-19.75 GiB)</b></td>
-            <td>전 6종 모드×3분포 <b>100% int16 비트 일치</b> (<code>diff=0.00e+00</code>), 내장 <code>PERF_SWA_FOLD=verify</code> 전 랭크 PASS</td>
+            <td><code>PERF_SWA_GENERALIZE=1</code><br/><code>PERF_SWA_FOLD=on</code><br/><code>PERF_SWA_ASYNC=both</code></td>
+            <td>8×B200 <code>CP=8</code> 1M THD, <b>실학습 동일 <code>window=127, Hkv=8, D=128</code></b> (98층 중 74개 SWA 대상 4종 분포)</td>
+            <td class="num ok">장문 4×256K: <code>2.85 → 2.10 ms</code> (<b>+26.3%</b>)<br/>혼합 SFT: <code>7.29 → 4.26 ms</code> (<b>+41.5%</b>)<br/>단문 256×4K: <code>10.16 → 6.01 ms</code> (<b>+40.8%</b>)<br/>초단문 2048×512: <b><code>56.19 → 23.18 ms</code> (+58.7%, 2.42×)</b></td>
+            <td class="num ok">장문·혼합: 추가 HBM <code>0.0 GiB</code><br/>초단문 2048×512: <b><code>14.18 → 4.97 GiB</code> (-9.21 GiB)</b></td>
+            <td>전 5종 모드×4분포 <b>100% int16 비트 일치</b> (<code>diff=0.00e+00</code>), 내장 <code>PERF_SWA_FOLD=verify</code> 전 랭크 PASS</td>
           </tr>
           <tr>
             <td><b>Patch 6: 후반 스테이지 선택적 Recompute 생략</b><br/><code>Megatron-LM.patch</code></td>
@@ -956,6 +956,16 @@ footer{text-align:center;color:var(--muted);font-size:12.5px;margin-top:28px;pad
             <td>
               • <b>중요 운영 교훈 (v2 E2E 실측)</b>: <code>A1</code>과 <code>B1</code>의 <code>lm_loss</code>가 <code>26.338664 / 26.344669</code>로 소수 6자리까지 완전 일치하고 <code>tied_drift=0.0</code>, <code>[ep-fc2-out] direct=32/32</code>(100% 적중)을 확인했으나, <code>DP=1</code> 비샤딩 FP32 옵티마이저(+40 GiB) 환경에서 <code>chunks=2(+12.8G) + RETAIN=12G + MIN_INFLIGHT=2(+6G)</code>를 동시 투입하면 <code>PP1</code>이 <code>158.3 GiB</code> 한계에 도달해 <code>expandable_segments</code> OOM 재시도가 <code>137 → 213회</code>로 급증하며 오히려 <code>36.3 → 42.4s</code>로 역전되고, 전 레이어 recompute 생략(<code>B2</code>)은 <code>158.9 GiB</code>에서 OOM 발생 → <b>120노드 실전에서도 여유 HBM을 확인한 뒤 <code>chunks=2</code>·<code>RETAIN</code> 예산을 단계적으로 올릴 것</b>(HBM 한계 부근에서는 <code>chunks=16</code> 0-HBM 스택이 안전).<br/>
               • <b>E2E ABBA v3 (120노드 DP=6 동등 HBM · <code>num_alloc_retries=0</code> 계측) 가동</b>: 2노드 벤치마크를 zero-extra-HBM in-place BF16 SGD로 보정해 10런 본 측정 착수. 1번 기준선 <code>A1_base_long</code> 클린 완료 — <b><code>retries=0</code></b>, <code>step1=23.84s / step2=17.10s</code> (<code>mean=20.47s</code>), <code>loss=26.338664 / 26.344669</code>, <code>PP0=104.3/112.8 GiB</code>, <code>PP1=105.8/116.1 GiB</code>, <code>tied_drift=0.0</code>. 현재 2번 런 <code>B1_opt_c16_long</code>(0-HBM 전체 패치 스택) 16 GPU 100% 가동 중 — 실시간 관측 HBM <b><code>PP0 ~97.6 GiB (-15.2 GiB)</code>, <code>PP1 ~87.5 GiB (-28.6 GiB)</code></b>로 대폭 절감 확인. 이어서 <code>chunks=2</code>, <code>Patch 6 SWA-only</code>, 혼합 SFT 3런, KL 2런까지 순차 완주 예정.
+            </td>
+          </tr>
+          <tr>
+            <td class="num">22:00</td>
+            <td><span class="pill pill-ok">정합성·재보정</span> Patch 1·2 9자리 일치 &amp; Patch 8 <code>w=127</code></td>
+            <td>
+              • <b>Patch 1·2 8×B200 CP=8 <code>MinimaxSparseAttention</code> 최종 정합성 확정</b>: RoPE 길이 수정 후 재검증 결과 <code>peak_fwd 58.68 → 30.42 GiB (-28.26 GiB)</code>, <code>peak_bwd 60.49 → 32.57 GiB (-27.92 GiB)</code>, <b><code>y_max_diff=0.0</code>(비트 일치)</b>, <b><code>wgrad_rel_diff=1.64e-9</code>(소수 9자리 일치)</b> 달성 (KL 스텝 <code>kl_p12</code> 마무리 실행 중).<br/>
+              • <b>Patch 8 실학습 동일 <code>window=127</code> 정직 재측정 완료</b>: 실학습 <code>layerwise_window_size=127</code> 확인 후 4종 분포 재측정 완료 — 전 분포 100% int16 비트 일치(<code>diff=0.00</code>), <code>PERF_SWA_ASYNC=both</code>가 전 분포 최우위(장문 <code>+26.3%</code>, 혼합 SFT <code>+41.5%</code>, 단문 256×4K <code>+40.8%</code>, 초단문 2048×512 <b><code>56.19 → 23.18 ms (+58.7%, -13.4s/step)</code> · HBM <code>-9.21 GiB</code></b>). 앞선 <code>window=4096</code> 환산치를 상단 요약표에서 <code>window=127</code> 실측치로 정정 반영.<br/>
+              • <b>2노드 16×B200 E2E v3 핵심 판정</b>: <b>0-HBM 스택(<code>B1_opt_c16</code>, <code>chunks=16/131K</code>)</b>이 <code>mean=19.04s (step2=16.21s, -7.0%)</code>, <code>PP1 HBM 105.8 → 95.5 GiB (-10.3 GiB)</code>, <code>loss=26.338664/26.344669</code>(6자리 일치), <code>retries=0</code>으로 <code>chunks=2/393K</code>(<code>19.57s, PP1 108.4 GiB</code>)보다 속도와 HBM 모두 우위 확인.<br/>
+              • <b>현재 16 GPU 가동</b>: 노드 A에서 실제 120노드 PP20의 4종 핵심 스테이지(<code>5L+2MSA</code>, <code>5L+1MSA</code>, <code>4L+1MSA+CE</code>, <code>3L+1MSA+CE</code>, <code>window=127</code>) 직접 하드웨어 보정 실행 중, 노드 B에서 KL 스텝 Patch 1·2 검증 마무리 중. 완료 즉시 <code>window=127</code> 기준 2노드 16×B200 최종 E2E ABBA 및 10스텝 장기 안정성 테스트 진입 예정.
             </td>
           </tr>
         </tbody>
