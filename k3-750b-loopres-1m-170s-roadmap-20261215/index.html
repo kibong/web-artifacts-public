@@ -950,6 +950,14 @@ footer{text-align:center;color:var(--muted);font-size:12.5px;margin-top:28px;pad
               • <b>2노드 16×B200 750B-폭 1M LoopRes (<code>PP=2, CP=8, EP=8, k=2</code>) 전체 스택 E2E ABBA 본 측정 가동</b>: 1번 런 기준선(<code>A1_base_long_norm</code>, <code>chunks=16/131K</code>) 0 OOM·0 NaN·<code>tied_drift=0.0</code> 클린 완료 — <b><code>mean=36.27s/step</code></b> (4MB), <code>loss=26.339 / 26.345</code>, <code>PP0=134.1/142.6 GiB</code>, <code>PP1=153.7/158.3 GiB</code>. 현재 2번 런 <code>B1_opt_long_norm</code>(Patch 1~5+8 + <code>chunks=2/393K</code>) 16 GPU 100% 가동 중(PP0 실사용 HBM ~109 GiB, 기준선 대비 <code>-33 GiB</code> 관측). 이어서 <code>+Patch 6</code>(후반 재계산 생략), ABBA 대칭 <code>A2</code>, 혼합 SFT 2런, KL 스텝 2런까지 총 8런 순차 실행.
             </td>
           </tr>
+          <tr>
+            <td class="num">21:30</td>
+            <td><span class="pill pill-blue">진행 중</span> 2노드 16GPU E2E ABBA v3 (0-Retry)</td>
+            <td>
+              • <b>중요 운영 교훈 (v2 E2E 실측)</b>: <code>A1</code>과 <code>B1</code>의 <code>lm_loss</code>가 <code>26.338664 / 26.344669</code>로 소수 6자리까지 완전 일치하고 <code>tied_drift=0.0</code>, <code>[ep-fc2-out] direct=32/32</code>(100% 적중)을 확인했으나, <code>DP=1</code> 비샤딩 FP32 옵티마이저(+40 GiB) 환경에서 <code>chunks=2(+12.8G) + RETAIN=12G + MIN_INFLIGHT=2(+6G)</code>를 동시 투입하면 <code>PP1</code>이 <code>158.3 GiB</code> 한계에 도달해 <code>expandable_segments</code> OOM 재시도가 <code>137 → 213회</code>로 급증하며 오히려 <code>36.3 → 42.4s</code>로 역전되고, 전 레이어 recompute 생략(<code>B2</code>)은 <code>158.9 GiB</code>에서 OOM 발생 → <b>120노드 실전에서도 여유 HBM을 확인한 뒤 <code>chunks=2</code>·<code>RETAIN</code> 예산을 단계적으로 올릴 것</b>(HBM 한계 부근에서는 <code>chunks=16</code> 0-HBM 스택이 안전).<br/>
+              • <b>E2E ABBA v3 (120노드 DP=6 동등 HBM · <code>num_alloc_retries=0</code> 계측) 가동</b>: 2노드 벤치마크를 zero-extra-HBM in-place BF16 SGD로 보정해 10런 본 측정 착수. 1번 기준선 <code>A1_base_long</code> 클린 완료 — <b><code>retries=0</code></b>, <code>step1=23.84s / step2=17.10s</code> (<code>mean=20.47s</code>), <code>loss=26.338664 / 26.344669</code>, <code>PP0=104.3/112.8 GiB</code>, <code>PP1=105.8/116.1 GiB</code>, <code>tied_drift=0.0</code>. 현재 2번 런 <code>B1_opt_c16_long</code>(0-HBM 전체 패치 스택) 16 GPU 100% 가동 중 — 실시간 관측 HBM <b><code>PP0 ~97.6 GiB (-15.2 GiB)</code>, <code>PP1 ~87.5 GiB (-28.6 GiB)</code></b>로 대폭 절감 확인. 이어서 <code>chunks=2</code>, <code>Patch 6 SWA-only</code>, 혼합 SFT 3런, KL 2런까지 순차 완주 예정.
+            </td>
+          </tr>
         </tbody>
       </table>
     </div>
