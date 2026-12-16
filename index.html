@@ -134,6 +134,7 @@
         <option value="Serving / B200">Serving / B200</option>
         <option value="Serving / B300">Serving / B300</option>
         <option value="Serving / H200">Serving / H200</option>
+        <option value="Serving / SGLang">Serving / SGLang</option>
         <option value="Training / 1M LoopRes">Training / 1M LoopRes</option>
         <option value="Training / 1M Optimization">Training / 1M Optimization</option>
     </select>
@@ -144,9 +145,18 @@
       <button type="button" class="pill" data-filter-source="local">Local HTML</button>
   </div>
 
-  <p class="count" id="count">총 10개 아티팩트</p>
+  <p class="count" id="count">총 11개 아티팩트</p>
 
   <section class="list" id="list">
+  <article class="card" data-source="local" data-category="Serving / SGLang" data-search="k3-serving-cookbook-261217 261217 k-exaone 3.0 (k3) 서빙 cookbook — 최신 통합판 (v0.5.23.k3.261217) 최신 이미지 ghcr.io/lg-ai-exaone-lab/sglang:v0.5.23.k3.261217 (k3_dev @ 9188e6c13f 내장, pr #92·#74·#91·#89·#88·#95 머지 완료) 기반 2-part 통합판: 1.1 상황 선택을 30b/750b × w/·w/o drafter 4카드로 단순화(loopres·mxfp8 자동 감지), ced tail=512 기본 포함, gpu(b200/h200)·fp8 kv 선택 유지, compact index-k(bf16 65b 기본 on·fp8 33b opt-in) 반영. local html serving / sglang 2026-12-17">
+    <div class="card-top">
+      <span class="badge badge-local">Local HTML</span>
+      <span class="badge badge-cat">Serving / SGLang</span>
+      <span class="date">2026-12-17</span>
+    </div>
+    <a class="card-title" href="./k3-serving-cookbook-261217/">🍳 261217 K-EXAONE 3.0 (K3) 서빙 Cookbook — 최신 통합판 (v0.5.23.k3.261217)</a>
+    <p class="card-summary">최신 이미지 ghcr.io/lg-ai-exaone-lab/sglang:v0.5.23.k3.261217 (k3_dev @ 9188e6c13f 내장, PR #92·#74·#91·#89·#88·#95 머지 완료) 기반 2-Part 통합판: 1.1 상황 선택을 30B/750B × w/·w/o Drafter 4카드로 단순화(LoopRes·MXFP8 자동 감지), CED tail=512 기본 포함, GPU(B200/H200)·FP8 KV 선택 유지, Compact Index-K(BF16 65B 기본 ON·FP8 33B opt-in) 반영.</p>
+  </article>
   <article class="card" data-source="local" data-category="Serving / B200" data-search="dsv41-flash-b200 deepseek-v4.1-flash-1214 (763b) · 8× hgx b200 추론 최적화 실행 가이드 8×b200 실가중치(wave 0 – wave 5) 완전 독립 런북 · 단일 통합 패치(p1–p4+6f19edc) 1줄 적용 · bulk c512 36,658.4 tok/s (4,582.3/gpu) · thinking c512 70,366.5 · c1 1,117.2/u (0.90ms tpot) · 512k×4 410.5/u (kv 2%) · gsm8k 97.5% · 0 에러 local html serving / b200 2026-12-15">
     <div class="card-top">
       <span class="badge badge-local">Local HTML</span>

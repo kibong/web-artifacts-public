@@ -1,0 +1,1046 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta name="robots" content="noindex,nofollow" />
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>🍳 261217 K-EXAONE 3.0 (K3) 서빙 Cookbook — 최신 통합판</title>
+<style>
+  :root {
+    --bg: #f6f8fb;
+    --surface: #ffffff;
+    --surface2: #f1f5f9;
+    --border: #d8e1ec;
+    --text: #151c27;
+    --muted: #526074;
+    --accent: #2563eb;
+    --accent-soft: #eff6ff;
+    --green: #047857;
+    --green-bg: #ecfdf5;
+    --amber: #b45309;
+    --amber-bg: #fffbeb;
+    --purple: #6d28d9;
+    --purple-bg: #f5f3ff;
+    --rose: #be123c;
+    --rose-bg: #fff1f2;
+    --code-bg: #0f172a;
+    --code-text: #e2e8f0;
+    --inline-bg: #e9eff7;
+    --shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
+    --radius: 12px;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    --sans: "Pretendard", "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, -apple-system, sans-serif;
+  }
+  :root[data-theme="dark"] {
+    --bg: #0b1019;
+    --surface: #121a28;
+    --surface2: #182235;
+    --border: #25334a;
+    --text: #e6edf7;
+    --muted: #93a4bc;
+    --accent: #60a5fa;
+    --accent-soft: rgba(96, 165, 250, 0.13);
+    --green: #34d399;
+    --green-bg: rgba(52, 211, 153, 0.11);
+    --amber: #fbbf24;
+    --amber-bg: rgba(251, 191, 36, 0.11);
+    --purple: #a78bfa;
+    --purple-bg: rgba(167, 139, 250, 0.12);
+    --rose: #fb7185;
+    --rose-bg: rgba(251, 113, 133, 0.12);
+    --code-bg: #080d16;
+    --code-text: #e2e8f0;
+    --inline-bg: #1c283d;
+    --shadow: 0 4px 18px rgba(0, 0, 0, 0.35);
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 14.5px;
+    line-height: 1.65;
+    word-break: keep-all;
+  }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  code {
+    font-family: var(--mono);
+    font-size: 0.86em;
+    background: var(--inline-bg);
+    padding: 1px 5px;
+    border-radius: 5px;
+  }
+  /* Sticky Topbar */
+  .topbar {
+    position: sticky; top: 0; z-index: 50;
+    background: color-mix(in srgb, var(--surface) 92%, transparent);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--border);
+  }
+  .topbar-inner {
+    max-width: 1180px; margin: 0 auto; padding: 9px 18px;
+    display: flex; align-items: center; gap: 10px; justify-content: space-between; flex-wrap: wrap;
+  }
+  .brand { font-weight: 800; font-size: 14px; color: var(--text); display: flex; align-items: center; gap: 7px; }
+  .nav-links { display: flex; gap: 3px; flex-wrap: wrap; align-items: center; }
+  .nav-links a {
+    color: var(--muted); font-size: 12.5px; font-weight: 600;
+    padding: 4px 8px; border-radius: 7px;
+  }
+  .nav-links a:hover { background: var(--accent-soft); color: var(--accent); text-decoration: none; }
+  .nav-links .nav-part {
+    font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em;
+    padding: 2px 7px; border-radius: 999px; margin: 0 2px;
+  }
+  .nav-links .nav-part.p1 { background: var(--green-bg); color: var(--green); }
+  .nav-links .nav-part.p2 { background: var(--purple-bg); color: var(--purple); }
+  .nav-sep { color: var(--border); margin: 0 2px; }
+  .theme-btn {
+    border: 1px solid var(--border); background: var(--surface2); color: var(--text);
+    border-radius: 8px; padding: 5px 10px; font: inherit; font-size: 12px; font-weight: 600; cursor: pointer;
+  }
+  .theme-btn:hover { border-color: var(--accent); }
+
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 22px 18px 80px; }
+
+  /* Compact Hero */
+  .hero {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
+    padding: 22px 26px; box-shadow: var(--shadow); margin-bottom: 18px;
+  }
+  .hero-top { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; margin-bottom: 8px; }
+  .badge {
+    font-size: 11.5px; font-weight: 700; padding: 2px 9px; border-radius: 999px;
+    border: 1px solid var(--border); background: var(--surface2); color: var(--muted);
+  }
+  .badge.hi { background: var(--accent-soft); color: var(--accent); border-color: color-mix(in srgb, var(--accent) 30%, var(--border)); }
+  .badge.ok { background: var(--green-bg); color: var(--green); border-color: color-mix(in srgb, var(--green) 30%, var(--border)); }
+  .badge.pu { background: var(--purple-bg); color: var(--purple); border-color: color-mix(in srgb, var(--purple) 30%, var(--border)); }
+  .badge.am { background: var(--amber-bg); color: var(--amber); border-color: color-mix(in srgb, var(--amber) 30%, var(--border)); }
+  h1 { margin: 0 0 10px; font-size: clamp(20px, 2.7vw, 27px); line-height: 1.25; letter-spacing: -0.02em; }
+  .tldr-box {
+    background: var(--accent-soft); border: 1px solid color-mix(in srgb, var(--accent) 32%, var(--border));
+    border-left: 4px solid var(--accent); border-radius: 10px; padding: 12px 15px; font-size: 14px;
+  }
+  .meta-line {
+    display: flex; flex-wrap: wrap; gap: 14px; margin-top: 10px;
+    font-size: 12px; color: var(--muted);
+  }
+
+  /* Part Headers */
+  .part-banner {
+    border-radius: 14px; padding: 16px 22px; margin: 26px 0 16px;
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;
+  }
+  .part-banner.part1 {
+    background: linear-gradient(135deg, color-mix(in srgb, var(--green) 12%, var(--surface)), var(--surface));
+    border: 1px solid color-mix(in srgb, var(--green) 35%, var(--border));
+    border-left: 5px solid var(--green);
+  }
+  .part-banner.part2 {
+    margin-top: 46px;
+    background: linear-gradient(135deg, color-mix(in srgb, var(--purple) 13%, var(--surface)), var(--surface));
+    border: 1px solid color-mix(in srgb, var(--purple) 35%, var(--border));
+    border-left: 5px solid var(--purple);
+  }
+  .part-tag {
+    font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em;
+    display: inline-block; margin-bottom: 2px;
+  }
+  .part1 .part-tag { color: var(--green); }
+  .part2 .part-tag { color: var(--purple); }
+  .part-banner h2 { margin: 0; border: 0; padding: 0; font-size: 19px; }
+  .part-banner p { margin: 3px 0 0; font-size: 13px; color: var(--muted); }
+  .jump-pill {
+    font-size: 12px; font-weight: 700; padding: 6px 12px; border-radius: 999px;
+    background: var(--surface); border: 1px solid var(--border); color: var(--text);
+  }
+  .jump-pill:hover { border-color: var(--accent); color: var(--accent); text-decoration: none; }
+
+  /* Sections */
+  section {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+    padding: 20px 24px; margin-bottom: 16px; box-shadow: var(--shadow);
+    scroll-margin-top: 66px;
+  }
+  section > h3:first-child { margin-top: 0; }
+  h3 { margin: 18px 0 8px; font-size: 16px; font-weight: 800; letter-spacing: -0.01em; }
+  h4 { margin: 15px 0 6px; font-size: 14px; font-weight: 700; color: var(--accent); }
+  .lead { color: var(--muted); font-size: 13.5px; margin: 0 0 12px; }
+
+  /* Quick Selector Cards (4 clean cards) */
+  .quick-grid {
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px; margin-bottom: 14px;
+  }
+  @media (max-width: 900px) {
+    .quick-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 520px) {
+    .quick-grid { grid-template-columns: 1fr; }
+  }
+  .qcard {
+    text-align: left; font: inherit; cursor: pointer;
+    background: var(--surface2); border: 1.5px solid var(--border); border-radius: 12px;
+    padding: 13px 14px; color: var(--text); transition: border-color .15s, background .15s, transform .1s;
+  }
+  .qcard:hover { border-color: var(--accent); transform: translateY(-1px); }
+  .qcard.active {
+    background: var(--accent-soft); border-color: var(--accent);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 18%, transparent);
+  }
+  .qcard .qtitle { font-weight: 800; font-size: 14px; display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+  .qcard .qmeta { font-size: 12px; color: var(--muted); margin-top: 4px; line-height: 1.45; }
+
+  /* Controls & Builder */
+  .controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 12px; }
+  .ctrl-group { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .ctrl-lbl { font-size: 11.5px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+  .seg {
+    display: inline-flex; flex-wrap: wrap; background: var(--surface2);
+    border: 1px solid var(--border); border-radius: 9px; padding: 3px; gap: 2px;
+  }
+  .seg button {
+    border: 0; background: transparent; color: var(--muted);
+    font: inherit; font-size: 12.5px; font-weight: 600; padding: 5px 10px; border-radius: 7px; cursor: pointer;
+  }
+  .seg button.active { background: var(--accent); color: #fff; }
+  .toggle-pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: var(--surface2); border: 1px solid var(--border); border-radius: 9px;
+    padding: 5px 11px; font-size: 12.5px; font-weight: 600; cursor: pointer; user-select: none;
+  }
+  .toggle-pill input { accent-color: var(--accent); cursor: pointer; }
+  .default-pill {
+    display: inline-flex; align-items: center; gap: 5px;
+    background: var(--green-bg); border: 1px solid color-mix(in srgb, var(--green) 32%, var(--border));
+    color: var(--green); border-radius: 9px; padding: 5px 10px; font-size: 12px; font-weight: 700;
+  }
+
+  /* Code Blocks */
+  .code-card {
+    background: var(--code-bg); border: 1px solid var(--border); border-radius: 11px;
+    overflow: hidden; margin: 10px 0 14px;
+  }
+  .code-hdr {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 7px 13px; background: rgba(255,255,255,0.04);
+    border-bottom: 1px solid rgba(148,163,184,0.18); font-size: 12px; color: #94a3b8; font-family: var(--mono);
+  }
+  .copy-btn {
+    border: 1px solid rgba(148,163,184,0.35); background: rgba(15,23,42,0.75); color: #e2e8f0;
+    border-radius: 6px; padding: 3px 10px; font: inherit; font-size: 11.5px; font-weight: 700; cursor: pointer;
+  }
+  .copy-btn:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .copy-btn.copied { background: #059669; border-color: #059669; color: #fff; }
+  pre {
+    margin: 0; padding: 14px 16px; overflow-x: auto;
+    color: var(--code-text); font: 12.5px/1.55 var(--mono);
+  }
+
+  /* Callouts */
+  .callout {
+    border: 1px solid var(--border); border-left: 4px solid var(--accent);
+    background: var(--accent-soft); border-radius: 10px; padding: 11px 14px;
+    margin: 10px 0 12px; font-size: 13.5px;
+  }
+  .callout.green { border-left-color: var(--green); background: var(--green-bg); }
+  .callout.amber { border-left-color: var(--amber); background: var(--amber-bg); }
+  .callout.rose { border-left-color: var(--rose); background: var(--rose-bg); }
+  .checklist { margin: 4px 0 0; padding-left: 1.25rem; }
+  .checklist li + li { margin-top: 5px; }
+
+  /* KPI Grid (Part 2) */
+  .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 11px; margin: 12px 0 16px; }
+  .kpi {
+    background: var(--surface2); border: 1px solid var(--border); border-top: 3px solid var(--accent);
+    border-radius: 11px; padding: 12px 14px;
+  }
+  .kpi.green { border-top-color: var(--green); }
+  .kpi.purple { border-top-color: var(--purple); }
+  .kpi.amber { border-top-color: var(--amber); }
+  .kpi .label { font-size: 11.5px; color: var(--muted); font-weight: 700; }
+  .kpi .val { font-size: 19px; font-weight: 800; margin: 3px 0; font-family: var(--mono); }
+  .kpi .sub { font-size: 11.5px; color: var(--muted); line-height: 1.45; }
+
+  /* Tables */
+  .tbl-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; margin: 8px 0 14px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { padding: 8px 10px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
+  th { background: var(--surface2); font-weight: 700; white-space: nowrap; }
+  tr:last-child td { border-bottom: 0; }
+  tr.hl td { background: color-mix(in srgb, var(--accent) 6%, transparent); }
+  td.wrap-col { min-width: 210px; }
+  .pos { color: var(--green); font-weight: 700; }
+  .tag {
+    display: inline-block; font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 999px;
+    background: var(--accent-soft); color: var(--accent); white-space: nowrap;
+  }
+  .tag.g { background: var(--green-bg); color: var(--green); }
+  .tag.a { background: var(--amber-bg); color: var(--amber); }
+  .tag.p { background: var(--purple-bg); color: var(--purple); }
+  .tag.r { background: var(--rose-bg); color: var(--rose); }
+
+  /* Search */
+  .search-input {
+    flex: 1 1 240px; padding: 7px 12px; border-radius: 9px;
+    border: 1px solid var(--border); background: var(--surface2); color: var(--text); font: inherit; font-size: 13px;
+  }
+  .search-input:focus { outline: none; border-color: var(--accent); }
+  .hidden { display: none !important; }
+
+  /* Collapsible details */
+  details.box {
+    border: 1px solid var(--border); border-radius: 10px; background: var(--surface2);
+    padding: 9px 14px; margin: 9px 0;
+  }
+  details.box summary { cursor: pointer; font-weight: 700; font-size: 13.5px; }
+  details.box .box-body { margin-top: 8px; font-size: 13.5px; color: var(--muted); }
+  details.box .box-body strong { color: var(--text); }
+
+  /* 2-col cards */
+  .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; }
+  .card {
+    background: var(--surface2); border: 1px solid var(--border); border-radius: 11px; padding: 13px 15px;
+  }
+  .card h4 { margin: 0 0 6px; font-size: 14px; color: var(--text); }
+  .card ul { margin: 0; padding-left: 1.2rem; font-size: 13px; color: var(--muted); }
+  .card li + li { margin-top: 4px; }
+  .card strong { color: var(--text); }
+
+  footer { text-align: center; color: var(--muted); font-size: 12px; margin-top: 26px; }
+  @media (max-width: 720px) {
+    .hero, section { padding: 16px; }
+  }
+</style>
+</head>
+<body>
+<nav class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="#top">🍳 261217 K3 서빙 Cookbook</a>
+    <div class="nav-links">
+      <span class="nav-part p1">Part 1</span>
+      <a href="#quickstart">빠른 실행</a>
+      <a href="#startup-check">기동 체크</a>
+      <span class="nav-sep">|</span>
+      <span class="nav-part p2">Part 2</span>
+      <a href="#envref">환경변수</a>
+      <a href="#benchmarks">실측 성능</a>
+      <a href="#tuning">튜닝·RL</a>
+      <a href="#guardrails">가드레일</a>
+      <a href="#glossary">용어·PR</a>
+    </div>
+    <button class="theme-btn" id="themeBtn" type="button">🌙 다크 모드</button>
+  </div>
+</nav>
+
+<div class="wrap" id="top">
+  <!-- Minimalist Hero -->
+  <header class="hero">
+    <div class="hero-top">
+      <span class="badge hi">ghcr.io/lg-ai-exaone-lab/sglang:v0.5.23.k3.261217</span>
+      <span class="badge ok">sglang k3_dev @ 9188e6c13f · PR #92·#74·#91·#89·#88·#95</span>
+      <span class="badge pu">transformers PR #4</span>
+    </div>
+    <h1>🍳 261217 K-EXAONE 3.0 (K3) 서빙 Cookbook — 최신 통합판</h1>
+    <div class="tldr-box">
+      <strong>한 줄 요약:</strong> 최신 <code>k3_dev</code>는 체크포인트의 <code>config.json</code>을 보고
+      <strong>표준 FP8 · MXFP8 · LoopRes(All-Tied &amp; Expert-Tied)를 자동 감지</strong>하므로,
+      <strong>30B / 750B</strong>와 <strong>Drafter 유무</strong>만 고르면 바로 서빙할 수 있습니다.
+      서빙 레시피에는 <strong><code>SGLANG_EXAONE_CED_TAIL_PREFILL=512</code>가 기본 포함</strong>되며,
+      <strong>RL Rollout 시에만 이 변수를 제거(<code>0</code>)</strong>합니다.
+    </div>
+    <div class="meta-line">
+      <span>SGLang: <code>origin/k3_dev</code> @ <code>9188e6c13f</code> (PR #92 Wave 1–9 + #74/#91 <code>exaone_literal</code> + #89 Chat <code>indexer_topk</code> + #88 RL reload/radix/barrier + #95 Compact Index-K BF16 65B 기본·FP8 33B 반영)</span>
+      <span>Transformers: <code>k3_arch_update_loop</code> @ <code>a2a3a1e10a</code> (<a href="https://github.com/LG-AI-EXAONE-Lab/transformers/pull/4" target="_blank" rel="noopener">PR #4</a>)</span>
+      <span>Container: <code>ghcr.io/lg-ai-exaone-lab/sglang:v0.5.23.k3.261217</code> (<code>k3_dev @ 9188e6c13f</code> 내장 · <code>sha256:d397626129fa</code> · Enroot <code>sgl_k3_261217</code>)</span>
+    </div>
+  </header>
+
+  <!-- ==================== PART 1: QUICK START ==================== -->
+  <div class="part-banner part1" id="quickstart">
+    <div>
+      <span class="part-tag">Part 1 · Quick Start</span>
+      <h2>1분 만에 바로 서빙하기 (4가지 선택 + GPU · FP8 KV)</h2>
+      <p>LoopRes와 양자화 포맷(FP8 / MXFP8)은 자동 감지됩니다. 모델 크기와 드래프터 유무만 고르고 실행 명령을 복사하세요.</p>
+    </div>
+    <a class="jump-pill" href="#deepdive">Part 2: Deep Dive (환경변수·실측·튜닝) ↓</a>
+  </div>
+
+  <section>
+    <h3>1.1 내 상황 고르기 (클릭 시 아래 실행 명령 자동 전환)</h3>
+    <div class="callout" style="margin-top:6px;">
+      <strong>자동 감지 안내:</strong> <strong>LoopRes (All-Tied / Expert-Tied)</strong> 및 <strong>MXFP8 / Block-FP8</strong>은 체크포인트의 <code>config.json</code>에서 자동 감지됩니다.
+      별도 <code>SGLANG_EXAONE_LOOP_*</code> 환경변수 없이 모델 경로(<code>M=</code>)만 바꾸면 동일한 명령으로 바로 서빙됩니다.
+    </div>
+
+    <div class="quick-grid" id="quickGrid">
+      <button type="button" class="qcard active" data-preset="30b_drafter">
+        <div class="qtitle">30B · w/ Drafter <span class="tag g">권장 · TP=2</span></div>
+        <div class="qmeta">DFly2 <code>soup_192_195_198</code> + ForeSpark · c=1..128 전 구간 최고속 (LoopRes 자동 감지)</div>
+      </button>
+      <button type="button" class="qcard" data-preset="30b_ar">
+        <div class="qtitle">30B · w/o Drafter <span class="tag">AR · TP=2</span></div>
+        <div class="qmeta">드래프터 없는 표준 서빙 (8-GPU 노드당 최대 4서버 · LoopRes 자동 감지)</div>
+      </button>
+      <button type="button" class="qcard" data-preset="750b_drafter">
+        <div class="qtitle">750B · w/ Drafter <span class="tag p">DFlash2 K=8 · TP=8</span></div>
+        <div class="qmeta">1노드 고속 서빙 · MXFP8 / Block-FP8 / LoopRes 98L 자동 감지</div>
+      </button>
+      <button type="button" class="qcard" data-preset="750b_ar">
+        <div class="qtitle">750B · w/o Drafter <span class="tag">AR · TP=8</span></div>
+        <div class="qmeta">드래프터 없는 1노드 표준 서빙 · MXFP8 / Block-FP8 / LoopRes 98L 자동 감지</div>
+      </button>
+    </div>
+
+    <div class="controls">
+      <div class="ctrl-group">
+        <span class="ctrl-lbl">GPU</span>
+        <div class="seg" id="segHw">
+          <button type="button" class="active" data-val="b200">B200 (trtllm_mha)</button>
+          <button type="button" data-val="h200">H200 (FA3 기본)</button>
+        </div>
+      </div>
+      <div class="ctrl-group">
+        <span class="ctrl-lbl">실행 환경</span>
+        <div class="seg" id="segRt">
+          <button type="button" class="active" data-val="enroot">Enroot (클러스터)</button>
+          <button type="button" data-val="docker">Docker</button>
+        </div>
+      </div>
+      <label class="toggle-pill" id="lblFp8Kv" title="멀티턴 KV 풀 1.7~1.77× 확장: --kv-cache-dtype fp8_e4m3 + SGLANG_EXAONE_MSA_FP8=kv + SGLANG_KV_FP8_DYNAMIC_SCALE=1 3종 세트 (DFly2·LoopRes·RL 모두 지원)">
+        <input type="checkbox" id="chkFp8Kv" /> FP8 KV (1.75×)
+      </label>
+      <span class="default-pill" title="일반 서빙·평가 레시피에 기본 포함됩니다. RL Rollout 시에만 제거(0)하세요.">✓ CED Tail=512 기본 포함</span>
+    </div>
+
+    <div id="recipeNote" class="callout green"></div>
+
+    <div class="code-card">
+      <div class="code-hdr">
+        <span id="recipeTitle">실행 명령</span>
+        <button class="copy-btn" type="button" data-copy="recipeCode">복사</button>
+      </div>
+      <pre id="recipeCode"></pre>
+    </div>
+
+    <details class="box">
+      <summary>RL Rollout 전용 차이점 (<code>CED tail=0</code> 필수 · <code>top-p replay</code> · R3 · Memory Saver · PR #88 반영)</summary>
+      <div class="box-body">
+        온라인 RL Rollout에서는 위 레시피에서 <strong><code>SGLANG_EXAONE_CED_TAIL_PREFILL=512</code>를 반드시 제거(<code>0</code>)</strong>하고 아래 RL 플래그를 추가합니다.
+        PR #88이 <code>k3_dev</code>에 머지되어 CUDA-graph 포인터 보존(<code>reload</code>), 세션 radix 결정성, TP weight-sync barrier가 기본 포함됩니다.
+        <div class="code-card" style="margin-top:8px;">
+          <div class="code-hdr">
+            <span>RL Rollout 추가/변경 플래그 (30B DFly2 &amp; 750B MXFP8 공용)</span>
+            <button class="copy-btn" type="button" data-copy="rlCode">복사</button>
+          </div>
+          <pre id="rlCode"># 1) 반드시 제거: SGLANG_EXAONE_CED_TAIL_PREFILL=512  (RL은 tail=0 필수!)
+# 2) 환경변수 추가:
+SGLANG_EXAONE_COMPACT_SAMPLING_MASK=1
+
+# 3) launch_server 인자 추가:
+--sampling-backend pytorch \
+--enable-memory-saver \
+--enable-weights-cpu-backup \
+--enable-draft-weights-cpu-backup \
+--enable-return-routed-experts \
+--speculative-use-block-verification
+
+# (750B MXFP8 RL이면 추가)
+--moe-runner-backend flashinfer_trtllm_routed --disable-flashinfer-autotune</pre>
+        </div>
+      </div>
+    </details>
+
+    <details class="box">
+      <summary>신규 <code>k3_dev</code> API — <code>exaone_literal</code> 파서 (PR #74·#91) &amp; Chat <code>return_indexer_topk</code> (PR #89)</summary>
+      <div class="box-body">
+        <code>k3_dev</code>에 PR #74·#91·#89가 머지되어 별도 브랜치 없이 <code>--reasoning-parser exaone_literal --tool-call-parser exaone_literal</code>과
+        <code>/v1/chat/completions</code>의 <code>return_indexer_topk</code>를 바로 사용할 수 있습니다.
+        <div class="code-card" style="margin-top:8px;">
+          <div class="code-hdr">
+            <span>Chat API return_indexer_topk 예시 (서버에 --enable-return-indexer-topk 필요)</span>
+            <button class="copy-btn" type="button" data-copy="topkCode">복사</button>
+          </div>
+          <pre id="topkCode"># 요청 (stream=false, return_meta_info=true 필수)
+curl -s http://localhost:30010/v1/chat/completions -H "Content-Type: application/json" -d '{
+  "model": "k3-30b-drafter",
+  "messages": [{"role": "user", "content": "Hello"}],
+  "stream": false,
+  "return_meta_info": true,
+  "return_indexer_topk": true
+}'
+
+# 응답 디코딩 (EXAONE MSA: TP rank 0의 첫 KV head 기준 int32 KV block ID, 미사용 슬롯 -1)
+import base64, numpy as np
+encoded = resp["choices"][0]["meta_info"]["indexer_topk"]
+topk = np.frombuffer(base64.b64decode(encoded), dtype=np.int32).reshape(-1, num_indexer_layers, index_topk)</pre>
+        </div>
+      </div>
+    </details>
+
+    <details class="box">
+      <summary>HuggingFace <code>transformers</code> (<code>k3_arch_update_loop</code> @ <code>a2a3a1e10a</code>, PR #4)로 LoopRes 바로 로드하기</summary>
+      <div class="box-body">
+        All-Tied(<code>k3_nano_sprint3_2ep_loop</code>)와 Expert-Tied(<code>k3_nano_sprint3_loopres_v1_expert_tied_k2_iter500</code>) 모두 <code>config.json</code> 수정 없이 그대로 로드됩니다 (<code>0 missing / 0 unexpected</code>).
+        <div class="code-card" style="margin-top:8px;">
+          <div class="code-hdr">
+            <span>Python · 30B LoopRes v1 (k=2, All-Tied / Expert-Tied) HF 참조 추론</span>
+            <button class="copy-btn" type="button" data-copy="hfCode">복사</button>
+          </div>
+          <pre id="hfCode">import sys, torch
+sys.path.insert(0, "/data1/exaone/bong/src/transformers/src")  # branch: k3_arch_update_loop @ a2a3a1e10a (PR #4)
+from transformers import AutoModelForCausalLM, AutoTokenizer
+
+ckpt = "/data1/exaone/share/checkpoints/k3_nano_sprint3_2ep_loop"
+# Expert-Tied면: ckpt = "/data1/exaone/bong/ckpt/hf/k3_nano_sprint3_loopres_v1_expert_tied_k2_iter500"
+tok = AutoTokenizer.from_pretrained(ckpt)
+model = AutoModelForCausalLM.from_pretrained(
+    ckpt, dtype=torch.bfloat16, device_map="auto", attn_implementation="eager"
+).eval()
+
+inputs = tok("Explain depth recurrence briefly.", return_tensors="pt").to(model.device)
+with torch.inference_mode():
+    out_ids = model.generate(**inputs, max_new_tokens=64, do_sample=False)
+print(tok.decode(out_ids[0], skip_special_tokens=False))</pre>
+        </div>
+      </div>
+    </details>
+  </section>
+
+  <section id="startup-check">
+    <h3>1.2 기동 후 이것만 확인하세요 (3줄 체크리스트)</h3>
+    <div class="callout green" style="margin-bottom:0;">
+      <ol class="checklist">
+        <li><strong>CED &amp; KV 풀:</strong> 로그에 <code>[CED] split layer 26(또는 38) ... tail prefill T=512</code> (RL이면 <code>tail prefill off</code>)와 <code>SWAKVPool mem usage: ...</code>, <code>Tree Core: RustUnifiedTreeCore</code>가 보이면 정상입니다.</li>
+        <li><strong>자동 감지 확인:</strong> B200은 <code>flashinfer_trtllm_routed</code> (H200은 Triton 3.7.1 fallback 표 로그가 정상), LoopRes는 <code>[Loop] virtualized 50 -&gt; 62 virtual (... share_weights=True ced_kv_alias=True fused_loopres=True kernels_62l=True ced_tail=...)</code> (750B <code>78 -&gt; 98</code>), MXFP8은 <code>quant=mxfp8</code>, DFly2는 <code>DFlash2HybridDraftModel</code>이 출력됩니다.</li>
+        <li><strong>기동 소요 시간:</strong> 30B <code>2~4분</code> · 750B 첫 기동(Lustre 콜드) <code>15~20분</code> / 같은 노드 재기동(OS 캐시) <code>~4.5분</code>. JIT 캐시는 반드시 노드 로컬 <code>/local</code>에 둡니다.</li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- ==================== PART 2: DEEP DIVE ==================== -->
+  <div class="part-banner part2" id="deepdive">
+    <div>
+      <span class="part-tag">Part 2 · Deep Dive</span>
+      <h2>더 깊게 파고 싶은 분들을 위한 심화 가이드</h2>
+      <p>전체 환경변수 레퍼런스(자동 기본값·Compact Index-K PR #95 기본 ON), Wave 1–9 실측 표(<code>t=0 | CED tail=512</code>), 튜닝 결정 트리, 가드레일, 용어표·PR 현황</p>
+    </div>
+    <a class="jump-pill" href="#quickstart">↑ Part 1: Quick Start로 돌아가기</a>
+  </div>
+
+  <!-- 2.1 Env Var Reference -->
+  <section id="envref">
+    <h3>2.1 전체 환경변수 레퍼런스 (자동 기본값 vs 선택 Opt-in)</h3>
+    <p class="lead">LoopRes 체크포인트는 <code>config.json</code>(<code>loop_core_layers &gt; 0</code>)으로 최적 스택이 <strong>자동 활성화</strong>되며, 명시적 <code>=0</code>을 주면 항상 덮어씁니다. <span class="tag g">PR #95</span> Compact Index-K(BF16 65 B/tok)는 <code>k3_dev @ 9188e6c13f</code>부터 기본 활성화됩니다.</p>
+    <div class="controls">
+      <input class="search-input" id="envSearch" type="search" placeholder="환경변수 이름·설명 검색 (예: LOOP, FP8, COMPACT, MASK, VARLEN, CED)..." />
+      <div class="seg" id="segEnvCat">
+        <button type="button" class="active" data-cat="all">전체</button>
+        <button type="button" data-cat="loop">LoopRes (자동 감지)</button>
+        <button type="button" data-cat="ced">CED · MSA · FP8 KV</button>
+        <button type="button" data-cat="compact">Compact Index-K (PR #95)</button>
+        <button type="button" data-cat="dfly2">DFly2 · ForeSpark</button>
+        <button type="button" data-cat="pr79">PR #79 · RL · API</button>
+      </div>
+    </div>
+    <div class="tbl-wrap">
+      <table id="envTable">
+        <thead><tr><th>환경변수</th><th>분류</th><th>미설정 시 기본 동작</th><th>설명 및 오버라이드</th></tr></thead>
+        <tbody>
+          <tr data-cat="loop"><td><code>SGLANG_EXAONE_LOOP_K</code></td><td><span class="tag a">Loop Auto</span></td><td><code>config.loop_infer_k</code></td><td class="wrap-col">폴백: <code>loop_count_eval</code> / <code>loop_max_count</code>. <code>0</code> 지정 시 루프 비활성화(plain 물리층), <code>1..kmax</code> 오버라이드.</td></tr>
+          <tr data-cat="loop"><td><code>SGLANG_EXAONE_LOOP_SHARE_WEIGHTS</code></td><td><span class="tag a">Loop Auto</span></td><td><strong>Loop 자동 ON</strong> (일반 OFF)</td><td class="wrap-col">Pass &gt;= 2 가상층이 공유 가중치 재사용(All-Tied 전체, Expert-Tied는 라우팅 MoE 전문가만 공유해 <code>-6.76 GB/GPU</code> 절감). 명시적 <code>=0</code>/<code>false</code>/<code>off</code>로 해제.</td></tr>
+          <tr data-cat="loop"><td><code>SGLANG_EXAONE_LOOP_CED_KV_ALIAS</code></td><td><span class="tag a">Loop Auto</span></td><td><strong><code>k&gt;=2</code> 자동 ON</strong> *(SpecKV/<code>experts_only</code> 시 자동 OFF)*</td><td class="wrap-col">Pass &gt;= 2 코어 CED 층이 Pass 1 full-KV 별칭 재사용(30B 3.07× KV, 750B 물리 full-KV 21층; BF16/FP8 KV 지원). <code>=0</code> 해제 / <code>=1</code> 강제.</td></tr>
+          <tr data-cat="loop"><td><code>SGLANG_EXAONE_LOOPRES_FUSED</code></td><td><span class="tag a">Loop Auto</span></td><td><strong><code>loopres_enabled</code> 자동 ON</strong></td><td class="wrap-col">Tiled Generic-<code>M=1..8</code> Fused Triton LoopRes 커널(30B <code>D=2048, M=3</code> &amp; 750B <code>D=6144, M=5</code>). <code>=0</code> 시 PyTorch 폴백.</td></tr>
+          <tr data-cat="loop"><td><code>SGLANG_EXAONE_LOOP_62L_KERNELS</code></td><td><span class="tag a">Loop Auto</span></td><td><strong>Loop 자동 ON</strong> (일반 OFF)</td><td class="wrap-col">50L/78L B200 고속 커널(CuTe QKV/O, Direct-Route MoE, BF16 linear, CED precompute, <code>msa_indexer_tp</code>, <code>mxfp8_finalize</code>)을 62L/98L에 언락. <code>=0</code>으로 해제.</td></tr>
+          <tr data-cat="loop"><td><code>SGLANG_EXAONE_LOOP_CED_TAIL</code></td><td><span class="tag a">Loop Auto</span></td><td><strong><code>TAIL&gt;0</code> 시 자동 ON</strong></td><td class="wrap-col"><code>SGLANG_EXAONE_CED_TAIL_PREFILL=512</code>만 넘겨도 Loop 모델에서 자동 허용(청크 프리필 <code>ced_decode_phase</code> 포함). <code>=0</code> 시 거부.</td></tr>
+          <tr data-cat="ced"><td><code>SGLANG_EXAONE_CED_TAIL_PREFILL</code></td><td><span class="tag">CED</span></td><td><code>0</code> *(레시피 기본 <code>512</code>)*</td><td class="wrap-col">CED 디코더를 프롬프트 끝 <code>T</code>행(+128 정렬)에만 실행. 서빙·평가 <strong><code>512</code></strong> 기본 권장(장문 TTFT 2×+ 가속), <strong>RL rollout은 반드시 <code>0</code></strong>.</td></tr>
+          <tr data-cat="ced"><td><code>SGLANG_EXAONE_MSA_FP8</code></td><td><span class="tag">FP8 KV</span></td><td><code>""</code></td><td class="wrap-col"><code>kv</code> *(또는 <code>qkv</code>)* 지정 시 FP8 KV 풀 <strong>30B <code>1.75~1.77×</code> · 750B <code>1.69~1.70×</code></strong> 확장. <strong>반드시 <code>--kv-cache-dtype fp8_e4m3</code> + <code>SGLANG_KV_FP8_DYNAMIC_SCALE=1</code>과 3종 세트 지정.</strong> DFly2/ForeSpark · Prod RL <code>FP8_KV_RING=1</code> · LoopRes 모두 완전 호환.</td></tr>
+          <tr data-cat="ced"><td><code>SGLANG_KV_FP8_DYNAMIC_SCALE</code></td><td><span class="tag">FP8 KV</span></td><td><code>0</code></td><td class="wrap-col"><code>1</code> 지정 시 FP8 KV 동적 스케일 캘리브레이션 활성(FP8 KV 3종 세트 필수).</td></tr>
+          <tr data-cat="ced"><td><code>SGLANG_EXAONE_CED_PRECOMPUTE_KV</code></td><td><span class="tag">CED</span></td><td><code>True</code></td><td class="wrap-col">30B (<code>split==26</code>)에서 CED <code>ced_z</code> 프로젝션 프리컴퓨트 활성.</td></tr>
+          <tr data-cat="ced"><td><code>SGLANG_EXAONE_MSA_VERIFY_SHARED_KV</code></td><td><span class="tag">MSA</span></td><td><code>False</code></td><td class="wrap-col">동일 블록을 공유하는 연속 검증 쿼리에 shared-KV Triton 커널 사용. DFly2/ForeSpark에서 <code>1</code> 권장(<code>RAGGED_SHARED_KV_WIDTH=2</code>).</td></tr>
+          <tr data-cat="compact"><td><code>SGLANG_EXAONE_MSA_COMPACT_INDEX_CACHE</code></td><td><span class="tag g">PR #95 · 기본 ON</span></td><td><strong><code>True</code></strong></td><td class="wrap-col">4-토큰 unit-level Compact Index-K Cache(<code>k3_dev</code> 기본 활성). Owner당 <strong>BF16 <code>65 B/tok</code></strong> (기존 512 B/tok 대비 <strong>7.9× 절감</strong> · 30B KV +14.6%, 750B index cache 1.58 GB). 지원 geometry: <code>H=1,2,4</code>, <code>D=128</code>, <code>page_size &gt;= 64</code>(64배수), <code>SM90/100/103</code>, <code>INDEX_SRC_RING=0</code>. 롤백/A-B 시 <code>=0</code>.</td></tr>
+          <tr data-cat="compact"><td><code>SGLANG_EXAONE_MSA_INDEX_K_DTYPE</code></td><td><span class="tag g">PR #95</span></td><td><code>bf16</code></td><td class="wrap-col"><code>fp8</code> 지정(opt-in) 시 Compact Index-K가 owner당 <strong><code>33 B/tok</code></strong>(기존 대비 <strong>15.5× 절감</strong> · 30B KV +16.2%, 750B index cache 0.83 GB)으로 축소. B200에서는 혼합정밀(<code>BF16-Q × FP8-K</code>) CuTeDSL 스코어러 자동 기본 선택, H200에서는 Triton FP8 사용.</td></tr>
+          <tr data-cat="compact"><td><code>SGLANG_EXAONE_MSA_INDEX_SRC_RING</code></td><td><span class="tag g">PR #95</span></td><td><code>False</code></td><td class="wrap-col"><code>1</code>이면 기존 source-ring 경로를 사용하며 Compact Index-K는 자동 비활성화됩니다. Compact 사용 시 <code>0</code>(기본값) 유지.</td></tr>
+          <tr data-cat="dfly2"><td><code>SGLANG_ENABLE_DFLASH_DRAFT_TOP_P</code></td><td><span class="tag g">DFly2 · RL</span></td><td><strong><code>True</code></strong></td><td class="wrap-col">드래프터 분포를 요청 <code>top_p</code>로 절단하고 무손실 검증(<code>T=0</code> / <code>top_p=1.0</code> no-op). RL <code>top-p replay</code>에서도 무손실 + AL/속도 우세.</td></tr>
+          <tr data-cat="dfly2"><td><code>SGLANG_RAGGED_VERIFY_MODE</code> / <code>_VARLEN_DRAFT</code></td><td><span class="tag g">ForeSpark</span></td><td><code>static</code> / <code>False</code></td><td class="wrap-col"><code>compact</code> + <code>1</code>로 요청별 동적 드래프트 길이 및 무패딩 압축 검증 활성화.</td></tr>
+          <tr data-cat="dfly2"><td><code>SGLANG_RAGGED_VERIFY_STATIC_FASTPATH_MAX_BS</code></td><td><span class="tag g">ForeSpark</span></td><td><code>16</code></td><td class="wrap-col">배치 크기 이하(권장 <code>16</code>)에서 정적 <code>K=16</code> 고속 경로로 자동 전환(<code>c=1..4</code> 세금 0%).</td></tr>
+          <tr data-cat="dfly2"><td><code>SGLANG_DFLASH_FORESPARK_SC_PATH</code> / <code>DSPARK_MAX_VERIFY_TOKENS</code></td><td><span class="tag g">ForeSpark</span></td><td>—</td><td class="wrap-col">ForeSpark-SC JSON 경로 + 검증 토큰 상한(권장 <code>896</code> + <code>upper_bound</code>). Varlen 권장: <code>MULT=1.20 / MIN_BS=32 / MIN_DRAFT=2 / SKIP_PROBE_P=0.58</code>.</td></tr>
+          <tr data-cat="pr79"><td><code>SGLANG_OPT_DFLASH_DEFER_PLAIN_GATHER</code></td><td><span class="tag p">PR #79</span></td><td><code>False</code></td><td class="wrap-col"><strong>(표준 플래그)</strong> <code>T=0</code> greedy 검증 시 TP vocab AllGather 생략 + <code>_shared_verify_shard</code>(~1.3 GiB 절감).</td></tr>
+          <tr data-cat="pr79"><td><code>SGLANG_EXAONE_AR_ZERO_COPY</code></td><td><span class="tag p">PR #79</span></td><td><code>False</code></td><td class="wrap-col">AllReduce zero-copy 스테이징 제거(750B/30B 안전).</td></tr>
+          <tr data-cat="pr79"><td><code>SGLANG_EXAONE_FUSE_QK_NORM_ROPE_STORE_VERIFY</code></td><td><span class="tag p">PR #79</span></td><td><code>False</code></td><td class="wrap-col">정적 verify Q/K-norm + RoPE + KV-store 융합(BF16 KV 전용, ragged verify 자동 가드).</td></tr>
+          <tr data-cat="pr79"><td><code>SGLANG_EXAONE_CED_PRECOMPUTE_KV_750B</code></td><td><span class="tag p">Wave 2</span></td><td><code>False</code></td><td class="wrap-col"><strong>(Opt #2 opt-in)</strong> 750B (<code>split==38</code>) <code>ced_z</code> 프리컴퓨트. AR <code>1024/4 +2.56%</code> / <code>1024/1 +0.74%</code> / <code>32K/1 +0.99%</code> (<code>30/30 BIT-EXACT</code>).</td></tr>
+          <tr data-cat="pr79"><td><code>SGLANG_EXAONE_COMPACT_SAMPLING_MASK</code></td><td><span class="tag r">RL Replay</span></td><td><code>False</code></td><td class="wrap-col">온라인 RL <code>top-p replay</code>용 compact CSR sampling mask(<code>output_token_sampling_mask_compact</code>) 반환 활성화.</td></tr>
+          <tr data-cat="pr79"><td><code>--enable-return-indexer-topk</code> + <code>return_indexer_topk</code></td><td><span class="tag p">PR #89</span></td><td><code>False</code></td><td class="wrap-col"><strong>(머지 완료)</strong> <code>/v1/chat/completions</code>에서도 base64 <code>int32</code> indexer top-k block ID 반환 지원 (<code>stream=false</code>, <code>return_meta_info=true</code> 필수; CED tail 제약 준수).</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- 2.2 Benchmarks & Parity -->
+  <section id="benchmarks">
+    <h3>2.2 실측 성능 &amp; 정합성 검증 결과 (B200 <code>kexaone091</code>)</h3>
+    <p class="lead">모든 드래프터 서빙 판정 표는 <strong><code>t=0 | CED tail=512</code></strong> 수치를 나란히 병기합니다. PR #92 최종 머지 게이트(<code>0a8526ea61</code>): Wave 8–9 <strong>44/44 전수 패치</strong>, <strong>213/213 CUDA 유닛</strong> + Non-EXAONE 0/81 회귀 + 5× Full HLE(10,790 Qs · 436.8M tok) + 4h Deep Soak 0 에러.</p>
+
+    <div class="kpi-grid">
+      <div class="kpi green">
+        <div class="label">30B DFly2 198K Soup + ForeSpark (t=0 | 512)</div>
+        <div class="val">1.49–1.57× E2E · 28.4K t/s</div>
+        <div class="sub">HLE <strong>47.64%</strong>(+0.72pp, 1.49×) · GPQA <strong>89.39%</strong>(1.57×) · T0 c=128 <strong>28,442|28,431</strong> · FP8 KV <strong>1.75×</strong></div>
+      </div>
+      <div class="kpi">
+        <div class="label">LoopRes + DFly2 &amp; Expert-Tied (자동 감지)</div>
+        <div class="val">1.67× | 1.65× vs AR</div>
+        <div class="sub"><code>2ep_loop</code>+Soup <code>AL 4.146</code> (<code>8,377 | 8,290 t/s</code>) · Expert-Tied <strong>-6.76 GB/GPU</strong> · 4-Way FP8 KV <strong>1.77×</strong></div>
+      </div>
+      <div class="kpi purple">
+        <div class="label">Compact Index-K (PR #95 · 머지 완료)</div>
+        <div class="val">65 / 33 B/tok (7.9–15.5×)</div>
+        <div class="sub">BF16 기본 65 B · FP8 opt-in 33 B · 30B KV <strong>+14.6~16.2%</strong> (10/10 exact) · 750B index cache <strong>1.58 / 0.83 GB</strong> · HLE Math <strong>46.62%</strong></div>
+      </div>
+      <div class="kpi amber">
+        <div class="label">750B MXFP8 · AR / DFlash8 / LoopRes 98L</div>
+        <div class="val">+11.4~17.6% vs FP8</div>
+        <div class="sub">AR <code>154.9 t/s</code> · DFlash8 128K <code>94.1 t/s</code> · LoopRes <code>119.1 | 122.3</code> (Zero-Env <strong>30/30 BIT-EXACT</strong>)</div>
+      </div>
+    </div>
+
+    <h4>A. Wave 1–9 통합 최적화 &amp; PR #95 검증 총괄</h4>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>단계 / 항목</th><th>대상</th><th>실측 효과 (<code>t=0 | 512</code>)</th><th>정합성</th><th>상태</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Wave 1 Opt #1</strong> · Tiled Generic-<code>M</code> Fused LoopRes</td><td>750B / 30B LoopRes</td><td class="wrap-col">750B <code>M=5</code> 융합 언락 (<code>&lt;0.8%</code> ovh) · 30B <code>M=3</code> 동률</td><td>30B 30/30 0.0 nat · 750B PASS</td><td><span class="tag g">k3_dev</span></td></tr>
+          <tr><td><strong>A/B-0 &amp; Wave 2</strong> · PR #79 + <code>CED_PRECOMPUTE_KV_750B</code> + DFly2 RoPE + <code>62L_KERNELS</code></td><td>30B / 750B</td><td class="wrap-col">750B DFlash8 SB c=64 <span class="pos">+5.2% | +1.3%</span> · 30B LoopRes 32K/64K <span class="pos">+29.5..+31.7%</span> · DFly2 <code>draft_ms -10..18%</code></td><td><strong>30/30 BIT-EXACT</strong> · 414+120/120 PASS</td><td><span class="tag g">k3_dev</span></td></tr>
+          <tr><td><strong>Wave 3–4</strong> · MSA FP8 KV Fused Store + 750B MXFP8 + RL <code>top-p replay</code></td><td>30B / 750B</td><td class="wrap-col">FP8 KV ITL <span class="pos">-0.23..-0.31ms</span> · MXFP8 AR <span class="pos">+11.4%</span>, DFlash8 32K/128K <span class="pos">+14.3..+17.6%</span>, Opt #4B <strong>375×8</strong></td><td>AR Rescore <strong>99.9% / 98.5%</strong>, <code>med Δ=0.0</code>, R3 <strong>20/20</strong></td><td><span class="tag g">k3_dev</span></td></tr>
+          <tr><td><strong>Wave 5–7</strong> · Zero-Env LoopRes + Expert-Tied + 198K Soup + LoopRes+DFly2 + DFly2+FP8 KV</td><td>30B / 750B</td><td class="wrap-col">Expert-Tied <span class="pos">-6.76 GB/GPU</span> · Soup c=128 T0 <span class="pos">28,442|28,431</span> · LoopRes+DFly2 <span class="pos">1.67×|1.65×</span> · FP8 KV <span class="pos">1.75×</span> · Prod RL <code>FP8_KV_RING=1</code> <span class="pos">AL 5.057, 790.1 t/s</span></td><td>HLE <strong>47.64%</strong>(+0.72pp, 1.49×) · GPQA <strong>89.39%</strong>(1.57×) · RL <strong>99.71% / 0.0 nat</strong></td><td><span class="tag g">k3_dev</span></td></tr>
+          <tr class="hl"><td><strong>Wave 8–9 (PR #92 최종)</strong> · 44/44 교차 경계 패치 + 5× Full HLE + 4h Deep Soak</td><td><code>k3_dev</code> 전체</td><td class="wrap-col">RL·DFly2·LoopRes·SpecKV·HiSparse·Prefill-CG 전 조합 0 에러 · 65-Cycle 0 누수 · 224K 3/3 니들</td><td>213/213 CUDA + 17/17 k3_dev + 5-Way 160/160 0.0 LP</td><td><span class="tag g">머지 완료</span></td></tr>
+          <tr class="hl"><td><strong>PR #74 · #91 · #89 · #88</strong> · Literal 파서 · Chat <code>indexer_topk</code> · RL 안정화</td><td><code>k3_dev @ 8780f5d4be</code></td><td class="wrap-col"><code>exaone_literal</code> reasoning/tool 파서 · Chat <code>return_indexer_topk</code> + NumPy JSON · RL reload pointer 보존·세션 radix 결정성·TP barrier</td><td>Clean merge · 회귀 0</td><td><span class="tag g">머지 완료</span></td></tr>
+          <tr class="hl"><td><strong>PR #95</strong> · Compact Index-K (BF16 65B 기본 / FP8 33B 혼합정밀)</td><td>30B / 750B (B200·H200)</td><td class="wrap-col">Index-K 메모리 <span class="pos">7.9×(BF16) / 15.5×(FP8)</span> 절감 · 30B KV <span class="pos">+14.6%/+16.2%</span> · 750B index cache <strong>1.58 / 0.83 GB</strong> (4.26M/4.32M KV)</td><td>B200 10-파일 pytest 88p/565s · 3,000회 race <strong>0/3,000</strong> · 30B <strong>10/10</strong> · 750B 16K needle PASS · HLE Math <strong>46.62%</strong></td><td><span class="tag g">머지 완료</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h4>B. 30B DFly2 (<code>K=16</code>) + ForeSpark — 최종 198K Soup (<code>soup_192_195_198</code>) &amp; HELMET 128K (<code>t=0 | CED tail=512</code>)</h4>
+    <div class="tbl-wrap">
+      <table>
+        <thead>
+          <tr><th>동시성 · 샘플링 (<code>s3_opt_varlen</code>, 198K Soup)</th><th>AL (<code>t=0|512</code>)</th><th><code>total_ms</code> (<code>t=0|512</code>)</th><th>Steady tok/s (<code>t=0|512</code>)</th><th>vs 정적 <code>K=8</code></th><th>vs 정적 <code>K=16</code></th><th>vs <code>step060000</code></th></tr>
+        </thead>
+        <tbody>
+          <tr class="hl"><td><code>c=1</code> <code>T=0</code></td><td><strong>4.047 | 4.047</strong></td><td>6.24 | 6.23</td><td><strong>647.6 | 647.9</strong> (k16: 663.7|674.6)</td><td>—</td><td>—</td><td class="pos">+4.7% | +4.6%</td></tr>
+          <tr class="hl"><td><code>c=64</code> <code>T=0</code></td><td>3.198 | 3.232</td><td>10.75 | 10.76</td><td><strong>17,896.8 | 18,028.4</strong></td><td class="pos">+3.7% | +4.6%</td><td class="pos">+18.8% | +20.4%</td><td class="pos">+3.8% | +5.0%</td></tr>
+          <tr class="hl"><td><code>c=128</code> <code>T=0</code></td><td>3.530 | 3.532</td><td>15.70 | 15.70</td><td><strong>28,441.5 | 28,430.8</strong></td><td class="pos">+1.7% | +2.2%</td><td class="pos">+34.5% | +35.2%</td><td class="pos">+5.9% | +6.1%</td></tr>
+          <tr class="hl"><td><code>c=64</code> <code>T=1 p=0.95</code></td><td>3.145 | 3.088</td><td>11.98 | 11.99</td><td><strong>15,528.7 | 15,459.0</strong></td><td class="pos">+8.1% | +7.4%</td><td class="pos">+31.9% | +30.4%</td><td class="pos">+3.9% | +4.9%</td></tr>
+          <tr class="hl"><td><code>c=128</code> <code>T=1 p=0.95</code></td><td>3.334 | 3.361</td><td>18.11 | 18.11</td><td><strong>23,766.5 | 23,930.0</strong></td><td class="pos">+6.2% | +8.1%</td><td class="pos">+45.3% | +46.0%</td><td class="pos">+3.6% | +4.3%</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>HELMET 32K/64K/128K (<code>step060000</code>, <code>288/288 OK</code>)</th><th>샘플링</th><th><code>t=0</code> (AL · e2e tok/s)</th><th><code>CED tail=512</code> (AL · e2e tok/s)</th></tr></thead>
+        <tbody>
+          <tr><td><code>s3_k8_static</code></td><td>T0 / T1p95</td><td>T0: 3.54(93.0) / 3.71(78.8) / 3.72(55.1) · T1: 3.57(112.8) / 3.43(83.2) / 3.52(61.7)</td><td>T0: 3.52(141.5) / 4.00(93.6) / 3.49(81.6) · T1: 3.20(143.0) / 3.33(108.5) / 3.39(81.8)</td></tr>
+          <tr class="hl"><td><strong><code>s3_opt_varlen</code></strong></td><td><strong>T0</strong></td><td>3.776 (118.9) / 4.143 (96.6) / 3.801 (62.8)</td><td class="pos">3.699 (136.8) / 4.169 (126.5) / 4.041 (92.5) · 128K +47.3%</td></tr>
+          <tr class="hl"><td><strong><code>s3_opt_varlen</code></strong></td><td><strong>T1p95</strong></td><td>3.459 (107.3) / 3.350 (95.2) / 3.810 (62.2)</td><td class="pos">3.501 (132.2) / 3.403 (106.0) / 3.621 (101.1) · 128K +62.5%</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h4>C. LoopRes + DFly2 · DFly2 + Real FP8 KV (<code>t=0 | CED tail=512</code>)</h4>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>LoopRes + DFly2 (<code>soup_192_195_198</code>, 자동 감지)</th><th>조건</th><th>AL (<code>t=0|512</code>)</th><th>Sys tok/s (<code>t=0|512</code>)</th><th>Per-req tok/s (<code>t=0|512</code>)</th><th><code>probe.py</code> vs AR</th></tr></thead>
+        <tbody>
+          <tr><td><code>2ep_loop</code> AR (baseline)</td><td>T=0 c=1 / T=1 c=64</td><td>- | -</td><td>259.1|265.9 / 5,010.5|5,021.8</td><td>265.9|270.6 / 78.4|78.6</td><td>ref</td></tr>
+          <tr class="hl"><td><strong><code>2ep_loop</code> + <code>soup198k</code> <code>opt_varlen</code></strong></td><td>T=0 c=1 / T=1 c=64</td><td><strong>4.146|4.146</strong> / 3.071|3.164</td><td class="pos">391.7|409.4 / 8,377.3|8,289.5 (1.67×|1.65×)</td><td class="pos">428.2|436.9 (1.61×) / 153.9|159.4</td><td><strong>23/30 | 24/30</strong></td></tr>
+          <tr class="hl"><td><strong><code>expert_tied_k2</code> + <code>soup198k</code> <code>opt_varlen</code></strong></td><td>T=0 c=1 / T=1 c=64</td><td><strong>3.556|3.556</strong> / 3.009|2.962</td><td class="pos">387.7|387.7 / 7,916.4|7,668.4</td><td>392.9|392.8 / 149.6|149.1</td><td><strong>26/30 | 26/30</strong></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>30B DFly2 + Real FP8 KV (<code>soup198k</code>, <code>1.75×</code> KV 풀)</th><th><code>T=0 c=1</code> AL / per-req</th><th><code>T=1 c=1</code> AL / per-req</th><th><code>T=1 c=64</code> AL / sys tok/s</th><th><code>T=0 c=64</code> AL / sys tok/s</th></tr></thead>
+        <tbody>
+          <tr><td>BF16 KV (control, <code>7.82M</code>)</td><td>3.969|3.969 / 562.5|560.6</td><td>4.080|3.923 / 510.3|495.5</td><td>3.171|3.129 / 10,982.7|10,552.4</td><td>3.185|3.144 / 4,573.5|3,892.2</td></tr>
+          <tr class="hl"><td><strong>FP8 KV (<code>MSA_FP8=kv</code>, <code>13.67M</code>)</strong></td><td>3.690|3.923 / 512.8|548.3</td><td>3.807|3.807 / 462.0|454.3</td><td class="pos">3.039|3.012 / 9,925.7|10,138.8 (90–96% BF16)</td><td class="pos">3.173|3.127 / 11,598.5|11,536.4</td></tr>
+          <tr class="hl"><td><strong>4-Way 결합</strong> (<code>2ep_loop</code>+Soup+FP8 KV+<code>tail=512</code>, <strong><code>12.10M, 1.77×</code></strong>)</td><td><strong>4.064</strong> / 418.3 (t=512)</td><td>3.807 / 388.9 (t=512)</td><td class="pos"><strong>3.152 / 7,606.5</strong> (64/64 ok)</td><td><code>probe 30/30</code> short..96K 정상</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h4>D. 750B Block-FP8 &amp; MXFP8 (AR · DFlash8 · LoopRes 98L, B200 TP=8, <code>t=0 | CED tail=512</code>)</h4>
+    <div class="tbl-wrap">
+      <table>
+        <thead>
+          <tr><th>포맷 · 모드</th><th>KV 풀 (full/SWA)</th><th>SB c=64 T0 (AL)</th><th><code>1024/1</code> (<code>t=0|512</code>)</th><th><code>1024/64</code> (<code>t=0|512</code>)</th><th><code>32K/32</code> (<code>t=0|512</code>)</th><th><code>128K/8</code> (<code>t=0|512</code>)</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Block-FP8 AR (BF16 KV)</td><td>3.83M / 382K</td><td>3,214</td><td><strong>139.1</strong> (1024/4: 431.0)</td><td>2,361</td><td>176.2</td><td>44.6</td></tr>
+          <tr><td>Block-FP8 AR FP8 KV (<code>512</code>)</td><td class="pos">6.47M / 647K (1.69×)</td><td>3,164</td><td>132.4 (6.96ms)</td><td class="pos">2,500</td><td class="pos">272.1</td><td class="pos">69.6</td></tr>
+          <tr><td>Block-FP8 DFlash8 (+PR#79/Opt#2)</td><td>3.26M / 326K</td><td class="pos">4,861(3.23) | 4,902(3.35)</td><td>267.2 | 223.5</td><td class="pos">2,401 | 2,549</td><td>174.2 | 305.2</td><td>44.9 | 81.1</td></tr>
+          <tr class="hl"><td><strong>MXFP8 AR BF16 KV</strong> (+Opt #2)</td><td>3.58M / 358K</td><td>—</td><td class="pos">154.9 (5.88ms, +11.4%)</td><td>2,342</td><td class="pos">188.9</td><td class="pos">46.1</td></tr>
+          <tr><td><strong>MXFP8 AR FP8 KV</strong> (<code>512</code>)</td><td class="pos">6.05M / 605K (1.69×)</td><td>—</td><td class="pos">146.3 (6.23ms)</td><td>—</td><td class="pos">312.6 (+14.9%)</td><td class="pos">80.2 (+15.2%)</td></tr>
+          <tr class="hl"><td><strong>MXFP8 DFlash8</strong></td><td>3.02M / 302K</td><td>—</td><td>267.5(2.85) | 245.4(2.75)</td><td>2,368 | 2,228</td><td class="pos">205.0 | 348.6 (+14~18%)</td><td class="pos">52.8 | 94.1 (+16~18%)</td></tr>
+          <tr><td>Block-FP8 LoopRes 98L (BF16 / FP8 KV)</td><td>3.65M / 6.21M (1.70×)</td><td>2,569 | 2,574</td><td>110.2 | 110.5 (FP8 105.4)</td><td>1,893 | 2,087</td><td>139.8 | 280.0 (FP8 253.6)</td><td>35.5 | 72.5 (FP8 65.2)</td></tr>
+          <tr class="hl"><td><strong>MXFP8 LoopRes 98L</strong> (BF16, R3 20/20)</td><td>3.42M / 341K</td><td>—</td><td class="pos">119.1(7.66ms) | 122.3(7.47ms)</td><td class="pos">2,045 | 2,245</td><td class="pos">166.9 | 326.7 (2.12× TTFT)</td><td class="pos">42.3 | 84.6 (2.12× TTFT)</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h4>E. Compact Index-K Cache (PR #95 · <code>k3_dev @ 9188e6c13f</code> 머지 완료) — BF16 <code>65 B/tok</code> vs Blackwell 혼합정밀 FP8 <code>33 B/tok</code></h4>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>모드 (<code>D=128, KPool=4</code>)</th><th>Owner당 메모리</th><th>커널 스코어러 (B200 / H200)</th><th>30B <code>c=48</code> 실측 / 커널 속도</th><th>HLE Math 976Q 정합성</th></tr></thead>
+        <tbody>
+          <tr><td>기존 Legacy BF16 + Source</td><td><code>512 B/tok</code></td><td>Triton Legacy</td><td>기준선</td><td>46.93% (AR ref)</td></tr>
+          <tr class="hl"><td><strong>Compact BF16 (기본 ON)</strong></td><td class="pos"><code>65 B/tok</code> (7.9× 절감)</td><td>B200 CuTeDSL / H200 SM90 CuTeDSL</td><td>Decode <code>B=64</code> 0.091ms · H200 750B bit-exact 336/336</td><td>BF16 무손실 동등</td></tr>
+          <tr class="hl"><td><strong>Compact FP8 (opt-in)</strong></td><td class="pos"><code>33 B/tok</code> (15.5× 절감)</td><td>B200 혼합정밀 <code>BF16-Q×FP8-K</code> CuTeDSL / H200 Triton FP8</td><td class="pos">30B <code>c=48</code> <strong>1,547.7 t/s</strong> (+18.6% vs Triton) · Verify <strong>8.0×</strong> · 750B Index-K <strong>0.86 GB</strong></td><td><strong>46.62%</strong> (풀링 47.18%, <code>z=-0.93</code>) · <code>[0,65K)</code> Triton과 0.00pp</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h4>F. 장문 추론 최종 A/B 평가 — HLE Text-Only Math (976 Qs) &amp; GPQA-Diamond (792×2)</h4>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>벤치마크</th><th>Arm</th><th>Rollouts</th><th>정확도</th><th>평균 출력 토큰</th><th><code>finish_stop%</code></th><th>소요 시간</th><th>E2E 가속</th><th>실측 <code>mean_AL</code></th></tr></thead>
+        <tbody>
+          <tr><td><strong>HLE Text-Only Math</strong> (<code>gpt-5-mini</code>)</td><td>Arm A (<code>k3_dev</code> AR <code>tail=0</code>)</td><td>976</td><td>46.93% (±1.60%, 458/976)</td><td>50,691</td><td>93.03%</td><td>5,439s (90m39s)</td><td>1.00×</td><td>—</td></tr>
+          <tr class="hl"><td><strong>HLE Text-Only Math</strong> (<code>gpt-5-mini</code>)</td><td><strong>Arm B (Soup198K+ForeSpark <code>t512</code>)</strong></td><td>976</td><td class="pos">47.64% (±1.60%, 465/976 · +0.72 pp)</td><td>49,371</td><td class="pos">94.26%</td><td class="pos">3,656s (60m56s)</td><td class="pos">1.49×</td><td class="pos">3.614</td></tr>
+          <tr><td><strong>GPQA-Diamond</strong> (<code>n_trials=4</code>)</td><td>Arm A (<code>k3_dev</code> AR <code>tail=0</code>)</td><td>792</td><td>89.77% (±1.35%)</td><td>17,835</td><td>99.12%</td><td>1,498s (24m58s)</td><td>1.00×</td><td>—</td></tr>
+          <tr class="hl"><td><strong>GPQA-Diamond</strong> (<code>n_trials=4</code>)</td><td><strong>Arm B (Soup198K+ForeSpark <code>t512</code>)</strong></td><td>792</td><td class="pos">89.39% (±0.62% · -0.38 pp)</td><td>17,384</td><td class="pos">99.49%</td><td class="pos">953s (15m53s)</td><td class="pos">1.57×</td><td class="pos">3.437</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- 2.3 Tuning & Cluster RL Compatibility -->
+  <section id="tuning">
+    <h3>2.3 상황별 심화 튜닝 &amp; 클러스터 실전 RL 호환성 매트릭스</h3>
+    <div class="grid-2">
+      <div class="card">
+        <h4>⚡ 30B 동시성 구간별 선택</h4>
+        <ul>
+          <li><strong>전 구간 단일 서버 (<code>c=1..128</code>)</strong>: <code>30B · w/ Drafter</code> (DFly2 198K Soup + ForeSpark-SC/SPS). 고정 <code>K=8</code>·<code>K=16</code> 양쪽을 모두 돌파.</li>
+          <li><strong>LoopRes 체크포인트</strong>: BF16 LoopRes 체크포인트 사용 시 <code>--dtype bfloat16 --page-size 64</code>를 함께 지정하면 자동 감지로 <code>1.61–1.67×</code> 가속(Expert-Tied <code>-6.76 GB/GPU</code>).</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h4>🧠 750B 멀티턴 KV 압박 (BF16 vs FP8 KV)</h4>
+        <ul>
+          <li><strong>KV 여유 구간</strong> (32K × 59세션 이하): BF16 KV가 ~5% 빠름.</li>
+          <li><strong>KV 초과 멀티턴</strong> (110~138세션): <strong>FP8 KV 체크박스(3종 세트)</strong>로 풀 <code>1.69~1.70×</code> 확장 → 처리량 2.2~2.9×, TTFT -62~71%.</li>
+          <li><strong>750B 선택 가속 (opt-in)</strong>: <code>SGLANG_EXAONE_CED_PRECOMPUTE_KV_750B=1</code> + <code>SGLANG_EXAONE_AR_ZERO_COPY=1</code> (+ non-Loop 시 <code>DEFER_PLAIN_GATHER=1</code>).</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h4>🎯 클러스터 실전 RL 호환성 (<code>k3_dev @ 8780f5d4be</code>)</h4>
+        <ul>
+          <li><strong>완전 네이티브 지원:</strong> BF16 KV · <code>FP8_KV_RING=1</code> (<code>tp=1</code> 6.02M KV, <code>AL 5.057</code>, <code>99.71% / 0.0 nat</code>) · <code>--reasoning/tool-call-parser exaone_literal</code>(PR #74/#91 머지) · <code>return_indexer_topk</code>(PR #89 머지) · reload CUDA-graph 포인터 보존 &amp; 세션 radix 결정성 &amp; TP barrier(PR #88 머지).</li>
+          <li><strong>Colocated RL Memory Saver:</strong> <code>VarlenDraftRunner</code> 네이티브 연동으로 BF16·FP8 모두 <code>T=0</code> BIT-EXACT. <code>EXAONE_SPEC_FREEZE_DRAFT=1</code> pause 시 <strong><code>--enable-draft-weights-cpu-backup</code></strong> 필수.</li>
+          <li><strong>RL 주의사항:</strong> <code>SGLANG_EXAONE_CED_TAIL_PREFILL</code>은 반드시 <code>0</code>(미설정). <code>SPARSE_BV_MAX_DRAFT_K=32</code>(SM100 255-reg 보호)로 DFly2 <code>top_k=64</code> RL은 안전한 dense 폴백.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h4>🏭 H200 750B 초고동시성 (<code>c=192..256</code>)</h4>
+        <ul>
+          <li>H200에서는 Block-FP8 체크포인트 + FA3 기본 백엔드(<code>--attention-backend trtllm_mha</code> 미지정)를 사용합니다.</li>
+          <li><code>c=192..256</code>에서는 <code>--max-running-requests 256 --enable-prefill-delayer</code>로 처리량 최대 +31%.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2.4 Guardrails & Troubleshooting -->
+  <section id="guardrails">
+    <h3>2.4 켜지 않는 옵션 · 트러블슈팅 · 클러스터 안전 규칙</h3>
+    <div class="callout rose">
+      <strong>절대 금지 클러스터 안전 규칙:</strong>
+      ① <strong>Lustre(<code>/data1</code>, <code>/data2</code>) 하드링크 금지</strong> (<code>cp -al</code>, <code>rsync --link-dest</code>, <code>ln</code>, <code>os.link</code> 금지 → <code>cp -a</code>, <code>ln -s</code>, <code>git clone --no-hardlinks</code>) ·
+      ② <strong>검증 안 된 PGID 그룹 kill 금지</strong> (<code>kill -- -1</code>/<code>kill 0</code>/<code>pkill -u root</code> 금지 → <code>scripts/b523/pgguard.sh</code>의 <code>pgkill</code>만 사용) ·
+      ③ <strong>공유 체크포인트 불변</strong> · ④ <strong>JIT 캐시 <code>/local</code> 격리</strong>.
+    </div>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>켜지 않는 옵션 / 자주 겪는 증상</th><th>원인 및 해결</th></tr></thead>
+        <tbody>
+          <tr><td><code>SGLANG_EXAONE_MSA_INDEXER_ANY_TARGET=1</code></td><td class="wrap-col">기존 VSS 효과를 지우고 느려짐(기각).</td></tr>
+          <tr><td>LoopRes + <code>PP &gt; 1</code> / Split Prefill / KV Input Share · LoopRes <code>CED_KV_ALIAS=1</code> + SpecKV</td><td class="wrap-col">미지원 조합 — 명시적 <code>NotImplementedError</code> 가드(SpecKV 활성 시 <code>CED_KV_ALIAS</code>는 자동 off). <em>※ LoopRes+DFly2/ForeSpark 및 DFly2+<code>fp8_e4m3</code> KV는 완전 지원.</em></td></tr>
+          <tr><td>DFly2 + <code>float8_e5m2</code> KV</td><td class="wrap-col">DFly2 FP8 KV는 <code>--kv-cache-dtype fp8_e4m3</code> (<code>float8_e4m3fn</code>) 전용.</td></tr>
+          <tr><td><code>SGLANG_EXAONE_MSA_FP8=kv</code>만 켰는데 KV 풀이 안 늘어남</td><td class="wrap-col"><strong><code>--kv-cache-dtype fp8_e4m3</code> + <code>SGLANG_EXAONE_MSA_FP8=kv</code> + <code>SGLANG_KV_FP8_DYNAMIC_SCALE=1</code> 3종 세트</strong> 필수.</td></tr>
+          <tr><td>B200 750B DFlash8 재기동 간 greedy 출력/AL 미세 변동</td><td class="wrap-col">B200 <code>flashinfer_trtllm_routed</code> FP8 MoE 기존 특성. 정합성 판정은 <strong>프리필 teacher-forced 로그확률(<code>#cached-token: 0</code>, <code>0.000000e+00</code>) + 풀링 AL/처리량</strong>으로 수행.</td></tr>
+          <tr><td>HF <code>transformers</code>에서 <code>model.loop_controller.*</code> / <code>model.loop_pass_layers.*</code> unexpected 경고</td><td class="wrap-col">구 <code>K3_arch_update</code> 사용 중. <code>k3_arch_update_loop</code>(<code>a2a3a1e10a</code>, PR #4)을 <code>PYTHONPATH</code> 최상단에 배치.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- 2.5 Glossary & Appendix -->
+  <section id="glossary">
+    <h3>2.5 처음 보는 분을 위한 용어표 &amp; PR 현황 매핑</h3>
+    <details class="box"><summary>Prelude / Core / Coda &amp; LoopRes (깊이 반복 · 자동 감지)</summary><div class="box-body">앞단 <strong>Prelude</strong>(1회) → 중간 공유 <strong>Core</strong>(<code>k</code>회 반복) → 뒷단 <strong>Coda</strong>(1회) 구조입니다. 30B는 <code>26+12×2+12=62 가상층</code>, 750B는 <code>38+20×2+20=98 가상층</code>으로 전개되며, <code>config.json</code>의 <code>loop_core_layers &gt; 0</code>로 자동 감지됩니다.</div></details>
+    <details class="box"><summary>CED (Causal Encoder-Decoder) &amp; <code>tail=512</code></summary><div class="box-body">분할층(30B 26 / 750B 38) 이후 희소 어텐션(ESA) 층이 분할층 출력 <code>z</code>에서 K/V를 투영합니다. <code>tail=512</code>는 프롬프트 끝 512토큰만 디코더를 돌려 긴 입력 TTFT를 2×+ 줄입니다(서빙·평가 기본 포함, RL Rollout 제외).</div></details>
+    <details class="box"><summary>DFlash2 vs DFly2 &amp; ForeSpark-SC / SPS</summary><div class="box-body"><strong>DFlash2</strong>(<code>K=8</code>)는 자체 SWA-2048 KV로 드래프트합니다(750B). <strong>DFly2</strong>(<code>K=16</code>)는 타깃 ESA KV와 top-16 블록 인덱스를 직접 공유해 장문·<code>tail=512</code>에서도 문맥 손실이 없습니다(30B). <strong>ForeSpark-SC/SPS</strong>는 요청별 최적 드래프트 길이를 동적 배분하고 Compact Ragged Verify로 패딩 없이 검증합니다.</div></details>
+    <details class="box"><summary>Compact Index-K Cache (PR #95 · BF16 65 B/tok · FP8 33 B/tok)</summary><div class="box-body">기존 MSA 인덱서 K 캐시(원본+풀링 이중 저장, 512 B/tok)를 4-토큰 unit-level 단일 컴팩트 캐시(BF16 65 B/tok, FP8 33 B/tok)로 통합합니다. Blackwell에서는 FP8 K를 레지스터에서 BF16으로 무손실 디퀀트해 BF16 텐서코어로 곱하는 혼합정밀(<code>BF16-Q × FP8-K</code>) CuTeDSL 커널을 기본 사용합니다.</div></details>
+
+    <h4>SGLang <code>k3_dev</code> PR &amp; 브랜치 현황 (2026-12-17 기준)</h4>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>구분 / PR</th><th>상태</th><th>핵심 내용</th></tr></thead>
+        <tbody>
+          <tr class="hl"><td><strong>서빙 컨테이너 이미지</strong></td><td><span class="tag g">GHCR 푸시 완료</span></td><td class="wrap-col"><code>ghcr.io/lg-ai-exaone-lab/sglang:v0.5.23.k3.261217</code> (<code>sha256:d397626129fadc7a…</code>): <code>v0.5.23.k3.261117.tokenizerfix</code> 베이스 + <code>k3_dev @ 9188e6c13f</code> 내장 (tree <code>fff3f69c615a</code> 바이트 일치 · 별도 소스 마운트 불필요)</td></tr>
+          <tr class="hl"><td><a href="https://github.com/LG-AI-EXAONE-Lab/sglang/pull/92" target="_blank" rel="noopener">sglang PR #92</a></td><td><span class="tag g">머지 완료</span></td><td class="wrap-col"><code>k3-dev-unified</code> (<code>024280f878</code>): Zero-Env LoopRes(All-Tied/Expert-Tied) · DFly2/ForeSpark · Real FP8 KV · 750B MXFP8 · RL Memory Saver · Wave 1–9 완결</td></tr>
+          <tr class="hl"><td><a href="https://github.com/LG-AI-EXAONE-Lab/sglang/pull/74" target="_blank" rel="noopener">PR #74</a> · <a href="https://github.com/LG-AI-EXAONE-Lab/sglang/pull/91" target="_blank" rel="noopener">PR #91</a></td><td><span class="tag g">머지 완료</span></td><td class="wrap-col"><code>exaone_literal</code> reasoning / tool-call 파서 및 호환 계층 (<code>159812eae8</code>)</td></tr>
+          <tr class="hl"><td><a href="https://github.com/LG-AI-EXAONE-Lab/sglang/pull/89" target="_blank" rel="noopener">sglang PR #89</a></td><td><span class="tag g">머지 완료</span></td><td class="wrap-col"><code>/v1/chat/completions</code> <code>return_indexer_topk</code> 지원 + <code>model_json_response</code> NumPy ORJSON fallback (<code>53d62806f2</code>)</td></tr>
+          <tr class="hl"><td><a href="https://github.com/LG-AI-EXAONE-Lab/sglang/pull/88" target="_blank" rel="noopener">sglang PR #88</a></td><td><span class="tag g">머지 완료</span></td><td class="wrap-col">RL reload CUDA-graph 포인터 보존 · 세션 radix 결정성 정렬 · TP weight-sync barrier (<code>8780f5d4be</code>)</td></tr>
+          <tr class="hl"><td><a href="https://github.com/LG-AI-EXAONE-Lab/sglang/pull/95" target="_blank" rel="noopener">sglang PR #95</a></td><td><span class="tag g">머지 완료</span></td><td class="wrap-col">Compact Index-K Cache (<code>9188e6c13f</code>): BF16 65B 기본 ON · FP8 33B Blackwell 혼합정밀 + <code>do/indexer-kernel-fix</code> 3커밋 + public FP8 래퍼 통합 및 B200 30B/750B 검증 완료</td></tr>
+          <tr><td><a href="https://github.com/LG-AI-EXAONE-Lab/sglang/pull/90" target="_blank" rel="noopener">PR #90</a> · <a href="https://github.com/LG-AI-EXAONE-Lab/sglang/pull/93" target="_blank" rel="noopener">PR #93</a></td><td><span class="tag r">리뷰 보완 대기</span></td><td class="wrap-col">#90: <code>pool_configurator</code> PR #95 통합 및 <code>skip_restore</code> 가드 보완 필요 · #93: LoopRes deferred refit 실패 복구 및 GPU 검증 대기</td></tr>
+          <tr><td><a href="https://github.com/LG-AI-EXAONE-Lab/transformers/pull/4" target="_blank" rel="noopener">transformers PR #4</a></td><td><span class="tag p">참조 브랜치</span></td><td class="wrap-col"><code>k3_arch_update_loop</code> @ <code>a2a3a1e10a</code> (All-Tied + Expert-Tied <code>loop_weight_sharing</code> HF 참조 추론)</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <footer>K-EXAONE 3.0 (K3) 서빙 Cookbook · 2026-12-17 · <code>origin/k3_dev @ 9188e6c13f</code></footer>
+</div>
+
+<script>
+(() => {
+  // Theme toggle
+  const root = document.documentElement;
+  const themeBtn = document.getElementById("themeBtn");
+  const saved = localStorage.getItem("k3_cb_theme");
+  if (saved === "dark") { root.setAttribute("data-theme", "dark"); themeBtn.textContent = "☀️ 라이트 모드"; }
+  themeBtn.addEventListener("click", () => {
+    const dark = root.getAttribute("data-theme") === "dark";
+    root.setAttribute("data-theme", dark ? "light" : "dark");
+    localStorage.setItem("k3_cb_theme", dark ? "light" : "dark");
+    themeBtn.textContent = dark ? "🌙 다크 모드" : "☀️ 라이트 모드";
+  });
+
+  // Builder state (simplified: 30B/750B x w/ & w/o drafter, CED tail=512 default ON, LoopRes auto-detected)
+  const state = {
+    preset: "30b_drafter",
+    hw: "b200",
+    rt: "enroot",
+    fp8kv: false
+  };
+
+  const quickCards = Array.from(document.querySelectorAll("#quickGrid .qcard"));
+  const chkFp8Kv = document.getElementById("chkFp8Kv");
+  const recipeCode = document.getElementById("recipeCode");
+  const recipeTitle = document.getElementById("recipeTitle");
+  const recipeNote = document.getElementById("recipeNote");
+
+  quickCards.forEach(card => {
+    card.addEventListener("click", () => {
+      quickCards.forEach(c => c.classList.remove("active"));
+      card.classList.add("active");
+      state.preset = card.dataset.preset;
+      renderRecipe();
+    });
+  });
+
+  function bindSeg(id, key) {
+    const el = document.getElementById(id);
+    el.querySelectorAll("button").forEach(btn => {
+      btn.addEventListener("click", () => {
+        el.querySelectorAll("button").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        state[key] = btn.dataset.val;
+        renderRecipe();
+      });
+    });
+  }
+  bindSeg("segHw", "hw");
+  bindSeg("segRt", "rt");
+  chkFp8Kv.addEventListener("change", () => { state.fp8kv = chkFp8Kv.checked; renderRecipe(); });
+
+  function renderRecipe() {
+    const isB200 = state.hw === "b200";
+    const isEnroot = state.rt === "enroot";
+    const is30 = state.preset.startsWith("30b_");
+    const hasDrafter = state.preset.endsWith("_drafter");
+
+    const envs = [
+      "SGLANG_ALLOW_OVERWRITE_LONGER_CONTEXT_LEN=1",
+      "SGLANG_EXAONE_CED_TAIL_PREFILL=512"
+    ];
+    const args = [];
+    const tp = is30 ? 2 : 8;
+    const gpus = is30 ? "0,1" : "0,1,2,3,4,5,6,7";
+    const port = is30 ? 30010 : 30000;
+    let servedName = "";
+    let modelLine = "";
+    let note = "";
+
+    if (state.fp8kv) {
+      envs.push("SGLANG_EXAONE_MSA_FP8=kv", "SGLANG_KV_FP8_DYNAMIC_SCALE=1");
+      args.push("--kv-cache-dtype fp8_e4m3");
+    }
+    if (isB200) args.push("--attention-backend trtllm_mha");
+
+    if (is30) {
+      modelLine = [
+        `M=/data1/exaone/bong/ckpt/hf/k3-sft-sprint3-1m-it9750-fp8`,
+        `# LoopRes 자동 감지 예시 (별도 LOOP env 불필요; BF16 LoopRes면 --dtype bfloat16 --page-size 64 추가):`,
+        `# M=/data1/exaone/share/checkpoints/k3_nano_sprint3_2ep_loop`,
+        `# M=/data1/exaone/bong/ckpt/hf/k3_nano_sprint3_loopres_v1_expert_tied_k2_iter500`
+      ].join("\n");
+      if (hasDrafter) {
+        servedName = "k3-30b-drafter";
+        envs.push(
+          "SGLANG_RAGGED_VERIFY_MODE=compact",
+          "SGLANG_DFLASH_VARLEN_DRAFT=1",
+          "SGLANG_EXAONE_MSA_VERIFY_SHARED_KV=1",
+          "SGLANG_EXAONE_MSA_RAGGED_SHARED_KV_WIDTH=2",
+          "SGLANG_RAGGED_VERIFY_STATIC_FASTPATH_MAX_BS=16",
+          "SGLANG_OPT_DFLASH_DEFER_PLAIN_GATHER=1",
+          "SGLANG_DFLASH_VARLEN_DRAFT_MULT=1.20",
+          "SGLANG_DFLASH_VARLEN_MIN_BS=32",
+          "SGLANG_DFLASH_VARLEN_MIN_DRAFT=2",
+          "SGLANG_DFLASH_VARLEN_SKIP_PROBE_P=0.58",
+          "SGLANG_DSPARK_MAX_VERIFY_TOKENS=896",
+          "SGLANG_DSPARK_MAX_VERIFY_TOKENS_MODE=upper_bound",
+          'SGLANG_DFLASH_FORESPARK_SC_PATH="$FSC"'
+        );
+        args.push(
+          "--context-length 131072", "--mem-fraction-static 0.85", "--max-running-requests 128", "--chunked-prefill-size 16384",
+          "--speculative-algorithm DFLASH", '--speculative-draft-model-path "$D"',
+          "--speculative-num-draft-tokens 16", "--speculative-draft-model-quantization unquant",
+          '--speculative-dspark-sps-table-path "$SPS"', "--speculative-dspark-align-verify-tokens-to-graph-tier"
+        );
+        note = state.fp8kv
+          ? "<strong>30B · w/ Drafter + Real FP8 KV (<code>1.75×</code> KV 풀):</strong> DFly2 <code>soup_192_195_198</code> + ForeSpark + <code>CED tail=512</code> 기본 포함. <strong>LoopRes(All-Tied/Expert-Tied) 체크포인트도 <code>M=</code>만 바꾸면 자동 감지</strong>(1.61–1.67× 가속)됩니다."
+          : "<strong>30B · w/ Drafter (권장 · 198K Soup + ForeSpark):</strong> 단일 TP=2 서버로 <code>c=1..128</code> 전 구간 최고속(<code>c=128</code> T0 28.4K / T1 23.9K t/s · HLE 1.49× · GPQA 1.57×). <strong>LoopRes 체크포인트도 자동 감지</strong>됩니다.";
+      } else {
+        servedName = "k3-30b-ar";
+        args.push(
+          "--context-length 131072", "--mem-fraction-static 0.85", "--max-running-requests 128",
+          "--chunked-prefill-size 16384", "--max-prefill-tokens 16384"
+        );
+        note = state.fp8kv
+          ? "<strong>30B · w/o Drafter (AR) + Real FP8 KV (<code>1.75×</code> KV 풀):</strong> 드래프터 없는 단순 AR 서빙(TP=2 · 8-GPU 노드당 최대 4서버). <strong>LoopRes(All-Tied/Expert-Tied) 자동 감지</strong>."
+          : "<strong>30B · w/o Drafter (AR):</strong> 드래프터 없이 가장 단순한 표준 서빙입니다(TP=2 · 8-GPU 노드당 최대 4서버). <strong>LoopRes 체크포인트도 <code>M=</code>만 바꾸면 자동 감지</strong>됩니다.";
+      }
+    } else {
+      const m750 = isB200
+        ? "/data1/exaone/share/checkpoints/sprint3_1m_iter0004720_lm_mxfp8"
+        : "/data1/exaone/share/checkpoints/sprint3_1m_iter0004720_lm_fp8blk";
+      const alt750 = isB200
+        ? "# Block-FP8 체크포인트면: M=/data1/exaone/share/checkpoints/sprint3_1m_iter0004720_lm_fp8blk"
+        : "# (H200은 Block-FP8 표준 사용; B200에서는 MXFP8 자동 감지 +11~18%)";
+      modelLine = [
+        `M=${m750}`,
+        alt750,
+        `# 750B LoopRes 98L 자동 감지 예시 (별도 LOOP env 불필요):`,
+        `# M=/data1/exaone/bong/scratch/k3_unified_verify/ckpt_750b_mxfp8_loopres_v1_k2`
+      ].join("\n");
+      const ctxLen = isB200 ? 262144 : 263296;
+      if (hasDrafter) {
+        servedName = "k3-750b-drafter";
+        args.push(
+          "--page-size 128", `--context-length ${ctxLen}`, "--mem-fraction-static 0.85", "--max-running-requests 128",
+          "--chunked-prefill-size 16384", "--max-prefill-tokens 16384",
+          "--speculative-algorithm DFLASH", '--speculative-draft-model-path "$D"', "--speculative-num-draft-tokens 8"
+        );
+        note = isB200
+          ? "<strong>750B · w/ Drafter (B200 MXFP8 + DFlash2 K=8):</strong> <code>config.json</code>에서 MXFP8·Block-FP8·LoopRes 98L 자동 감지! Block-FP8 대비 장문 32K/128K +14~18% 빠릅니다."
+          : "<strong>750B · w/ Drafter (H200 Block-FP8 + DFlash2 K=8):</strong> 1노드 TP=8 표준 고속 서빙 (FA3 기본 백엔드 · LoopRes 98L 자동 감지).";
+      } else {
+        servedName = "k3-750b-ar";
+        args.push(
+          "--page-size 128", `--context-length ${ctxLen}`, "--mem-fraction-static 0.85", "--max-running-requests 128",
+          "--chunked-prefill-size 16384", "--max-prefill-tokens 16384"
+        );
+        note = isB200
+          ? "<strong>750B · w/o Drafter (B200 MXFP8 AR):</strong> <code>config.json</code>에서 MXFP8·Block-FP8·LoopRes 98L 자동 감지! Block-FP8 AR 대비 +11.4% 빠릅니다."
+          : "<strong>750B · w/o Drafter (H200 Block-FP8 AR):</strong> 드래프터 없는 1노드 TP=8 표준 서빙 (FA3 기본 · LoopRes 98L 자동 감지).";
+      }
+      if (state.fp8kv) note += " <span class='tag p'>+ Real FP8 KV 1.69~1.70×</span>";
+    }
+    note += " <span class='tag g'>CED tail=512 기본 포함</span>";
+    recipeNote.innerHTML = note;
+
+    const header = isEnroot
+      ? [
+          `CONT=sgl_k3_261217  # 최초 1회: enroot import docker://ghcr.io#lg-ai-exaone-lab/sglang:v0.5.23.k3.261217 && enroot create -n sgl_k3_261217 lg-ai-exaone-lab+sglang+v0.5.23.k3.261217.sqsh`,
+          modelLine
+        ]
+      : [
+          `IMG=ghcr.io/lg-ai-exaone-lab/sglang:v0.5.23.k3.261217  # k3_dev @ 9188e6c13f 내장 (별도 소스 마운트 불필요)`,
+          modelLine
+        ];
+    if (is30 && hasDrafter) {
+      header.push(`D=/data1/exaone/bong/ckpt/drafter/DFlash2Hybrid-30B-s3-it9750-128k-p3-wsd180k-decay198k/soup_192_195_198`);
+      header.push(`FSC=/data1/exaone/bong/logs/dfly2_esa/s3_it9750_decay198k_fsc_sps_eval/forespark_sc_s3_soup198k.json`);
+      header.push(`SPS=/data1/exaone/bong/logs/dfly2_esa/s3_it9750_decay198k_fsc_sps_eval/sps_s3_decay198k_unified_bs128_kvslope.json`);
+    } else if (!is30 && hasDrafter) {
+      header.push(`D=/data1/exaone/share/checkpoints/dflash2_sprint3_3ep`);
+    }
+    if (isEnroot) {
+      header.push(`CACHE=/local/scratch/${servedName}`);
+      header.push(`mkdir -p "$CACHE"/{triton,flashinfer,inductor,cuda,tmp}`);
+    }
+
+    let cmd = "";
+    if (isEnroot) {
+      const envFlags = [
+        `  --env CUDA_VISIBLE_DEVICES=${gpus} \\`,
+        ...envs.map(e => `  --env ${e} \\`),
+        `  --env TRITON_CACHE_DIR="$CACHE/triton" --env FLASHINFER_WORKSPACE_BASE="$CACHE/flashinfer" \\`,
+        `  --env TORCHINDUCTOR_CACHE_DIR="$CACHE/inductor" --env CUDA_CACHE_PATH="$CACHE/cuda" --env TMPDIR="$CACHE/tmp" \\`
+      ].join("\n");
+      cmd = `${header.join("\n")}\n\nenroot start --rw \\\n  --mount /data1:/data1 --mount /local:/local \\\n${envFlags}\n  "$CONT" python3 -m sglang.launch_server \\\n    --host 0.0.0.0 --port ${port} \\\n    --model-path "$M" --served-model-name ${servedName} --tp-size ${tp} \\\n    ${args.join(" \\\n    ")}`;
+    } else {
+      const gpuArg = is30 ? `'"device=0,1"'` : "all";
+      const envFlags = envs.map(e => `  -e ${e} \\`).join("\n");
+      cmd = `${header.join("\n")}\n\ndocker run -d --name ${servedName} --gpus ${gpuArg} --ipc=host --network=host --shm-size 64g \\\n  -v /data1:/data1:ro \\\n${envFlags}\n  --entrypoint python3 "$IMG" -m sglang.launch_server \\\n    --host 0.0.0.0 --port ${port} \\\n    --model-path "$M" --served-model-name ${servedName} --tp-size ${tp} \\\n    ${args.join(" \\\n    ")}`;
+    }
+    recipeTitle.textContent = `${servedName} · ${state.hw.toUpperCase()} · ${state.rt.toUpperCase()} (TP=${tp})`;
+    recipeCode.textContent = cmd;
+  }
+
+  renderRecipe();
+
+  // Copy buttons
+  document.querySelectorAll(".copy-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const text = document.getElementById(btn.dataset.copy).textContent;
+      navigator.clipboard.writeText(text).then(() => {
+        const orig = btn.textContent;
+        btn.textContent = "복사됨 ✓";
+        btn.classList.add("copied");
+        setTimeout(() => { btn.textContent = orig; btn.classList.remove("copied"); }, 1500);
+      });
+    });
+  });
+
+  // Part 2 Env search & category filter
+  const envSearch = document.getElementById("envSearch");
+  const envRows = Array.from(document.querySelectorAll("#envTable tbody tr"));
+  let activeCat = "all";
+  function filterEnvs() {
+    const q = envSearch.value.trim().toLowerCase();
+    envRows.forEach(tr => {
+      const catOk = activeCat === "all" || tr.dataset.cat === activeCat;
+      const textOk = !q || tr.textContent.toLowerCase().includes(q);
+      tr.classList.toggle("hidden", !(catOk && textOk));
+    });
+  }
+  envSearch.addEventListener("input", filterEnvs);
+  document.querySelectorAll("#segEnvCat button").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll("#segEnvCat button").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      activeCat = btn.dataset.cat;
+      filterEnvs();
+    });
+  });
+})();
+</script>
+</body>
+</html>
