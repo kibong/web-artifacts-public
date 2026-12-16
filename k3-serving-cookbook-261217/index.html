@@ -380,15 +380,15 @@
     <div class="quick-grid" id="quickGrid">
       <button type="button" class="qcard active" data-preset="30b_drafter">
         <div class="qtitle">30B · w/ Drafter <span class="tag g">권장 · TP=2</span></div>
-        <div class="qmeta">DFly2 <code>soup_192_195_198</code> + ForeSpark · c=1..128 전 구간 최고속 (LoopRes 자동 감지)</div>
+        <div class="qmeta"><code>DFly2 + ForeSpark (K=16)</code> 또는 <code>DFlash2 (K=8)</code> 선택 · LoopRes 자동 감지</div>
       </button>
       <button type="button" class="qcard" data-preset="30b_ar">
         <div class="qtitle">30B · w/o Drafter <span class="tag">AR · TP=2</span></div>
         <div class="qmeta">드래프터 없는 표준 서빙 (8-GPU 노드당 최대 4서버 · LoopRes 자동 감지)</div>
       </button>
       <button type="button" class="qcard" data-preset="750b_drafter">
-        <div class="qtitle">750B · w/ Drafter <span class="tag p">DFlash2 K=8 · TP=8</span></div>
-        <div class="qmeta">1노드 고속 서빙 · MXFP8 / Block-FP8 / LoopRes 98L 자동 감지</div>
+        <div class="qtitle">750B · w/ Drafter <span class="tag p">TP=8</span></div>
+        <div class="qmeta"><code>DFlash2 (K=8)</code> 또는 <code>DFly2 + ForeSpark (K=16)</code> 선택 · MXFP8 / LoopRes 98L 자동 감지</div>
       </button>
       <button type="button" class="qcard" data-preset="750b_ar">
         <div class="qtitle">750B · w/o Drafter <span class="tag">AR · TP=8</span></div>
@@ -397,6 +397,13 @@
     </div>
 
     <div class="controls">
+      <div class="ctrl-group" id="drafterGroup">
+        <span class="ctrl-lbl">Drafter</span>
+        <div class="seg" id="segDrafter">
+          <button type="button" class="active" data-val="dfly2">DFly2 + ForeSpark (K=16)</button>
+          <button type="button" data-val="dflash2">DFlash2 (정적 K=8)</button>
+        </div>
+      </div>
       <div class="ctrl-group">
         <span class="ctrl-lbl">GPU</span>
         <div class="seg" id="segHw">
@@ -821,25 +828,40 @@ print(tok.decode(out_ids[0], skip_special_tokens=False))</pre>
     themeBtn.textContent = dark ? "🌙 다크 모드" : "☀️ 라이트 모드";
   });
 
-  // Builder state (simplified: 30B/750B x w/ & w/o drafter, CED tail=512 default ON, LoopRes auto-detected)
+  // Builder state (simplified: 30B/750B x w/ & w/o drafter, DFly2+ForeSpark vs DFlash2, CED tail=512 default ON, LoopRes auto-detected)
   const state = {
     preset: "30b_drafter",
+    drafter: "dfly2",
     hw: "b200",
     rt: "enroot",
     fp8kv: false
   };
 
   const quickCards = Array.from(document.querySelectorAll("#quickGrid .qcard"));
+  const drafterGroup = document.getElementById("drafterGroup");
+  const segDrafter = document.getElementById("segDrafter");
   const chkFp8Kv = document.getElementById("chkFp8Kv");
   const recipeCode = document.getElementById("recipeCode");
   const recipeTitle = document.getElementById("recipeTitle");
   const recipeNote = document.getElementById("recipeNote");
+
+  function setSegActive(el, val) {
+    el.querySelectorAll("button").forEach(b => b.classList.toggle("active", b.dataset.val === val));
+  }
 
   quickCards.forEach(card => {
     card.addEventListener("click", () => {
       quickCards.forEach(c => c.classList.remove("active"));
       card.classList.add("active");
       state.preset = card.dataset.preset;
+      // Smart default drafter per model size (user can freely switch anytime)
+      if (state.preset === "30b_drafter") {
+        state.drafter = "dfly2";
+        setSegActive(segDrafter, "dfly2");
+      } else if (state.preset === "750b_drafter") {
+        state.drafter = "dflash2";
+        setSegActive(segDrafter, "dflash2");
+      }
       renderRecipe();
     });
   });
@@ -855,6 +877,7 @@ print(tok.decode(out_ids[0], skip_special_tokens=False))</pre>
       });
     });
   }
+  bindSeg("segDrafter", "drafter");
   bindSeg("segHw", "hw");
   bindSeg("segRt", "rt");
   chkFp8Kv.addEventListener("change", () => { state.fp8kv = chkFp8Kv.checked; renderRecipe(); });
@@ -864,6 +887,10 @@ print(tok.decode(out_ids[0], skip_special_tokens=False))</pre>
     const isEnroot = state.rt === "enroot";
     const is30 = state.preset.startsWith("30b_");
     const hasDrafter = state.preset.endsWith("_drafter");
+    const isDfly2 = hasDrafter && state.drafter === "dfly2";
+    const isDflash2 = hasDrafter && state.drafter === "dflash2";
+
+    drafterGroup.classList.toggle("hidden", !hasDrafter);
 
     const envs = [
       "SGLANG_ALLOW_OVERWRITE_LONGER_CONTEXT_LEN=1",
@@ -876,6 +903,29 @@ print(tok.decode(out_ids[0], skip_special_tokens=False))</pre>
     let servedName = "";
     let modelLine = "";
     let note = "";
+
+    const pushDfly2Fsc = () => {
+      envs.push(
+        "SGLANG_RAGGED_VERIFY_MODE=compact",
+        "SGLANG_DFLASH_VARLEN_DRAFT=1",
+        "SGLANG_EXAONE_MSA_VERIFY_SHARED_KV=1",
+        "SGLANG_EXAONE_MSA_RAGGED_SHARED_KV_WIDTH=2",
+        "SGLANG_RAGGED_VERIFY_STATIC_FASTPATH_MAX_BS=16",
+        "SGLANG_OPT_DFLASH_DEFER_PLAIN_GATHER=1",
+        "SGLANG_DFLASH_VARLEN_DRAFT_MULT=1.20",
+        "SGLANG_DFLASH_VARLEN_MIN_BS=32",
+        "SGLANG_DFLASH_VARLEN_MIN_DRAFT=2",
+        "SGLANG_DFLASH_VARLEN_SKIP_PROBE_P=0.58",
+        "SGLANG_DSPARK_MAX_VERIFY_TOKENS=896",
+        "SGLANG_DSPARK_MAX_VERIFY_TOKENS_MODE=upper_bound",
+        'SGLANG_DFLASH_FORESPARK_SC_PATH="$FSC"'
+      );
+      args.push(
+        "--speculative-algorithm DFLASH", '--speculative-draft-model-path "$D"',
+        "--speculative-num-draft-tokens 16", "--speculative-draft-model-quantization unquant",
+        '--speculative-dspark-sps-table-path "$SPS"', "--speculative-dspark-align-verify-tokens-to-graph-tier"
+      );
+    };
 
     if (state.fp8kv) {
       envs.push("SGLANG_EXAONE_MSA_FP8=kv", "SGLANG_KV_FP8_DYNAMIC_SCALE=1");
@@ -890,32 +940,22 @@ print(tok.decode(out_ids[0], skip_special_tokens=False))</pre>
         `# M=/data1/exaone/share/checkpoints/k3_nano_sprint3_2ep_loop`,
         `# M=/data1/exaone/bong/ckpt/hf/k3_nano_sprint3_loopres_v1_expert_tied_k2_iter500`
       ].join("\n");
-      if (hasDrafter) {
-        servedName = "k3-30b-drafter";
-        envs.push(
-          "SGLANG_RAGGED_VERIFY_MODE=compact",
-          "SGLANG_DFLASH_VARLEN_DRAFT=1",
-          "SGLANG_EXAONE_MSA_VERIFY_SHARED_KV=1",
-          "SGLANG_EXAONE_MSA_RAGGED_SHARED_KV_WIDTH=2",
-          "SGLANG_RAGGED_VERIFY_STATIC_FASTPATH_MAX_BS=16",
-          "SGLANG_OPT_DFLASH_DEFER_PLAIN_GATHER=1",
-          "SGLANG_DFLASH_VARLEN_DRAFT_MULT=1.20",
-          "SGLANG_DFLASH_VARLEN_MIN_BS=32",
-          "SGLANG_DFLASH_VARLEN_MIN_DRAFT=2",
-          "SGLANG_DFLASH_VARLEN_SKIP_PROBE_P=0.58",
-          "SGLANG_DSPARK_MAX_VERIFY_TOKENS=896",
-          "SGLANG_DSPARK_MAX_VERIFY_TOKENS_MODE=upper_bound",
-          'SGLANG_DFLASH_FORESPARK_SC_PATH="$FSC"'
-        );
-        args.push(
-          "--context-length 131072", "--mem-fraction-static 0.85", "--max-running-requests 128", "--chunked-prefill-size 16384",
-          "--speculative-algorithm DFLASH", '--speculative-draft-model-path "$D"',
-          "--speculative-num-draft-tokens 16", "--speculative-draft-model-quantization unquant",
-          '--speculative-dspark-sps-table-path "$SPS"', "--speculative-dspark-align-verify-tokens-to-graph-tier"
-        );
+      if (isDfly2) {
+        servedName = "k3-30b-dfly2";
+        args.push("--context-length 131072", "--mem-fraction-static 0.85", "--max-running-requests 128", "--chunked-prefill-size 16384");
+        pushDfly2Fsc();
         note = state.fp8kv
-          ? "<strong>30B · w/ Drafter + Real FP8 KV (<code>1.75×</code> KV 풀):</strong> DFly2 <code>soup_192_195_198</code> + ForeSpark + <code>CED tail=512</code> 기본 포함. <strong>LoopRes(All-Tied/Expert-Tied) 체크포인트도 <code>M=</code>만 바꾸면 자동 감지</strong>(1.61–1.67× 가속)됩니다."
-          : "<strong>30B · w/ Drafter (권장 · 198K Soup + ForeSpark):</strong> 단일 TP=2 서버로 <code>c=1..128</code> 전 구간 최고속(<code>c=128</code> T0 28.4K / T1 23.9K t/s · HLE 1.49× · GPQA 1.57×). <strong>LoopRes 체크포인트도 자동 감지</strong>됩니다.";
+          ? "<strong>30B · DFly2 + ForeSpark (K=16) + Real FP8 KV (<code>1.75×</code> KV 풀):</strong> <code>soup_192_195_198</code> + ForeSpark + <code>CED tail=512</code> 기본 포함. <strong>LoopRes(All-Tied/Expert-Tied) 체크포인트도 <code>M=</code>만 바꾸면 자동 감지</strong>(1.61–1.67× 가속)됩니다."
+          : "<strong>30B · DFly2 + ForeSpark (K=16 · 권장):</strong> 단일 TP=2 서버로 <code>c=1..128</code> 전 구간 최고속(<code>c=128</code> T0 28.4K / T1 23.9K t/s · HLE 1.49× · GPQA 1.57×). <strong>LoopRes 체크포인트도 자동 감지</strong>됩니다.";
+      } else if (isDflash2) {
+        servedName = "k3-30b-dflash2";
+        args.push(
+          "--context-length 131072", "--mem-fraction-static 0.85", "--max-running-requests 128",
+          "--chunked-prefill-size 16384", "--max-prefill-tokens 16384",
+          "--speculative-algorithm DFLASH", '--speculative-draft-model-path "$D"', "--speculative-num-draft-tokens 8"
+        );
+        note = "<strong>30B · DFlash2 (정적 K=8):</strong> ForeSpark/varlen 튜닝 없이 고정 <code>K=8</code>로 단순 실행하는 표준 DFlash2 구성입니다 (고동시성 <code>c=64..128</code> 최고속은 <code>DFly2 + ForeSpark</code> 권장).";
+        if (state.fp8kv) note += " <span class='tag p'>+ Real FP8 KV 1.75×</span>";
       } else {
         servedName = "k3-30b-ar";
         args.push(
@@ -940,16 +980,24 @@ print(tok.decode(out_ids[0], skip_special_tokens=False))</pre>
         `# M=/data1/exaone/bong/scratch/k3_unified_verify/ckpt_750b_mxfp8_loopres_v1_k2`
       ].join("\n");
       const ctxLen = isB200 ? 262144 : 263296;
-      if (hasDrafter) {
-        servedName = "k3-750b-drafter";
+      if (isDflash2) {
+        servedName = "k3-750b-dflash2";
         args.push(
           "--page-size 128", `--context-length ${ctxLen}`, "--mem-fraction-static 0.85", "--max-running-requests 128",
           "--chunked-prefill-size 16384", "--max-prefill-tokens 16384",
           "--speculative-algorithm DFLASH", '--speculative-draft-model-path "$D"', "--speculative-num-draft-tokens 8"
         );
         note = isB200
-          ? "<strong>750B · w/ Drafter (B200 MXFP8 + DFlash2 K=8):</strong> <code>config.json</code>에서 MXFP8·Block-FP8·LoopRes 98L 자동 감지! Block-FP8 대비 장문 32K/128K +14~18% 빠릅니다."
-          : "<strong>750B · w/ Drafter (H200 Block-FP8 + DFlash2 K=8):</strong> 1노드 TP=8 표준 고속 서빙 (FA3 기본 백엔드 · LoopRes 98L 자동 감지).";
+          ? "<strong>750B · DFlash2 (정적 K=8 · B200 MXFP8 권장):</strong> <code>config.json</code>에서 MXFP8·Block-FP8·LoopRes 98L 자동 감지! Block-FP8 대비 장문 32K/128K +14~18% 빠릅니다."
+          : "<strong>750B · DFlash2 (정적 K=8 · H200 Block-FP8):</strong> 1노드 TP=8 표준 고속 서빙 (FA3 기본 백엔드 · LoopRes 98L 자동 감지).";
+      } else if (isDfly2) {
+        servedName = "k3-750b-dfly2";
+        args.push(
+          "--page-size 128", `--context-length ${ctxLen}`, "--mem-fraction-static 0.85", "--max-running-requests 128",
+          "--chunked-prefill-size 16384"
+        );
+        pushDfly2Fsc();
+        note = "<strong>750B · DFly2 + ForeSpark (K=16):</strong> 타깃 ESA KV 공유 + Compact Ragged Verify + 동적 드래프트 길이 구성입니다 (<code>D</code>·<code>FSC</code>·<code>SPS</code>를 750B DFly2 체크포인트/테이블 경로로 지정; ForeSpark 없이 정적 DFly2 K=16만 쓰려면 <code>VARLEN/FORESPARK/SPS</code> 인자를 생략하세요).";
       } else {
         servedName = "k3-750b-ar";
         args.push(
@@ -974,12 +1022,18 @@ print(tok.decode(out_ids[0], skip_special_tokens=False))</pre>
           `IMG=ghcr.io/lg-ai-exaone-lab/sglang:v0.5.23.k3.261217  # k3_dev @ 9188e6c13f 내장 (별도 소스 마운트 불필요)`,
           modelLine
         ];
-    if (is30 && hasDrafter) {
+    if (is30 && isDfly2) {
       header.push(`D=/data1/exaone/bong/ckpt/drafter/DFlash2Hybrid-30B-s3-it9750-128k-p3-wsd180k-decay198k/soup_192_195_198`);
       header.push(`FSC=/data1/exaone/bong/logs/dfly2_esa/s3_it9750_decay198k_fsc_sps_eval/forespark_sc_s3_soup198k.json`);
       header.push(`SPS=/data1/exaone/bong/logs/dfly2_esa/s3_it9750_decay198k_fsc_sps_eval/sps_s3_decay198k_unified_bs128_kvslope.json`);
-    } else if (!is30 && hasDrafter) {
+    } else if (is30 && isDflash2) {
+      header.push(`D=/path/to/30b-dflash2-ckpt  # 30B 정적 DFlash2 (K=8) 체크포인트 경로`);
+    } else if (!is30 && isDflash2) {
       header.push(`D=/data1/exaone/share/checkpoints/dflash2_sprint3_3ep`);
+    } else if (!is30 && isDfly2) {
+      header.push(`D=/data1/exaone/bong/ckpt/drafter/750b_bakeoff_b1/best  # 750B DFly2 체크포인트 경로로 교체`);
+      header.push(`FSC=/path/to/forespark_sc_750b.json  # ForeSpark-SC 테이블 경로`);
+      header.push(`SPS=/path/to/sps_750b.json           # ForeSpark SPS 테이블 경로`);
     }
     if (isEnroot) {
       header.push(`CACHE=/local/scratch/${servedName}`);
