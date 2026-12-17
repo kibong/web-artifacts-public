@@ -7,9 +7,13 @@ import argparse
 import html
 import json
 import re
+import subprocess
 import sys
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from urllib.parse import unquote
+
+KST = timezone(timedelta(hours=9))
 
 SOURCE_LABELS = {
     "claude": "Claude Artifact",
@@ -31,6 +35,48 @@ def load_site_config(root: Path) -> dict:
     }
 
 
+def _dir_latest_mtime_kst(art_dir: Path) -> datetime:
+    latest = 0.0
+    for p in art_dir.rglob("*"):
+        if p.is_file():
+            mt = p.stat().st_mtime
+            if mt > latest:
+                latest = mt
+    if latest <= 0.0:
+        latest = art_dir.stat().st_mtime
+    return datetime.fromtimestamp(latest, tz=KST)
+
+
+def get_last_updated(root: Path, slug: str) -> tuple[str, str]:
+    """Return (iso_kst, display_kst) for an artifact directory using git log (or mtime if locally dirty)."""
+    art_dir = root / slug
+    dt: datetime | None = None
+    try:
+        dirty = subprocess.run(
+            ["git", "-C", str(root), "status", "--porcelain", "--", slug],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        if dirty.returncode == 0 and not dirty.stdout.strip():
+            log = subprocess.run(
+                ["git", "-C", str(root), "log", "-1", "--format=%cI", "--", slug],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            iso_str = log.stdout.strip()
+            if log.returncode == 0 and iso_str:
+                dt = datetime.fromisoformat(iso_str).astimezone(KST)
+    except OSError:
+        dt = None
+
+    if dt is None:
+        dt = _dir_latest_mtime_kst(art_dir)
+
+    return dt.isoformat(timespec="seconds"), dt.strftime("%Y-%m-%d %H:%M KST")
+
+
 def discover_artifacts(root: Path) -> list[dict]:
     items = []
     for child in sorted(root.iterdir()):
@@ -47,9 +93,11 @@ def discover_artifacts(root: Path) -> list[dict]:
         meta.setdefault("category", "General")
         meta.setdefault("date", "")
         meta.setdefault("icon", "📄")
+        updated_iso, updated_display = get_last_updated(root, child.name)
+        meta["updated_iso"] = updated_iso
+        meta["updated_display"] = updated_display
         items.append(meta)
-    items.sort(key=lambda x: (x.get("date", ""), x["slug"]), reverse=False)
-    items.sort(key=lambda x: x.get("date", ""), reverse=True)
+    items.sort(key=lambda x: (x.get("updated_iso", ""), x.get("date", ""), x["slug"]), reverse=True)
     return items
 
 
@@ -164,16 +212,28 @@ def render_index(site: dict, artifacts: list[dict]) -> str:
         source_label = html.escape(SOURCE_LABELS.get(source, source))
         category = html.escape(item.get("category", "General"))
         date = html.escape(item.get("date", ""))
+        updated_iso = html.escape(item.get("updated_iso", ""))
+        updated_display = html.escape(item.get("updated_display", ""))
+        if date and updated_display and not updated_display.startswith(date):
+            date_label = f"작성 {date} · 수정 {updated_display}"
+        elif updated_display:
+            date_label = f"수정 {updated_display}"
+        else:
+            date_label = date
+        date_title = html.escape(
+            f"작성일: {item.get('date', '-')}"
+            + (f" / 최종 수정: {item.get('updated_display', '')}" if item.get("updated_display") else "")
+        )
         icon = html.escape(item.get("icon", "📄"))
         search_blob = html.escape(
-            f'{item["slug"]} {item["title"]} {item.get("summary", "")} {source_label} {category} {date}'.lower()
+            f'{item["slug"]} {item["title"]} {item.get("summary", "")} {source_label} {category} {date} {item.get("updated_display", "")}'.lower()
         )
         cards_html.append(
-            f'''  <article class="card" data-source="{html.escape(source)}" data-category="{category}" data-search="{search_blob}">
+            f'''  <article class="card" data-source="{html.escape(source)}" data-category="{category}" data-date="{date}" data-updated="{updated_iso}" data-slug="{slug}" data-search="{search_blob}">
     <div class="card-top">
       <span class="badge badge-{html.escape(source)}">{source_label}</span>
       <span class="badge badge-cat">{category}</span>
-      <span class="date">{date}</span>
+      <span class="date" title="{date_title}">{date_label}</span>
     </div>
     <a class="card-title" href="./{slug}/">{icon} {item_title}</a>
     <p class="card-summary">{summary}</p>
@@ -318,6 +378,10 @@ def render_index(site: dict, artifacts: list[dict]) -> str:
     <select id="cat" class="select" aria-label="카테고리 필터">
         {cats_block}
     </select>
+    <select id="sort" class="select" aria-label="정렬 기준">
+        <option value="updated">최신 수정순</option>
+        <option value="date">작성일순</option>
+    </select>
   </div>
 
   <div class="pills" role="group" aria-label="출처 필터">
@@ -334,13 +398,29 @@ def render_index(site: dict, artifacts: list[dict]) -> str:
 
 <script>
 (() => {{
+  const list = document.querySelector('#list');
   const cards = Array.from(document.querySelectorAll('.card'));
   const q = document.querySelector('#q');
   const cat = document.querySelector('#cat');
+  const sortSel = document.querySelector('#sort');
   const pills = Array.from(document.querySelectorAll('[data-filter-source]'));
   const count = document.querySelector('#count');
   const empty = document.querySelector('#empty');
   let activeSource = 'all';
+
+  function applySort() {{
+    const mode = sortSel ? sortSel.value : 'updated';
+    const sorted = cards.slice().sort((a, b) => {{
+      const ka = mode === 'date'
+        ? `${{a.dataset.date || ''}}|${{a.dataset.updated || ''}}|${{a.dataset.slug || ''}}`
+        : `${{a.dataset.updated || ''}}|${{a.dataset.date || ''}}|${{a.dataset.slug || ''}}`;
+      const kb = mode === 'date'
+        ? `${{b.dataset.date || ''}}|${{b.dataset.updated || ''}}|${{b.dataset.slug || ''}}`
+        : `${{b.dataset.updated || ''}}|${{b.dataset.date || ''}}|${{b.dataset.slug || ''}}`;
+      return kb.localeCompare(ka);
+    }});
+    for (const card of sorted) list.appendChild(card);
+  }}
 
   function applyFilters() {{
     const query = q.value.trim().toLowerCase();
@@ -362,6 +442,7 @@ def render_index(site: dict, artifacts: list[dict]) -> str:
 
   q.addEventListener('input', applyFilters);
   cat.addEventListener('change', applyFilters);
+  if (sortSel) sortSel.addEventListener('change', applySort);
   for (const pill of pills) {{
     pill.addEventListener('click', () => {{
       activeSource = pill.dataset.filterSource || 'all';

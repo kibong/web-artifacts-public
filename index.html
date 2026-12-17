@@ -138,6 +138,10 @@
         <option value="Training / 1M LoopRes">Training / 1M LoopRes</option>
         <option value="Training / 1M Optimization">Training / 1M Optimization</option>
     </select>
+    <select id="sort" class="select" aria-label="정렬 기준">
+        <option value="updated">최신 수정순</option>
+        <option value="date">작성일순</option>
+    </select>
   </div>
 
   <div class="pills" role="group" aria-label="출처 필터">
@@ -148,101 +152,101 @@
   <p class="count" id="count">총 11개 아티팩트</p>
 
   <section class="list" id="list">
-  <article class="card" data-source="local" data-category="Serving / SGLang" data-search="k3-serving-cookbook-261217 261217 k-exaone 3.0 (k3) 서빙 cookbook — 최신 통합판 (v0.5.23.k3.261217) 최신 이미지 ghcr.io/lg-ai-exaone-lab/sglang:v0.5.23.k3.261217 (k3_dev @ 9188e6c13f 내장, pr #92·#74·#91·#89·#88·#95 머지 완료) 기반 2-part 통합판: 1.1 상황 선택을 30b/750b × w/·w/o drafter 4카드로 단순화(loopres·mxfp8 자동 감지), ced tail=512 기본 포함, gpu(b200/h200)·fp8 kv 선택 유지, compact index-k(bf16 65b 기본 on·fp8 33b opt-in) 반영. local html serving / sglang 2026-12-17">
+  <article class="card" data-source="local" data-category="Serving / SGLang" data-date="2026-12-17" data-updated="2026-12-17T21:59:12+09:00" data-slug="k3-serving-cookbook-261217" data-search="k3-serving-cookbook-261217 261217 k-exaone 3.0 (k3) 서빙 cookbook — 최신 통합판 (v0.5.23.k3.261217) 최신 이미지 ghcr.io/lg-ai-exaone-lab/sglang:v0.5.23.k3.261217 (k3_dev @ 9188e6c13f 내장, pr #92·#74·#91·#89·#88·#95 머지 완료) 기반 2-part 통합판: 1.1 상황 선택을 30b/750b × w/·w/o drafter 4카드로 단순화(loopres·mxfp8 자동 감지), ced tail=512 기본 포함, gpu(b200/h200)·fp8 kv 선택 유지, compact index-k(bf16 65b 기본 on·fp8 33b opt-in) 반영. local html serving / sglang 2026-12-17 2026-12-17 21:59 kst">
     <div class="card-top">
       <span class="badge badge-local">Local HTML</span>
       <span class="badge badge-cat">Serving / SGLang</span>
-      <span class="date">2026-12-17</span>
+      <span class="date" title="작성일: 2026-12-17 / 최종 수정: 2026-12-17 21:59 KST">수정 2026-12-17 21:59 KST</span>
     </div>
     <a class="card-title" href="./k3-serving-cookbook-261217/">🍳 261217 K-EXAONE 3.0 (K3) 서빙 Cookbook — 최신 통합판 (v0.5.23.k3.261217)</a>
     <p class="card-summary">최신 이미지 ghcr.io/lg-ai-exaone-lab/sglang:v0.5.23.k3.261217 (k3_dev @ 9188e6c13f 내장, PR #92·#74·#91·#89·#88·#95 머지 완료) 기반 2-Part 통합판: 1.1 상황 선택을 30B/750B × w/·w/o Drafter 4카드로 단순화(LoopRes·MXFP8 자동 감지), CED tail=512 기본 포함, GPU(B200/H200)·FP8 KV 선택 유지, Compact Index-K(BF16 65B 기본 ON·FP8 33B opt-in) 반영.</p>
   </article>
-  <article class="card" data-source="local" data-category="Serving / B200" data-search="dsv41-flash-b200 deepseek-v4.1-flash-1214 (763b) · 8× hgx b200 추론 최적화 실행 가이드 8×b200 실가중치(wave 0 – wave 5) 완전 독립 런북 · 단일 통합 패치(p1–p4+6f19edc) 1줄 적용 · bulk c512 36,658.4 tok/s (4,582.3/gpu) · thinking c512 70,366.5 · c1 1,117.2/u (0.90ms tpot) · 512k×4 410.5/u (kv 2%) · gsm8k 97.5% · 0 에러 local html serving / b200 2026-12-15">
-    <div class="card-top">
-      <span class="badge badge-local">Local HTML</span>
-      <span class="badge badge-cat">Serving / B200</span>
-      <span class="date">2026-12-15</span>
-    </div>
-    <a class="card-title" href="./dsv41-flash-b200/">⚡ DeepSeek-V4.1-Flash-1214 (763B) · 8× HGX B200 추론 최적화 실행 가이드</a>
-    <p class="card-summary">8×B200 실가중치(Wave 0 – Wave 5) 완전 독립 런북 · 단일 통합 패치(P1–P4+6f19edc) 1줄 적용 · Bulk c512 36,658.4 tok/s (4,582.3/GPU) · Thinking c512 70,366.5 · c1 1,117.2/u (0.90ms TPOT) · 512K×4 410.5/u (KV 2%) · GSM8K 97.5% · 0 에러</p>
-  </article>
-  <article class="card" data-source="local" data-category="Serving / B300" data-search="dsv41-flash-b300 deepseek-v4.1-flash-1214 (763b) · 8× hgx b300 (sm103 · 288gb) 추론 최적화 실행 가이드 8×b300 sxm6 ac (sm103 · 148 sms · 267.7 gib usable / 288 gb nominal) live 골드 검증 완료 런북 · 추론 c1024 83,203.1 tok/s (10,400/gpu) · 16k c512 81,042.7 · 2×tp4 gpu-engram c1 1,175.1/u (stock 대비 4.54×) · 1.23b kv · p4 shm -36.2% · gsm8k 195/200 (97.5%) · 10분+5분 soak 0 err local html serving / b300 2026-12-15">
-    <div class="card-top">
-      <span class="badge badge-local">Local HTML</span>
-      <span class="badge badge-cat">Serving / B300</span>
-      <span class="date">2026-12-15</span>
-    </div>
-    <a class="card-title" href="./dsv41-flash-b300/">🚀 DeepSeek-V4.1-Flash-1214 (763B) · 8× HGX B300 (SM103 · 288GB) 추론 최적화 실행 가이드</a>
-    <p class="card-summary">8×B300 SXM6 AC (SM103 · 148 SMs · 267.7 GiB usable / 288 GB nominal) LIVE 골드 검증 완료 런북 · 추론 c1024 83,203.1 tok/s (10,400/GPU) · 16K c512 81,042.7 · 2×TP4 GPU-Engram c1 1,175.1/u (Stock 대비 4.54×) · 1.23B KV · P4 SHM -36.2% · GSM8K 195/200 (97.5%) · 10분+5분 Soak 0 err</p>
-  </article>
-  <article class="card" data-source="local" data-category="Serving / H200" data-search="dsv41-flash-h200 deepseek-v4.1-flash-1214 (763b / 15.2b) · 8× hgx h200 (sm90) 추론 가속 실행 가이드 8× h200 단일 노드 실가중치(510 gb) sglang + 11-패치 sm90 클린룸 최종 검증: coding 8t 16k c=128 5.30×(4,010 tok/s, 32/u), bulk 4k c=128 5.30×(3,393 tok/s, 0% hit), interactive c=1 2.24×(303 tok/s, tpot 3.07 ms), prefill -29.7%, cupti decode busy -16.8%, gsm8k 98.50% / 28k 16/16 / 3-cycle soak 0 err·retr + 32/32 post-recall local html serving / h200 2026-12-15">
-    <div class="card-top">
-      <span class="badge badge-local">Local HTML</span>
-      <span class="badge badge-cat">Serving / H200</span>
-      <span class="date">2026-12-15</span>
-    </div>
-    <a class="card-title" href="./dsv41-flash-h200/">⚡ DeepSeek-V4.1-Flash-1214 (763B / 15.2B) · 8× HGX H200 (SM90) 추론 가속 실행 가이드</a>
-    <p class="card-summary">8× H200 단일 노드 실가중치(510 GB) SGLang + 11-패치 SM90 클린룸 최종 검증: Coding 8T 16K c=128 5.30×(4,010 tok/s, 32/u), Bulk 4K c=128 5.30×(3,393 tok/s, 0% hit), Interactive c=1 2.24×(303 tok/s, TPOT 3.07 ms), Prefill -29.7%, CUPTI Decode Busy -16.8%, GSM8K 98.50% / 28K 16/16 / 3-Cycle Soak 0 Err·Retr + 32/32 Post-Recall</p>
-  </article>
-  <article class="card" data-source="local" data-category="Training / 1M Optimization" data-search="k3-750b-loopres-1m-170s-roadmap-20261215 k-exaone3 750b loopres 1m — 371s → 170s/step 돌파 로드맵 (공동 코드 감사) 120노드 960×b200 750b loopres(k=2, expert-tied) 1m sft 학습의 371.5s/step(대기 52%) 해부 · 9대 가설 교정 · v10 플래그 56종 전수 감사 · msa 32gib 조기 해제 + pp20 균형 재배치 · linear-ce/msa retention/moe/offload/zb-1f1b·vpp2·gbs 비교 · 중복 없는 167.8s waterfall 및 wave 0~3 검증 게이트 local html training / 1m optimization 2026-12-15">
+  <article class="card" data-source="local" data-category="Training / 1M Optimization" data-date="2026-12-15" data-updated="2026-12-16T08:03:00+09:00" data-slug="k3-750b-loopres-1m-170s-roadmap-20261215" data-search="k3-750b-loopres-1m-170s-roadmap-20261215 k-exaone3 750b loopres 1m — 371s → 170s/step 돌파 로드맵 (공동 코드 감사) 120노드 960×b200 750b loopres(k=2, expert-tied) 1m sft 학습의 371.5s/step(대기 52%) 해부 · 9대 가설 교정 · v10 플래그 56종 전수 감사 · msa 32gib 조기 해제 + pp20 균형 재배치 · linear-ce/msa retention/moe/offload/zb-1f1b·vpp2·gbs 비교 · 중복 없는 167.8s waterfall 및 wave 0~3 검증 게이트 local html training / 1m optimization 2026-12-15 2026-12-16 08:03 kst">
     <div class="card-top">
       <span class="badge badge-local">Local HTML</span>
       <span class="badge badge-cat">Training / 1M Optimization</span>
-      <span class="date">2026-12-15</span>
+      <span class="date" title="작성일: 2026-12-15 / 최종 수정: 2026-12-16 08:03 KST">작성 2026-12-15 · 수정 2026-12-16 08:03 KST</span>
     </div>
     <a class="card-title" href="./k3-750b-loopres-1m-170s-roadmap-20261215/">🚀 K-EXAONE3 750B LoopRes 1M — 371s → 170s/step 돌파 로드맵 (공동 코드 감사)</a>
     <p class="card-summary">120노드 960×B200 750B LoopRes(k=2, Expert-Tied) 1M SFT 학습의 371.5s/step(대기 52%) 해부 · 9대 가설 교정 · V10 플래그 56종 전수 감사 · MSA 32GiB 조기 해제 + PP20 균형 재배치 · Linear-CE/MSA Retention/MoE/Offload/ZB-1F1B·VPP2·GBS 비교 · 중복 없는 167.8s Waterfall 및 Wave 0~3 검증 게이트</p>
   </article>
-  <article class="card" data-source="local" data-category="Training / 1M LoopRes" data-search="k3-30b-loopres-1m-handoff-20261214 k-exaone3 30b loopres v1 (k=2, expert-tied) 1m 학습 실전 인계서 기존 16노드 30b 검증 실험(all-tied 9,750스텝 · expert-tied 660스텝)과 loop 반복 구간(p=26/c=12/coda=12, l26..37), loopres v1 플래그(loop_reset_message=true, block_size=4), expert-tied(experts_and_ced_kv), loop_controller_lr=6e-3, pp=1/cp=4 세팅이 달라지지 않도록 고정한 공개용 실전 인계서 및 pr #15/#40/#36 호환 가이드 local html training / 1m loopres 2026-12-14">
+  <article class="card" data-source="local" data-category="Serving / B300" data-date="2026-12-15" data-updated="2026-12-15T19:46:38+09:00" data-slug="dsv41-flash-b300" data-search="dsv41-flash-b300 deepseek-v4.1-flash-1214 (763b) · 8× hgx b300 (sm103 · 288gb) 추론 최적화 실행 가이드 8×b300 sxm6 ac (sm103 · 148 sms · 267.7 gib usable / 288 gb nominal) live 골드 검증 완료 런북 · 추론 c1024 83,203.1 tok/s (10,400/gpu) · 16k c512 81,042.7 · 2×tp4 gpu-engram c1 1,175.1/u (stock 대비 4.54×) · 1.23b kv · p4 shm -36.2% · gsm8k 195/200 (97.5%) · 10분+5분 soak 0 err local html serving / b300 2026-12-15 2026-12-15 19:46 kst">
+    <div class="card-top">
+      <span class="badge badge-local">Local HTML</span>
+      <span class="badge badge-cat">Serving / B300</span>
+      <span class="date" title="작성일: 2026-12-15 / 최종 수정: 2026-12-15 19:46 KST">수정 2026-12-15 19:46 KST</span>
+    </div>
+    <a class="card-title" href="./dsv41-flash-b300/">🚀 DeepSeek-V4.1-Flash-1214 (763B) · 8× HGX B300 (SM103 · 288GB) 추론 최적화 실행 가이드</a>
+    <p class="card-summary">8×B300 SXM6 AC (SM103 · 148 SMs · 267.7 GiB usable / 288 GB nominal) LIVE 골드 검증 완료 런북 · 추론 c1024 83,203.1 tok/s (10,400/GPU) · 16K c512 81,042.7 · 2×TP4 GPU-Engram c1 1,175.1/u (Stock 대비 4.54×) · 1.23B KV · P4 SHM -36.2% · GSM8K 195/200 (97.5%) · 10분+5분 Soak 0 err</p>
+  </article>
+  <article class="card" data-source="local" data-category="Serving / B200" data-date="2026-12-15" data-updated="2026-12-15T18:54:08+09:00" data-slug="dsv41-flash-b200" data-search="dsv41-flash-b200 deepseek-v4.1-flash-1214 (763b) · 8× hgx b200 추론 최적화 실행 가이드 8×b200 실가중치(wave 0 – wave 5) 완전 독립 런북 · 단일 통합 패치(p1–p4+6f19edc) 1줄 적용 · bulk c512 36,658.4 tok/s (4,582.3/gpu) · thinking c512 70,366.5 · c1 1,117.2/u (0.90ms tpot) · 512k×4 410.5/u (kv 2%) · gsm8k 97.5% · 0 에러 local html serving / b200 2026-12-15 2026-12-15 18:54 kst">
+    <div class="card-top">
+      <span class="badge badge-local">Local HTML</span>
+      <span class="badge badge-cat">Serving / B200</span>
+      <span class="date" title="작성일: 2026-12-15 / 최종 수정: 2026-12-15 18:54 KST">수정 2026-12-15 18:54 KST</span>
+    </div>
+    <a class="card-title" href="./dsv41-flash-b200/">⚡ DeepSeek-V4.1-Flash-1214 (763B) · 8× HGX B200 추론 최적화 실행 가이드</a>
+    <p class="card-summary">8×B200 실가중치(Wave 0 – Wave 5) 완전 독립 런북 · 단일 통합 패치(P1–P4+6f19edc) 1줄 적용 · Bulk c512 36,658.4 tok/s (4,582.3/GPU) · Thinking c512 70,366.5 · c1 1,117.2/u (0.90ms TPOT) · 512K×4 410.5/u (KV 2%) · GSM8K 97.5% · 0 에러</p>
+  </article>
+  <article class="card" data-source="local" data-category="Serving / H200" data-date="2026-12-15" data-updated="2026-12-15T17:27:56+09:00" data-slug="dsv41-flash-h200" data-search="dsv41-flash-h200 deepseek-v4.1-flash-1214 (763b / 15.2b) · 8× hgx h200 (sm90) 추론 가속 실행 가이드 8× h200 단일 노드 실가중치(510 gb) sglang + 11-패치 sm90 클린룸 최종 검증: coding 8t 16k c=128 5.30×(4,010 tok/s, 32/u), bulk 4k c=128 5.30×(3,393 tok/s, 0% hit), interactive c=1 2.24×(303 tok/s, tpot 3.07 ms), prefill -29.7%, cupti decode busy -16.8%, gsm8k 98.50% / 28k 16/16 / 3-cycle soak 0 err·retr + 32/32 post-recall local html serving / h200 2026-12-15 2026-12-15 17:27 kst">
+    <div class="card-top">
+      <span class="badge badge-local">Local HTML</span>
+      <span class="badge badge-cat">Serving / H200</span>
+      <span class="date" title="작성일: 2026-12-15 / 최종 수정: 2026-12-15 17:27 KST">수정 2026-12-15 17:27 KST</span>
+    </div>
+    <a class="card-title" href="./dsv41-flash-h200/">⚡ DeepSeek-V4.1-Flash-1214 (763B / 15.2B) · 8× HGX H200 (SM90) 추론 가속 실행 가이드</a>
+    <p class="card-summary">8× H200 단일 노드 실가중치(510 GB) SGLang + 11-패치 SM90 클린룸 최종 검증: Coding 8T 16K c=128 5.30×(4,010 tok/s, 32/u), Bulk 4K c=128 5.30×(3,393 tok/s, 0% hit), Interactive c=1 2.24×(303 tok/s, TPOT 3.07 ms), Prefill -29.7%, CUPTI Decode Busy -16.8%, GSM8K 98.50% / 28K 16/16 / 3-Cycle Soak 0 Err·Retr + 32/32 Post-Recall</p>
+  </article>
+  <article class="card" data-source="local" data-category="Training / 1M LoopRes" data-date="2026-12-14" data-updated="2026-12-14T14:24:07+09:00" data-slug="k3-30b-loopres-1m-handoff-20261214" data-search="k3-30b-loopres-1m-handoff-20261214 k-exaone3 30b loopres v1 (k=2, expert-tied) 1m 학습 실전 인계서 기존 16노드 30b 검증 실험(all-tied 9,750스텝 · expert-tied 660스텝)과 loop 반복 구간(p=26/c=12/coda=12, l26..37), loopres v1 플래그(loop_reset_message=true, block_size=4), expert-tied(experts_and_ced_kv), loop_controller_lr=6e-3, pp=1/cp=4 세팅이 달라지지 않도록 고정한 공개용 실전 인계서 및 pr #15/#40/#36 호환 가이드 local html training / 1m loopres 2026-12-14 2026-12-14 14:24 kst">
     <div class="card-top">
       <span class="badge badge-local">Local HTML</span>
       <span class="badge badge-cat">Training / 1M LoopRes</span>
-      <span class="date">2026-12-14</span>
+      <span class="date" title="작성일: 2026-12-14 / 최종 수정: 2026-12-14 14:24 KST">수정 2026-12-14 14:24 KST</span>
     </div>
     <a class="card-title" href="./k3-30b-loopres-1m-handoff-20261214/">🧭 K-EXAONE3 30B LoopRes v1 (k=2, Expert-Tied) 1M 학습 실전 인계서</a>
     <p class="card-summary">기존 16노드 30B 검증 실험(All-Tied 9,750스텝 · Expert-Tied 660스텝)과 Loop 반복 구간(P=26/C=12/Coda=12, L26..37), LoopRes v1 플래그(loop_reset_message=true, block_size=4), Expert-Tied(experts_and_ced_kv), LOOP_CONTROLLER_LR=6e-3, PP=1/CP=4 세팅이 달라지지 않도록 고정한 공개용 실전 인계서 및 PR #15/#40/#36 호환 가이드</p>
   </article>
-  <article class="card" data-source="local" data-category="Training / 1M LoopRes" data-search="k3-750b-120n-loopres-1m-handoff-20261213 k-exaone3 750b loopres (k=2, expert-tied) 1m · 120노드 최속 학습 실전 인계서 120노드 b200 클러스터 750b loopres k=2 option c 98l + experts_and_ced_kv 1m 최속 학습 인계서 · 야간 하드닝 pr 3건(exaone-kernels#15@ca7a1fb7ff l6 승격, megatron-lm#40@1401957e3e, megatron-bridge#36@bdbf4f709b) · libnccl-net-spcx.so 5-pin ib 봉쇄(r18 6/6·r19 18/18 클린) · gate 2/3/4 pass(fsel 192/192, dcp 688/688), 512k t6 18/18, gate 6 120n open local html training / 1m loopres 2026-12-14">
-    <div class="card-top">
-      <span class="badge badge-local">Local HTML</span>
-      <span class="badge badge-cat">Training / 1M LoopRes</span>
-      <span class="date">2026-12-14</span>
-    </div>
-    <a class="card-title" href="./k3-750b-120n-loopres-1m-handoff-20261213/">🚀 K-EXAONE3 750B LoopRes (k=2, Expert-Tied) 1M · 120노드 최속 학습 실전 인계서</a>
-    <p class="card-summary">120노드 B200 클러스터 750B LoopRes k=2 Option C 98L + experts_and_ced_kv 1M 최속 학습 인계서 · 야간 하드닝 PR 3건(exaone-kernels#15@ca7a1fb7ff L6 승격, Megatron-LM#40@1401957e3e, Megatron-Bridge#36@bdbf4f709b) · libnccl-net-spcx.so 5-Pin IB 봉쇄(R18 6/6·R19 18/18 클린) · Gate 2/3/4 PASS(FSEL 192/192, DCP 688/688), 512K T6 18/18, Gate 6 120n OPEN</p>
-  </article>
-  <article class="card" data-source="local" data-category="Training / 1M Optimization" data-search="k3-750b-loopres-1m-opt-summary-20261214 k-exaone3 750b loopres 1m — 무엇을 어떻게 최적화했는가 (직관 요약) 750b loopres (k=2, expert-tied) 1m 학습 최적화 핵심 요약서 · 4계층 지도(gpu 연산·loopres 메모리·ib/120n 토폴로지·무음 버그 5건 박멸) · before→after 실측표 · pr #15/#40/#36 매핑 · 제외 항목 정리 local html training / 1m optimization 2026-12-14">
+  <article class="card" data-source="local" data-category="Training / 1M Optimization" data-date="2026-12-14" data-updated="2026-12-14T09:54:36+09:00" data-slug="k3-750b-loopres-1m-opt-summary-20261214" data-search="k3-750b-loopres-1m-opt-summary-20261214 k-exaone3 750b loopres 1m — 무엇을 어떻게 최적화했는가 (직관 요약) 750b loopres (k=2, expert-tied) 1m 학습 최적화 핵심 요약서 · 4계층 지도(gpu 연산·loopres 메모리·ib/120n 토폴로지·무음 버그 5건 박멸) · before→after 실측표 · pr #15/#40/#36 매핑 · 제외 항목 정리 local html training / 1m optimization 2026-12-14 2026-12-14 09:54 kst">
     <div class="card-top">
       <span class="badge badge-local">Local HTML</span>
       <span class="badge badge-cat">Training / 1M Optimization</span>
-      <span class="date">2026-12-14</span>
+      <span class="date" title="작성일: 2026-12-14 / 최종 수정: 2026-12-14 09:54 KST">수정 2026-12-14 09:54 KST</span>
     </div>
     <a class="card-title" href="./k3-750b-loopres-1m-opt-summary-20261214/">✨ K-EXAONE3 750B LoopRes 1M — 무엇을 어떻게 최적화했는가 (직관 요약)</a>
     <p class="card-summary">750B LoopRes (k=2, Expert-Tied) 1M 학습 최적화 핵심 요약서 · 4계층 지도(GPU 연산·LoopRes 메모리·IB/120n 토폴로지·무음 버그 5건 박멸) · Before→After 실측표 · PR #15/#40/#36 매핑 · 제외 항목 정리</p>
   </article>
-  <article class="card" data-source="local" data-category="Serving / B200" data-search="kimi-k31-b200-agentic kimi-k3.1-pro (2.8t) · 2-node 16× hgx b200 agentic 최적화 v9 실행 가이드 2노드 16×b200 (dp2·attn-tp8·ep16·dcp8 + deepep v2) 완전 독립 런북 · 통합 19파일 패치 1줄 적용 · 기존 b200 dp2 기준선 대비 codingagent +81~207% (최대 3.07×) · ttft p50 40s→1.6s · :30000 투명 cache_aware 라우터 · gsm8k 97.50% / 32/32+16/16 30k 통과 local html serving / b200 2026-12-08">
+  <article class="card" data-source="local" data-category="Training / 1M LoopRes" data-date="2026-12-14" data-updated="2026-12-14T09:25:33+09:00" data-slug="k3-750b-120n-loopres-1m-handoff-20261213" data-search="k3-750b-120n-loopres-1m-handoff-20261213 k-exaone3 750b loopres (k=2, expert-tied) 1m · 120노드 최속 학습 실전 인계서 120노드 b200 클러스터 750b loopres k=2 option c 98l + experts_and_ced_kv 1m 최속 학습 인계서 · 야간 하드닝 pr 3건(exaone-kernels#15@ca7a1fb7ff l6 승격, megatron-lm#40@1401957e3e, megatron-bridge#36@bdbf4f709b) · libnccl-net-spcx.so 5-pin ib 봉쇄(r18 6/6·r19 18/18 클린) · gate 2/3/4 pass(fsel 192/192, dcp 688/688), 512k t6 18/18, gate 6 120n open local html training / 1m loopres 2026-12-14 2026-12-14 09:25 kst">
+    <div class="card-top">
+      <span class="badge badge-local">Local HTML</span>
+      <span class="badge badge-cat">Training / 1M LoopRes</span>
+      <span class="date" title="작성일: 2026-12-14 / 최종 수정: 2026-12-14 09:25 KST">수정 2026-12-14 09:25 KST</span>
+    </div>
+    <a class="card-title" href="./k3-750b-120n-loopres-1m-handoff-20261213/">🚀 K-EXAONE3 750B LoopRes (k=2, Expert-Tied) 1M · 120노드 최속 학습 실전 인계서</a>
+    <p class="card-summary">120노드 B200 클러스터 750B LoopRes k=2 Option C 98L + experts_and_ced_kv 1M 최속 학습 인계서 · 야간 하드닝 PR 3건(exaone-kernels#15@ca7a1fb7ff L6 승격, Megatron-LM#40@1401957e3e, Megatron-Bridge#36@bdbf4f709b) · libnccl-net-spcx.so 5-Pin IB 봉쇄(R18 6/6·R19 18/18 클린) · Gate 2/3/4 PASS(FSEL 192/192, DCP 688/688), 512K T6 18/18, Gate 6 120n OPEN</p>
+  </article>
+  <article class="card" data-source="local" data-category="Serving / B200" data-date="2026-12-08" data-updated="2026-12-08T15:41:50+09:00" data-slug="kimi-k31-b200-agentic" data-search="kimi-k31-b200-agentic kimi-k3.1-pro (2.8t) · 2-node 16× hgx b200 agentic 최적화 v9 실행 가이드 2노드 16×b200 (dp2·attn-tp8·ep16·dcp8 + deepep v2) 완전 독립 런북 · 통합 19파일 패치 1줄 적용 · 기존 b200 dp2 기준선 대비 codingagent +81~207% (최대 3.07×) · ttft p50 40s→1.6s · :30000 투명 cache_aware 라우터 · gsm8k 97.50% / 32/32+16/16 30k 통과 local html serving / b200 2026-12-08 2026-12-08 15:41 kst">
     <div class="card-top">
       <span class="badge badge-local">Local HTML</span>
       <span class="badge badge-cat">Serving / B200</span>
-      <span class="date">2026-12-08</span>
+      <span class="date" title="작성일: 2026-12-08 / 최종 수정: 2026-12-08 15:41 KST">수정 2026-12-08 15:41 KST</span>
     </div>
     <a class="card-title" href="./kimi-k31-b200-agentic/">⚡ Kimi-K3.1-Pro (2.8T) · 2-Node 16× HGX B200 Agentic 최적화 v9 실행 가이드</a>
     <p class="card-summary">2노드 16×B200 (DP2·ATTN-TP8·EP16·DCP8 + DeepEP v2) 완전 독립 런북 · 통합 19파일 패치 1줄 적용 · 기존 B200 DP2 기준선 대비 CodingAgent +81~207% (최대 3.07×) · TTFT p50 40s→1.6s · :30000 투명 cache_aware 라우터 · GSM8K 97.50% / 32/32+16/16 30K 통과</p>
   </article>
-  <article class="card" data-source="local" data-category="Serving / B300" data-search="kimi-k31-b300-agentic kimi-k3.1-pro (2.8t) · hgx b300 agentic 최적화 v2 실행 가이드 kimi-k31-b300 후속 런북 · 통합 11파일 패치 1줄 적용 · 기본값 보수적 고효율 fp8(all_tp8,routed_up,routed_down · dsa_qb/kda_o/gate bf16 보존) · codingagent 8t +62.7% · gpu kv ~+38~44% · 104/104 정확도 local html serving / b300 2026-12-08">
+  <article class="card" data-source="local" data-category="Serving / B300" data-date="2026-12-08" data-updated="2026-12-08T09:10:24+09:00" data-slug="kimi-k31-b300-agentic" data-search="kimi-k31-b300-agentic kimi-k3.1-pro (2.8t) · hgx b300 agentic 최적화 v2 실행 가이드 kimi-k31-b300 후속 런북 · 통합 11파일 패치 1줄 적용 · 기본값 보수적 고효율 fp8(all_tp8,routed_up,routed_down · dsa_qb/kda_o/gate bf16 보존) · codingagent 8t +62.7% · gpu kv ~+38~44% · 104/104 정확도 local html serving / b300 2026-12-08 2026-12-08 09:10 kst">
     <div class="card-top">
       <span class="badge badge-local">Local HTML</span>
       <span class="badge badge-cat">Serving / B300</span>
-      <span class="date">2026-12-08</span>
+      <span class="date" title="작성일: 2026-12-08 / 최종 수정: 2026-12-08 09:10 KST">수정 2026-12-08 09:10 KST</span>
     </div>
     <a class="card-title" href="./kimi-k31-b300-agentic/">🚀 Kimi-K3.1-Pro (2.8T) · HGX B300 Agentic 최적화 v2 실행 가이드</a>
     <p class="card-summary">kimi-k31-b300 후속 런북 · 통합 11파일 패치 1줄 적용 · 기본값 보수적 고효율 FP8(all_tp8,routed_up,routed_down · dsa_qb/kda_o/gate BF16 보존) · CodingAgent 8T +62.7% · GPU KV ~+38~44% · 104/104 정확도</p>
   </article>
-  <article class="card" data-source="local" data-category="Serving / B300" data-search="kimi-k31-b300 kimi-k3.1-pro (2.8t) · hgx b300 바로 시작 가이드 hgx b300 (sm103) 실가중치 1.56tb 검증 완료 가이드 · bulk 3,218 / agentic 1,379·871 out/s · hicache 512gib · 원클릭 커널 패치 local html serving / b300 2026-12-01">
+  <article class="card" data-source="local" data-category="Serving / B300" data-date="2026-12-01" data-updated="2026-12-02T08:04:29+09:00" data-slug="kimi-k31-b300" data-search="kimi-k31-b300 kimi-k3.1-pro (2.8t) · hgx b300 바로 시작 가이드 hgx b300 (sm103) 실가중치 1.56tb 검증 완료 가이드 · bulk 3,218 / agentic 1,379·871 out/s · hicache 512gib · 원클릭 커널 패치 local html serving / b300 2026-12-01 2026-12-02 08:04 kst">
     <div class="card-top">
       <span class="badge badge-local">Local HTML</span>
       <span class="badge badge-cat">Serving / B300</span>
-      <span class="date">2026-12-01</span>
+      <span class="date" title="작성일: 2026-12-01 / 최종 수정: 2026-12-02 08:04 KST">작성 2026-12-01 · 수정 2026-12-02 08:04 KST</span>
     </div>
     <a class="card-title" href="./kimi-k31-b300/">⚡ Kimi-K3.1-Pro (2.8T) · HGX B300 바로 시작 가이드</a>
     <p class="card-summary">HGX B300 (SM103) 실가중치 1.56TB 검증 완료 가이드 · Bulk 3,218 / Agentic 1,379·871 out/s · HiCache 512GiB · 원클릭 커널 패치</p>
@@ -253,13 +257,29 @@
 
 <script>
 (() => {
+  const list = document.querySelector('#list');
   const cards = Array.from(document.querySelectorAll('.card'));
   const q = document.querySelector('#q');
   const cat = document.querySelector('#cat');
+  const sortSel = document.querySelector('#sort');
   const pills = Array.from(document.querySelectorAll('[data-filter-source]'));
   const count = document.querySelector('#count');
   const empty = document.querySelector('#empty');
   let activeSource = 'all';
+
+  function applySort() {
+    const mode = sortSel ? sortSel.value : 'updated';
+    const sorted = cards.slice().sort((a, b) => {
+      const ka = mode === 'date'
+        ? `${a.dataset.date || ''}|${a.dataset.updated || ''}|${a.dataset.slug || ''}`
+        : `${a.dataset.updated || ''}|${a.dataset.date || ''}|${a.dataset.slug || ''}`;
+      const kb = mode === 'date'
+        ? `${b.dataset.date || ''}|${b.dataset.updated || ''}|${b.dataset.slug || ''}`
+        : `${b.dataset.updated || ''}|${b.dataset.date || ''}|${b.dataset.slug || ''}`;
+      return kb.localeCompare(ka);
+    });
+    for (const card of sorted) list.appendChild(card);
+  }
 
   function applyFilters() {
     const query = q.value.trim().toLowerCase();
@@ -281,6 +301,7 @@
 
   q.addEventListener('input', applyFilters);
   cat.addEventListener('change', applyFilters);
+  if (sortSel) sortSel.addEventListener('change', applySort);
   for (const pill of pills) {
     pill.addEventListener('click', () => {
       activeSource = pill.dataset.filterSource || 'all';
