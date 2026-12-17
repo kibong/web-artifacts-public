@@ -469,7 +469,7 @@ SGLANG_EXAONE_COMPACT_SAMPLING_MASK=1
         <code>/v1/chat/completions</code>의 <code>return_indexer_topk</code>를 바로 사용할 수 있습니다.
         <div class="code-card" style="margin-top:8px;">
           <div class="code-hdr">
-            <span>Chat API return_indexer_topk 예시 (서버에 --enable-return-indexer-topk 필요)</span>
+            <span>Chat API return_indexer_topk 예시 (서버에 --enable-return-indexer-topk 추가 &amp; SGLANG_EXAONE_CED_TAIL_PREFILL=0 필수)</span>
             <button class="copy-btn" type="button" data-copy="topkCode">복사</button>
           </div>
           <pre id="topkCode"># 요청 (stream=false, return_meta_info=true 필수)
@@ -522,9 +522,9 @@ print(tok.decode(out_ids[0], skip_special_tokens=False))</pre>
     <h3>1.2 기동 후 이것만 확인하세요 (3줄 체크리스트)</h3>
     <div class="callout green" style="margin-bottom:0;">
       <ol class="checklist">
-        <li><strong>CED &amp; KV 풀:</strong> 로그에 <code>[CED] split layer 26(또는 38) ... tail prefill T=512</code> (RL이면 <code>tail prefill off</code>)와 <code>SWAKVPool mem usage: ...</code>, <code>Tree Core: RustUnifiedTreeCore</code>가 보이면 정상입니다.</li>
-        <li><strong>자동 감지 확인:</strong> B200은 <code>flashinfer_trtllm_routed</code> (H200은 Triton 3.7.1 fallback 표 로그가 정상), LoopRes는 <code>[Loop] virtualized 50 -&gt; 62 virtual (... share_weights=True ced_kv_alias=True fused_loopres=True kernels_62l=True ced_tail=...)</code> (750B <code>78 -&gt; 98</code>), MXFP8은 <code>quant=mxfp8</code>, DFly2는 <code>DFlash2HybridDraftModel</code>이 출력됩니다.</li>
-        <li><strong>기동 소요 시간:</strong> 30B <code>2~4분</code> · 750B 첫 기동(Lustre 콜드) <code>15~20분</code> / 같은 노드 재기동(OS 캐시) <code>~4.5분</code>. JIT 캐시는 반드시 노드 로컬 <code>/local</code>에 둡니다.</li>
+        <li><strong>CED &amp; KV 풀:</strong> 로그에 <code>[CED] split layer 26(또는 38) ... tail prefill T=512</code> (RL이면 <code>tail prefill off</code>)와 <code>SWAKVPool mem usage: ...</code>, <code>[ExaoneMSA] Compact cache=True</code>, <code>Tree Core: UnifiedTreeCore</code>(본 이미지 기본 Python 코어 · Rust 빌드 시 <code>RustUnifiedTreeCore</code>)가 보이면 정상입니다.</li>
+        <li><strong>자동 감지 확인:</strong> B200은 <code>flashinfer_trtllm_routed</code> (H200은 750B FP8 네이티브 <code>triton_3_8_0</code> · 30B BF16 <code>triton_3_7_1</code> 패키지 표 로그가 정상), LoopRes는 <code>[Loop] virtualized 50 -&gt; 62 virtual (... share_weights=True ced_kv_alias=True fused_loopres=True kernels_62l=True ced_tail=...)</code> (750B <code>78 -&gt; 98</code>), MXFP8은 <code>quant=mxfp8</code>, DFly2는 <code>DFlash2HybridDraftModel</code>이 출력됩니다.</li>
+        <li><strong>기동 소요 시간:</strong> 30B <code>2~4분</code> · 750B 첫 기동(Lustre 콜드) <code>15~20분</code> / 로컬 NVMe·OS 캐시 <code>~4분</code>. JIT 캐시는 반드시 노드 로컬(B200 <code>/local</code> · H200 <code>/mnt/localssd</code>)에 둡니다.</li>
       </ol>
     </div>
   </section>
@@ -752,10 +752,11 @@ print(tok.decode(out_ids[0], skip_special_tokens=False))</pre>
         </ul>
       </div>
       <div class="card">
-        <h4>🏭 H200 750B 초고동시성 (<code>c=192..256</code>)</h4>
+        <h4>🏭 H200 30B/750B 서빙 &amp; 초고동시성 (<code>c=192..256</code>)</h4>
         <ul>
-          <li>H200에서는 Block-FP8 체크포인트 + FA3 기본 백엔드(<code>--attention-backend trtllm_mha</code> 미지정)를 사용합니다.</li>
-          <li><code>c=192..256</code>에서는 <code>--max-running-requests 256 --enable-prefill-delayer</code>로 처리량 최대 +31%.</li>
+          <li>H200에서는 Block-FP8/BF16 체크포인트 + FA3 기본 백엔드(<code>--attention-backend trtllm_mha</code> 미지정)를 사용합니다.</li>
+          <li><strong>30B는 <code>--page-size 64</code> 필수</strong> (미지정 시 <code>page_size=1</code>로 Compact Index-K가 꺼져 KV 풀 -14.6% 손실). LoopRes + DFly2 + ForeSpark + FP8 KV 4-Way 조합까지 실검증 완료(<code>c=1</code> 2.15× · <code>c=8</code> 2.18× · <code>c=32</code> 1.66×).</li>
+          <li>750B <code>c=192..256</code>에서는 <code>--max-running-requests 256 --enable-prefill-delayer</code>로 처리량 최대 +31%.</li>
         </ul>
       </div>
     </div>
@@ -933,43 +934,52 @@ print(tok.decode(out_ids[0], skip_special_tokens=False))</pre>
     }
     if (isB200) args.push("--attention-backend trtllm_mha");
 
+    const dataRoot = isB200 ? "/data1" : "/lab-exaone";
+    const localRoot = isB200 ? "/local" : "/mnt/localssd";
+
     if (is30) {
-      modelLine = [
-        `M=/data1/exaone/bong/ckpt/hf/k3-sft-sprint3-1m-it9750-fp8`,
-        `# LoopRes 자동 감지 예시 (별도 LOOP env 불필요; BF16 LoopRes면 --dtype bfloat16 --page-size 64 추가):`,
-        `# M=/data1/exaone/share/checkpoints/k3_nano_sprint3_2ep_loop`,
-        `# M=/data1/exaone/bong/ckpt/hf/k3_nano_sprint3_loopres_v1_expert_tied_k2_iter500`
-      ].join("\n");
+      modelLine = isB200
+        ? [
+            `M=/data1/exaone/bong/ckpt/hf/k3-sft-sprint3-1m-it9750-fp8`,
+            `# LoopRes 자동 감지 예시 (별도 LOOP env 불필요; BF16 LoopRes면 --dtype bfloat16 추가):`,
+            `# M=/data1/exaone/share/checkpoints/k3_nano_sprint3_2ep_loop`,
+            `# M=/data1/exaone/bong/ckpt/hf/k3_nano_sprint3_loopres_v1_expert_tied_k2_iter500`
+          ].join("\n")
+        : [
+            `M=/mnt/localssd/bong/ckpt/k3-new-sft-sprint-3ep-fp8blk  # 또는 /lab-exaone/... 체크포인트 경로`,
+            `# LoopRes 자동 감지 예시 (별도 LOOP env 불필요; BF16 LoopRes면 --dtype bfloat16 추가):`,
+            `# M=/mnt/localssd/bong/ckpt/k3_nano_sprint3_3ep_loop`
+          ].join("\n");
       if (isDfly2) {
         servedName = "k3-30b-dfly2";
-        args.push("--context-length 131072", "--mem-fraction-static 0.85", "--max-running-requests 128", "--chunked-prefill-size 16384");
+        args.push("--page-size 64", "--context-length 131072", "--mem-fraction-static 0.85", "--max-running-requests 128", "--chunked-prefill-size 16384");
         pushDfly2Fsc();
         note = state.fp8kv
-          ? "<strong>30B · DFly2 + ForeSpark (K=16) + Real FP8 KV (<code>1.75×</code> KV 풀):</strong> <code>soup_192_195_198</code> + ForeSpark + <code>CED tail=512</code> 기본 포함. <strong>LoopRes(All-Tied/Expert-Tied) 체크포인트도 <code>M=</code>만 바꾸면 자동 감지</strong>(1.61–1.67× 가속)됩니다."
-          : "<strong>30B · DFly2 + ForeSpark (K=16 · 권장):</strong> 단일 TP=2 서버로 <code>c=1..128</code> 전 구간 최고속(<code>c=128</code> T0 28.4K / T1 23.9K t/s · HLE 1.49× · GPQA 1.57×). <strong>LoopRes 체크포인트도 자동 감지</strong>됩니다.";
+          ? "<strong>30B · DFly2 + ForeSpark (K=16) + Real FP8 KV (<code>1.75×</code> KV 풀):</strong> <code>soup_192_195_198</code> + ForeSpark + <code>CED tail=512</code> + <code>--page-size 64</code>(PR #95 Compact Index-K 활성) 기본 포함. <strong>LoopRes(All-Tied/Expert-Tied) 체크포인트도 <code>M=</code>만 바꾸면 자동 감지</strong>(1.61–1.67× 가속)됩니다."
+          : "<strong>30B · DFly2 + ForeSpark (K=16 · 권장):</strong> 단일 TP=2 서버로 <code>c=1..128</code> 전 구간 최고속(<code>c=128</code> T0 28.4K / T1 23.9K t/s · HLE 1.49× · GPQA 1.57×). <code>--page-size 64</code>로 H200/B200 모두 Compact Index-K 기본 활성 · <strong>LoopRes 체크포인트도 자동 감지</strong>됩니다.";
       } else if (isDflash2) {
         servedName = "k3-30b-dflash2";
         args.push(
-          "--context-length 131072", "--mem-fraction-static 0.85", "--max-running-requests 128",
+          "--page-size 64", "--context-length 131072", "--mem-fraction-static 0.85", "--max-running-requests 128",
           "--chunked-prefill-size 16384", "--max-prefill-tokens 16384",
           "--speculative-algorithm DFLASH", '--speculative-draft-model-path "$D"', "--speculative-num-draft-tokens 8"
         );
-        note = "<strong>30B · DFlash2 (정적 K=8):</strong> ForeSpark/varlen 튜닝 없이 고정 <code>K=8</code>로 단순 실행하는 표준 DFlash2 구성입니다 (고동시성 <code>c=64..128</code> 최고속은 <code>DFly2 + ForeSpark</code> 권장).";
+        note = "<strong>30B · DFlash2 (정적 K=8):</strong> ForeSpark/varlen 튜닝 없이 고정 <code>K=8</code>로 단순 실행하는 표준 DFlash2 구성입니다 (<code>--page-size 64</code>로 Compact Index-K 활성 · 고동시성 <code>c=64..128</code> 최고속은 <code>DFly2 + ForeSpark</code> 권장).";
         if (state.fp8kv) note += " <span class='tag p'>+ Real FP8 KV 1.75×</span>";
       } else {
         servedName = "k3-30b-ar";
         args.push(
-          "--context-length 131072", "--mem-fraction-static 0.85", "--max-running-requests 128",
+          "--page-size 64", "--context-length 131072", "--mem-fraction-static 0.85", "--max-running-requests 128",
           "--chunked-prefill-size 16384", "--max-prefill-tokens 16384"
         );
         note = state.fp8kv
-          ? "<strong>30B · w/o Drafter (AR) + Real FP8 KV (<code>1.75×</code> KV 풀):</strong> 드래프터 없는 단순 AR 서빙(TP=2 · 8-GPU 노드당 최대 4서버). <strong>LoopRes(All-Tied/Expert-Tied) 자동 감지</strong>."
-          : "<strong>30B · w/o Drafter (AR):</strong> 드래프터 없이 가장 단순한 표준 서빙입니다(TP=2 · 8-GPU 노드당 최대 4서버). <strong>LoopRes 체크포인트도 <code>M=</code>만 바꾸면 자동 감지</strong>됩니다.";
+          ? "<strong>30B · w/o Drafter (AR) + Real FP8 KV (<code>1.75×</code> KV 풀):</strong> 드래프터 없는 단순 AR 서빙(TP=2 · 8-GPU 노드당 최대 4서버 · <code>--page-size 64</code> Compact Index-K 활성). <strong>LoopRes(All-Tied/Expert-Tied) 자동 감지</strong>."
+          : "<strong>30B · w/o Drafter (AR):</strong> 드래프터 없이 가장 단순한 표준 서빙입니다(TP=2 · 8-GPU 노드당 최대 4서버 · <code>--page-size 64</code> Compact Index-K 활성). <strong>LoopRes 체크포인트도 <code>M=</code>만 바꾸면 자동 감지</strong>됩니다.";
       }
     } else {
       const m750 = isB200
         ? "/data1/exaone/share/checkpoints/sprint3_1m_iter0004720_lm_mxfp8"
-        : "/data1/exaone/share/checkpoints/sprint3_1m_iter0004720_lm_fp8blk";
+        : "/mnt/localssd/bong/ckpt/k3-750b-sprint2-4300  # 또는 /lab-exaone/... 750B Block-FP8 경로";
       const alt750 = isB200
         ? "# Block-FP8 체크포인트면: M=/data1/exaone/share/checkpoints/sprint3_1m_iter0004720_lm_fp8blk"
         : "# (H200은 Block-FP8 표준 사용; B200에서는 MXFP8 자동 감지 +11~18%)";
@@ -977,7 +987,9 @@ print(tok.decode(out_ids[0], skip_special_tokens=False))</pre>
         `M=${m750}`,
         alt750,
         `# 750B LoopRes 98L 자동 감지 예시 (별도 LOOP env 불필요):`,
-        `# M=/data1/exaone/bong/scratch/k3_unified_verify/ckpt_750b_mxfp8_loopres_v1_k2`
+        isB200
+          ? `# M=/data1/exaone/bong/scratch/k3_unified_verify/ckpt_750b_mxfp8_loopres_v1_k2`
+          : `# M=/lab-exaone/.../ckpt_750b_fp8blk_loopres_v1_k2`
       ].join("\n");
       const ctxLen = isB200 ? 262144 : 263296;
       if (isDflash2) {
@@ -1023,22 +1035,32 @@ print(tok.decode(out_ids[0], skip_special_tokens=False))</pre>
           modelLine
         ];
     if (is30 && isDfly2) {
-      header.push(`D=/data1/exaone/bong/ckpt/drafter/DFlash2Hybrid-30B-s3-it9750-128k-p3-wsd180k-decay198k/soup_192_195_198`);
-      header.push(`FSC=/data1/exaone/bong/logs/dfly2_esa/s3_it9750_decay198k_fsc_sps_eval/forespark_sc_s3_soup198k.json`);
-      header.push(`SPS=/data1/exaone/bong/logs/dfly2_esa/s3_it9750_decay198k_fsc_sps_eval/sps_s3_decay198k_unified_bs128_kvslope.json`);
+      if (isB200) {
+        header.push(`D=/data1/exaone/bong/ckpt/drafter/DFlash2Hybrid-30B-s3-it9750-128k-p3-wsd180k-decay198k/soup_192_195_198`);
+        header.push(`FSC=/data1/exaone/bong/logs/dfly2_esa/s3_it9750_decay198k_fsc_sps_eval/forespark_sc_s3_soup198k.json`);
+        header.push(`SPS=/data1/exaone/bong/logs/dfly2_esa/s3_it9750_decay198k_fsc_sps_eval/sps_s3_decay198k_unified_bs128_kvslope.json`);
+      } else {
+        header.push(`D=/mnt/localssd/bong/ckpt/DFlash2Hybrid-30B-s3-3ep-loop-adapt30k-soup30k`);
+        header.push(`FSC="$D/forespark_sc_loop_soup30k.json"`);
+        header.push(`SPS="$D/sps_loop_adapt30k_unified_bs128_kvslope.json"`);
+      }
     } else if (is30 && isDflash2) {
-      header.push(`D=/path/to/30b-dflash2-ckpt  # 30B 정적 DFlash2 (K=8) 체크포인트 경로`);
+      header.push(isB200
+        ? `D=/path/to/30b-dflash2-ckpt  # 30B 정적 DFlash2 (K=8) 체크포인트 경로`
+        : `D=/mnt/localssd/bong/ckpt/k3_nano_sft_3epoch_dflash2_drafter  # 30B 정적 DFlash2 (K=8) 체크포인트 경로`);
     } else if (!is30 && isDflash2) {
-      header.push(`D=/data1/exaone/share/checkpoints/dflash2_sprint3_3ep`);
+      header.push(isB200
+        ? `D=/data1/exaone/share/checkpoints/dflash2_sprint3_3ep`
+        : `D=/mnt/localssd/bong/ckpt/k3-750b-sprint2-4300-dflash2-drafter`);
     } else if (!is30 && isDfly2) {
-      header.push(`D=/data1/exaone/bong/ckpt/drafter/750b_bakeoff_b1/best  # 750B DFly2 체크포인트 경로로 교체`);
+      header.push(isB200
+        ? `D=/data1/exaone/bong/ckpt/drafter/750b_bakeoff_b1/best  # 750B DFly2 체크포인트 경로로 교체`
+        : `D=/lab-exaone/bong/ckpt/drafter/750b_bakeoff_b1/best  # 750B DFly2 체크포인트 경로로 교체`);
       header.push(`FSC=/path/to/forespark_sc_750b.json  # ForeSpark-SC 테이블 경로`);
       header.push(`SPS=/path/to/sps_750b.json           # ForeSpark SPS 테이블 경로`);
     }
-    if (isEnroot) {
-      header.push(`CACHE=/local/scratch/${servedName}`);
-      header.push(`mkdir -p "$CACHE"/{triton,flashinfer,inductor,cuda,tmp}`);
-    }
+    header.push(`CACHE=${localRoot}/scratch/${servedName}`);
+    header.push(`mkdir -p "$CACHE"/{triton,flashinfer,inductor,cuda,tmp}`);
 
     let cmd = "";
     if (isEnroot) {
@@ -1048,11 +1070,15 @@ print(tok.decode(out_ids[0], skip_special_tokens=False))</pre>
         `  --env TRITON_CACHE_DIR="$CACHE/triton" --env FLASHINFER_WORKSPACE_BASE="$CACHE/flashinfer" \\`,
         `  --env TORCHINDUCTOR_CACHE_DIR="$CACHE/inductor" --env CUDA_CACHE_PATH="$CACHE/cuda" --env TMPDIR="$CACHE/tmp" \\`
       ].join("\n");
-      cmd = `${header.join("\n")}\n\nenroot start --rw \\\n  --mount /data1:/data1 --mount /local:/local \\\n${envFlags}\n  "$CONT" python3 -m sglang.launch_server \\\n    --host 0.0.0.0 --port ${port} \\\n    --model-path "$M" --served-model-name ${servedName} --tp-size ${tp} \\\n    ${args.join(" \\\n    ")}`;
+      cmd = `${header.join("\n")}\n\nenroot start --rw \\\n  --mount ${dataRoot}:${dataRoot} --mount ${localRoot}:${localRoot} \\\n${envFlags}\n  "$CONT" python3 -m sglang.launch_server \\\n    --host 0.0.0.0 --port ${port} \\\n    --model-path "$M" --served-model-name ${servedName} --tp-size ${tp} \\\n    ${args.join(" \\\n    ")}`;
     } else {
       const gpuArg = is30 ? `'"device=0,1"'` : "all";
-      const envFlags = envs.map(e => `  -e ${e} \\`).join("\n");
-      cmd = `${header.join("\n")}\n\ndocker run -d --name ${servedName} --gpus ${gpuArg} --ipc=host --network=host --shm-size 64g \\\n  -v /data1:/data1:ro \\\n${envFlags}\n  --entrypoint python3 "$IMG" -m sglang.launch_server \\\n    --host 0.0.0.0 --port ${port} \\\n    --model-path "$M" --served-model-name ${servedName} --tp-size ${tp} \\\n    ${args.join(" \\\n    ")}`;
+      const envFlags = [
+        ...envs.map(e => `  -e ${e} \\`),
+        `  -e TRITON_CACHE_DIR="$CACHE/triton" -e FLASHINFER_WORKSPACE_BASE="$CACHE/flashinfer" \\`,
+        `  -e TORCHINDUCTOR_CACHE_DIR="$CACHE/inductor" -e CUDA_CACHE_PATH="$CACHE/cuda" -e TMPDIR="$CACHE/tmp" \\`
+      ].join("\n");
+      cmd = `${header.join("\n")}\n\ndocker run -d --name ${servedName} --gpus ${gpuArg} --ipc=host --network=host --shm-size 64g \\\n  -w /sgl-workspace/sglang/python \\\n  -v ${dataRoot}:${dataRoot}:ro -v ${localRoot}:${localRoot} \\\n${envFlags}\n  --entrypoint python3 "$IMG" -m sglang.launch_server \\\n    --host 0.0.0.0 --port ${port} \\\n    --model-path "$M" --served-model-name ${servedName} --tp-size ${tp} \\\n    ${args.join(" \\\n    ")}`;
     }
     recipeTitle.textContent = `${servedName} · ${state.hw.toUpperCase()} · ${state.rt.toUpperCase()} (TP=${tp})`;
     recipeCode.textContent = cmd;
