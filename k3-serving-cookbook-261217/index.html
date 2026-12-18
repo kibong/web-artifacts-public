@@ -732,7 +732,7 @@ print(tok.decode(out_ids[0], skip_special_tokens=False))</pre>
         <h4>⚡ 30B 동시성 구간별 선택</h4>
         <ul>
           <li><strong>전 구간 단일 서버 (<code>c=1..128</code>)</strong>: <code>30B · w/ Drafter</code> (DFly2 198K Soup + ForeSpark-SC/SPS). 고정 <code>K=8</code>·<code>K=16</code> 양쪽을 모두 돌파.</li>
-          <li><strong>LoopRes 체크포인트</strong>: BF16 LoopRes 체크포인트 사용 시 <code>--dtype bfloat16 --page-size 64</code>를 함께 지정하면 자동 감지로 <code>1.61–1.67×</code> 가속(Expert-Tied <code>-6.76 GB/GPU</code>).</li>
+          <li><strong>LoopRes 체크포인트</strong>: BF16 LoopRes 체크포인트 사용 시 <code>--dtype bfloat16</code>만 추가하면(전 예시 공통 <code>--page-size 64</code> 적용) 자동 감지로 <code>1.61–1.67×</code> 가속(Expert-Tied <code>-6.76 GB/GPU</code>).</li>
           <li><strong>DFlash2(<code>K=8</code>) KV 절감</strong>: DFlash2 레시피에 <code>--speculative-draft-kv-pool window</code> 기본 포함(GPU당 ~33 GB 절감 · 멀티턴 radix 재사용 시 <code>--speculative-draft-ring-park-slots 128</code> 추가, HiSparse/streaming-session 제외). <em>※ DFly2는 자체 로컬 링+ESA 공유 구조라 불필요(<code>no-op</code>).</em></li>
           <li><strong><code>--swa-full-tokens-ratio</code> 선택 튜닝</strong>: K3(<code>sliding_window=128</code>) 자동 기본값은 <code>0.1</code>. 30B FP8 KV처럼 Full KV 풀이 10M+ 이상 클 때 추가 KV 확보가 필요하면 <strong><code>0.04</code>(권장 안전선) ~ <code>0.02</code>(저·중동시성 극대화)</strong>로 조정 가능 <em>(BF16 KV · 750B · <code>c=128+</code> 멀티턴은 SWA 부족 방지를 위해 <code>0.04</code> 미만 비권장)</em>.</li>
         </ul>
@@ -935,6 +935,7 @@ print(tok.decode(out_ids[0], skip_special_tokens=False))</pre>
       args.push("--kv-cache-dtype fp8_e4m3");
     }
     if (isB200) args.push("--attention-backend trtllm_mha");
+    args.push("--page-size 64");
 
     const dataRoot = isB200 ? "/data1" : "/lab-exaone";
     const localRoot = isB200 ? "/local" : "/mnt/localssd";
@@ -954,7 +955,7 @@ print(tok.decode(out_ids[0], skip_special_tokens=False))</pre>
           ].join("\n");
       if (isDfly2) {
         servedName = "k3-30b-dfly2";
-        args.push("--page-size 64", "--context-length 131072", "--mem-fraction-static 0.85", "--max-running-requests 128", "--chunked-prefill-size 16384");
+        args.push("--context-length 131072", "--mem-fraction-static 0.85", "--max-running-requests 128", "--chunked-prefill-size 16384");
         pushDfly2Fsc();
         note = state.fp8kv
           ? "<strong>30B · DFly2 + ForeSpark (K=16) + Real FP8 KV (<code>1.75×</code> KV 풀):</strong> <code>soup_192_195_198</code> + ForeSpark + <code>CED tail=512</code> + <code>--page-size 64</code>(PR #95 Compact Index-K 활성) 기본 포함. <strong>LoopRes(All-Tied/Expert-Tied) 체크포인트도 <code>M=</code>만 바꾸면 자동 감지</strong>(1.61–1.67× 가속)됩니다."
@@ -962,7 +963,7 @@ print(tok.decode(out_ids[0], skip_special_tokens=False))</pre>
       } else if (isDflash2) {
         servedName = "k3-30b-dflash2";
         args.push(
-          "--page-size 64", "--context-length 131072", "--mem-fraction-static 0.85", "--max-running-requests 128",
+          "--context-length 131072", "--mem-fraction-static 0.85", "--max-running-requests 128",
           "--chunked-prefill-size 16384", "--max-prefill-tokens 16384",
           "--speculative-algorithm DFLASH", '--speculative-draft-model-path "$D"', "--speculative-num-draft-tokens 8",
           "--speculative-draft-kv-pool window"
@@ -972,7 +973,7 @@ print(tok.decode(out_ids[0], skip_special_tokens=False))</pre>
       } else {
         servedName = "k3-30b-ar";
         args.push(
-          "--page-size 64", "--context-length 131072", "--mem-fraction-static 0.85", "--max-running-requests 128",
+          "--context-length 131072", "--mem-fraction-static 0.85", "--max-running-requests 128",
           "--chunked-prefill-size 16384", "--max-prefill-tokens 16384"
         );
         note = state.fp8kv
@@ -998,7 +999,7 @@ print(tok.decode(out_ids[0], skip_special_tokens=False))</pre>
       if (isDflash2) {
         servedName = "k3-750b-dflash2";
         args.push(
-          "--page-size 128", `--context-length ${ctxLen}`, "--mem-fraction-static 0.85", "--max-running-requests 128",
+          `--context-length ${ctxLen}`, "--mem-fraction-static 0.85", "--max-running-requests 128",
           "--chunked-prefill-size 16384", "--max-prefill-tokens 16384",
           "--speculative-algorithm DFLASH", '--speculative-draft-model-path "$D"', "--speculative-num-draft-tokens 8",
           "--speculative-draft-kv-pool window"
@@ -1009,7 +1010,7 @@ print(tok.decode(out_ids[0], skip_special_tokens=False))</pre>
       } else if (isDfly2) {
         servedName = "k3-750b-dfly2";
         args.push(
-          "--page-size 128", `--context-length ${ctxLen}`, "--mem-fraction-static 0.85", "--max-running-requests 128",
+          `--context-length ${ctxLen}`, "--mem-fraction-static 0.85", "--max-running-requests 128",
           "--chunked-prefill-size 16384"
         );
         pushDfly2Fsc();
@@ -1017,7 +1018,7 @@ print(tok.decode(out_ids[0], skip_special_tokens=False))</pre>
       } else {
         servedName = "k3-750b-ar";
         args.push(
-          "--page-size 128", `--context-length ${ctxLen}`, "--mem-fraction-static 0.85", "--max-running-requests 128",
+          `--context-length ${ctxLen}`, "--mem-fraction-static 0.85", "--max-running-requests 128",
           "--chunked-prefill-size 16384", "--max-prefill-tokens 16384"
         );
         note = isB200
