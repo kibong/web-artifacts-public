@@ -1,10 +1,10 @@
 {
   "slug": "k3-750b-lm-head-bf16-centering-261219",
   "title": "750B lm_head BF16 정밀도 붕괴: 원인과 두 가지 해법 (--enable-fp32-lm-head vs Rank-1 Centering)",
-  "summary": "처음 보는 사람도 2분 만에 이해할 수 있는 750B lm_head BF16 ULP=4.0 정밀도 붕괴 해설서. 인터랙티브 BF16 눈금 시뮬레이터, lm_head.weight SVD 이봉 구조, 실제 2,102개 hidden state 기반 Rank-1 Centering (1.5·v1 vs top 2% active mean), H200 TP=8 E2E (AR + DFlash2 K=8), APEX-Shortlist n=8, 그리고 B200 30B vs 750B HLE-D Math (246Q/212Q) & APEX 47Q 단일 변수 --enable-fp32-lm-head ON/OFF 비교까지 담았습니다.",
+  "summary": "처음 보는 사람도 2분 만에 이해할 수 있는 750B lm_head BF16 ULP=4.0 정밀도 붕괴 해설서. 인터랙티브 BF16 눈금 시뮬레이터, SVD 이봉 구조, Rank-1 Centering (1.5·v1 vs top 2% active mean), H200 TP=8 APEX-Shortlist n=8 3-Arm (1,128 rollouts) 완결 결과, Sprint 2·3 Shannon Entropy 실측, B200 30B vs 750B HLE-D Math & APEX 47Q 단일 변수 A/B를 통합 정리했습니다.",
   "source": "local",
   "category": "Serving / SGLang",
   "date": "2026-12-19",
-  "updated_at": "2026-12-19T16:18:00+09:00",
+  "updated_at": "2026-12-19T18:32:00+09:00",
   "icon": "🎯"
 }

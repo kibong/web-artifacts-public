@@ -152,14 +152,14 @@
   <p class="count" id="count">총 12개 아티팩트</p>
 
   <section class="list" id="list">
-  <article class="card" data-source="local" data-category="Serving / SGLang" data-date="2026-12-19" data-updated="2026-12-19T16:16:12+09:00" data-slug="k3-750b-lm-head-bf16-centering-261219" data-search="k3-750b-lm-head-bf16-centering-261219 750b lm_head bf16 정밀도 붕괴: 원인과 두 가지 해법 (--enable-fp32-lm-head vs rank-1 centering) 처음 보는 사람도 2분 만에 이해할 수 있는 750b lm_head bf16 ulp=4.0 정밀도 붕괴 해설서. 인터랙티브 bf16 눈금 시뮬레이터, lm_head.weight svd 이봉 구조, 실제 2,102개 hidden state 기반 rank-1 centering (1.5·v1 vs top 2% active mean), h200 tp=8 e2e (ar + dflash2 k=8), apex-shortlist n=8, 그리고 b200 30b vs 750b hle-d math (246q/212q) &amp; apex 47q 단일 변수 --enable-fp32-lm-head on/off 비교까지 담았습니다. local html serving / sglang 2026-12-19 2026-12-19 16:16 kst">
+  <article class="card" data-source="local" data-category="Serving / SGLang" data-date="2026-12-19" data-updated="2026-12-19T18:31:23+09:00" data-slug="k3-750b-lm-head-bf16-centering-261219" data-search="k3-750b-lm-head-bf16-centering-261219 750b lm_head bf16 정밀도 붕괴: 원인과 두 가지 해법 (--enable-fp32-lm-head vs rank-1 centering) 처음 보는 사람도 2분 만에 이해할 수 있는 750b lm_head bf16 ulp=4.0 정밀도 붕괴 해설서. 인터랙티브 bf16 눈금 시뮬레이터, svd 이봉 구조, rank-1 centering (1.5·v1 vs top 2% active mean), h200 tp=8 apex-shortlist n=8 3-arm (1,128 rollouts) 완결 결과, sprint 2·3 shannon entropy 실측, b200 30b vs 750b hle-d math &amp; apex 47q 단일 변수 a/b를 통합 정리했습니다. local html serving / sglang 2026-12-19 2026-12-19 18:31 kst">
     <div class="card-top">
       <span class="badge badge-local">Local HTML</span>
       <span class="badge badge-cat">Serving / SGLang</span>
-      <span class="date" title="작성일: 2026-12-19 / 최종 수정: 2026-12-19 16:16 KST">수정 2026-12-19 16:16 KST</span>
+      <span class="date" title="작성일: 2026-12-19 / 최종 수정: 2026-12-19 18:31 KST">수정 2026-12-19 18:31 KST</span>
     </div>
     <a class="card-title" href="./k3-750b-lm-head-bf16-centering-261219/">🎯 750B lm_head BF16 정밀도 붕괴: 원인과 두 가지 해법 (--enable-fp32-lm-head vs Rank-1 Centering)</a>
-    <p class="card-summary">처음 보는 사람도 2분 만에 이해할 수 있는 750B lm_head BF16 ULP=4.0 정밀도 붕괴 해설서. 인터랙티브 BF16 눈금 시뮬레이터, lm_head.weight SVD 이봉 구조, 실제 2,102개 hidden state 기반 Rank-1 Centering (1.5·v1 vs top 2% active mean), H200 TP=8 E2E (AR + DFlash2 K=8), APEX-Shortlist n=8, 그리고 B200 30B vs 750B HLE-D Math (246Q/212Q) &amp; APEX 47Q 단일 변수 --enable-fp32-lm-head ON/OFF 비교까지 담았습니다.</p>
+    <p class="card-summary">처음 보는 사람도 2분 만에 이해할 수 있는 750B lm_head BF16 ULP=4.0 정밀도 붕괴 해설서. 인터랙티브 BF16 눈금 시뮬레이터, SVD 이봉 구조, Rank-1 Centering (1.5·v1 vs top 2% active mean), H200 TP=8 APEX-Shortlist n=8 3-Arm (1,128 rollouts) 완결 결과, Sprint 2·3 Shannon Entropy 실측, B200 30B vs 750B HLE-D Math &amp; APEX 47Q 단일 변수 A/B를 통합 정리했습니다.</p>
   </article>
   <article class="card" data-source="local" data-category="Serving / SGLang" data-date="2026-12-17" data-updated="2026-12-18T16:02:17+09:00" data-slug="k3-serving-cookbook-261217" data-search="k3-serving-cookbook-261217 261217 k-exaone 3.0 (k3) 서빙 cookbook — 최신 통합판 (v0.5.23.k3.261217) 최신 이미지 ghcr.io/lg-ai-exaone-lab/sglang:v0.5.23.k3.261217 (k3_dev @ 9188e6c13f 내장, pr #92·#74·#91·#89·#88·#95 머지 완료) 기반 2-part 통합판: 1.1 상황 선택을 30b/750b × w/·w/o drafter 4카드로 단순화(loopres·mxfp8 자동 감지), ced tail=512 기본 포함, gpu(b200/h200)·fp8 kv 선택 유지, compact index-k(bf16 65b 기본 on·fp8 33b opt-in) 반영. local html serving / sglang 2026-12-17 2026-12-18 16:02 kst">
     <div class="card-top">
