@@ -299,9 +299,9 @@
   <div class="topnav">
     <a href="../">← Web Artifacts 목록으로</a>
     <div class="pill-row">
-      <span class="pill blue">K-EXAONE 3.0 750B</span>
+      <span class="pill blue">K-EXAONE 3.0 30B &amp; 750B</span>
       <span class="pill green">SGLang v0.5.23.k3.261217</span>
-      <span class="pill amber">H200 TP=8 실측</span>
+      <span class="pill amber">H200 + B200 TP=8 실측</span>
       <span class="pill">Updated 2026-12-19 KST</span>
     </div>
   </div>
@@ -346,7 +346,8 @@
     <a href="#sec3">3. 해법 1 vs 해법 2 (+핵심 발견)</a>
     <a href="#sec4">4. H200 750B E2E 검증</a>
     <a href="#sec5">5. APEX-Shortlist n=8 벤치마크</a>
-    <a href="#sec6">6. 실무 적용 가이드</a>
+    <a href="#sec6">6. B200 30B vs 750B HLE-D Math · APEX A/B</a>
+    <a href="#sec7">7. 실무 적용 가이드</a>
   </nav>
 
   <!-- SECTION 1 -->
@@ -837,15 +838,215 @@
 
   <!-- SECTION 6 -->
   <section id="sec6">
-    <h2><span class="sec-num">6</span> 실무 적용 가이드 &amp; 체크포인트 변환 코드</h2>
+    <h2><span class="sec-num">6</span> B200 추가 실측: 30B vs 750B HLE-D Math &amp; APEX 47Q (<code>--enable-fp32-lm-head</code> ON/OFF)</h2>
+    <p class="sec-sub">
+      "이 현상이 APEX-Shortlist 일부 문항만의 특이 현상인가, 30B에서도 발생하는가?"를 검증하기 위해 B200 노드에서 PR #80 <code>--hyper-decode fast</code> + DFly2 <code>K=16</code> (<code>CED tail=512</code>, <code>page_size=64</code>, <code>flashinfer</code> sampler) 조건으로
+      <strong>오직 <code>--enable-fp32-lm-head</code> OFF/ON만 바꾼 단일 변수 대조 실험</strong>을 수행했습니다.
+    </p>
+
+    <h3>6.1 30B vs 750B Raw <code>lm_head</code> 로짓 크기 직접 비교 (<code>CED tail=0</code> AR 프로브)</h3>
+    <p style="font-size:13.8px;color:var(--muted);margin:6px 0 10px;">
+      <code>LogitsProcessor._get_logits</code> 출력과 로컬 shard 실제 BF16 행렬곱을 직접 덤프한 결과, 30B와 750B의 raw 로짓 대역 자체가 근본적으로 달랐습니다(전 스텝에서 실제 BF16 <code>matmul</code>과 FP32→BF16 캐스트 간 최대 오차 <code>0.0</code>).
+    </p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>모델 (<code>CED tail=0</code> AR 디코드 프로브)</th>
+            <th>프롬프트 (스텝 수)</th>
+            <th class="num"><code>raw_max</code> 중앙값</th>
+            <th class="num"><code>raw_max</code> 최댓값</th>
+            <th class="num"><code>ULP = 4.0</code> 스텝 비율</th>
+            <th class="num">Top-1 BF16 동률 스텝</th>
+            <th class="num">평균 <code>KL(fp32 ‖ bf16)</code></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr class="hl-good">
+            <td><strong>30B LoopRes <code>k=2</code></strong> (BF16)</td>
+            <td>HLE-D Math 첫 문항 (33)</td>
+            <td class="num"><strong><code>35.96</code></strong></td>
+            <td class="num"><code>117.84</code></td>
+            <td class="num"><strong><code>0 / 33 (0.0%)</code></strong></td>
+            <td class="num"><code>0 / 33</code></td>
+            <td class="num"><strong><code>0.00076</code></strong></td>
+          </tr>
+          <tr class="hl-good">
+            <td><strong>30B LoopRes <code>k=2</code></strong> (BF16)</td>
+            <td><code>"What is 17*23?"</code> (32)</td>
+            <td class="num"><code>40.50</code></td>
+            <td class="num"><code>91.74</code></td>
+            <td class="num"><code>0 / 32 (0.0%)</code></td>
+            <td class="num"><code>2 / 32</code></td>
+            <td class="num"><code>0.00071</code></td>
+          </tr>
+          <tr class="hl-good">
+            <td><strong>30B LoopRes <code>k=2</code></strong> (BF16)</td>
+            <td>APEX <code>idx 10</code> (32)</td>
+            <td class="num"><code>45.00</code></td>
+            <td class="num"><code>85.20</code></td>
+            <td class="num"><code>0 / 32 (0.0%)</code></td>
+            <td class="num"><code>5 / 32</code></td>
+            <td class="num"><code>0.00161</code></td>
+          </tr>
+          <tr class="hl-bad">
+            <td><strong>750B Plain</strong> (MXFP8)</td>
+            <td>APEX <code>idx 10</code> (33)</td>
+            <td class="num"><strong><code>221.19</code></strong></td>
+            <td class="num"><strong><code>604.68</code></strong></td>
+            <td class="num"><strong><code>12 / 33 (36.4%)</code></strong></td>
+            <td class="num"><code>9 / 33</code> (최대 5-way)</td>
+            <td class="num"><strong><code>0.11853</code> (155×)</strong></td>
+          </tr>
+          <tr class="hl-bad">
+            <td><strong>750B Plain</strong> (MXFP8)</td>
+            <td><code>"What is 17*23?"</code> (16)</td>
+            <td class="num"><code>124.32</code></td>
+            <td class="num"><code>764.89</code></td>
+            <td class="num"><strong><code>6 / 16 (37.5%)</code></strong></td>
+            <td class="num"><code>1 / 16</code></td>
+            <td class="num"><code>0.01389</code> (20×)</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>6.2 B200 HLE-D Math Text-Only (246Q &amp; 212Q) 단일 변수 A/B</h3>
+    <p style="font-size:13.8px;color:var(--muted);margin:6px 0 10px;">
+      <em>※ 아래 HLE-D Math 및 6.3 APEX 47Q 서빙 비교 행은 모두 <strong><code>CED tail=512</code></strong> 적용 결과입니다(동일 벤치마크의 <code>CED tail=0</code> 대조군은 미실행이며, <code>t=0</code> 정밀도는 6.1 AR 프로브에서 확인). 평가 설정: <code>temp=1.0, top_p=0.95, max_tokens=131,072, thinking=True</code>, OpenRouter <code>gpt-5-mini</code> 채점.</em>
+    </p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>모델 / 토폴로지</th>
+            <th><code>--enable-fp32-lm-head</code></th>
+            <th><code>CED tail</code> / 표본</th>
+            <th class="num"><strong>246Q</strong> 정답률</th>
+            <th class="num"><strong>212Q</strong> (<code>nia2</code>)</th>
+            <th class="num">평균 길이 (중앙값)</th>
+            <th class="num">Stop% (<code>Acc|Stop</code>)</th>
+            <th class="num">Accept Len (워커 <code>tok/s</code>)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>30B LoopRes <code>k=2</code></strong> (<code>4×TP2</code>, BF16)</td>
+            <td><span class="badge b-gray">OFF</span></td>
+            <td><code>512</code> · 246×2 (492)</td>
+            <td class="num"><strong><code>23.78%</code></strong> (117/492)</td>
+            <td class="num"><code>27.36%</code> (116/424)</td>
+            <td class="num"><code>72,416</code> (70,040)</td>
+            <td class="num">81.7% (29.1%)</td>
+            <td class="num"><code>3.770</code> (3,783)</td>
+          </tr>
+          <tr>
+            <td><strong>30B LoopRes <code>k=2</code></strong> (<code>4×TP2</code>, BF16)</td>
+            <td><span class="badge b-blue">ON</span></td>
+            <td><code>512</code> · 246×2 (492)</td>
+            <td class="num"><strong><code>22.15%</code></strong> (109/492)</td>
+            <td class="num"><code>25.24%</code> (107/424)</td>
+            <td class="num"><code>72,650</code> (69,576)</td>
+            <td class="num">83.1% (26.7%)</td>
+            <td class="num"><code>3.832</code> (3,893)</td>
+          </tr>
+          <tr class="hl-good">
+            <td><strong>750B LoopRes <code>k=2</code></strong> (<code>1×TP8</code>, MXFP8)</td>
+            <td><span class="badge b-gray">OFF</span></td>
+            <td><code>512</code> · 246×1 (246)</td>
+            <td class="num"><strong><code>34.15%</code></strong> (84/246)</td>
+            <td class="num"><strong><code>39.15%</code></strong> (83/212)</td>
+            <td class="num"><strong><code>78,512</code></strong> (83,846)</td>
+            <td class="num">80.5% (<strong>42.4%</strong>)</td>
+            <td class="num"><code>2.946</code> (2,283)</td>
+          </tr>
+          <tr class="hl-bad">
+            <td><strong>750B LoopRes <code>k=2</code></strong> (<code>1×TP8</code>, MXFP8)</td>
+            <td><span class="badge b-red">ON</span></td>
+            <td><code>512</code> · 246×1 (246)</td>
+            <td class="num"><strong><code>24.39%</code></strong> (60/246)</td>
+            <td class="num"><strong><code>28.30%</code></strong> (60/212)</td>
+            <td class="num"><strong><code>60,372</code></strong> (51,984)</td>
+            <td class="num">87.8% (<strong>27.8%</strong>)</td>
+            <td class="num"><strong><code>3.991</code></strong> (3,007)</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="grid-2">
+      <div class="callout" style="margin:0;">
+        <strong>Paired Bootstrap (10,000회, <code>ON − OFF</code>):</strong><br>
+        • <strong>30B</strong>: 246Q <strong><code>-1.63%p</code></strong> (95% CI <code>[-5.08, +1.83]%p</code>, 개선 26 / 동률 191 / 악화 29) · 212Q <code>-2.12%p</code> (<code>[-6.13, +1.89]</code>) → <strong>유의차 없음</strong><br>
+        • <strong>750B</strong>: 246Q <strong><code>-9.76%p</code></strong> (95% CI <strong><code>[-15.45, -4.07]%p</code></strong>, 개선 16 / 동률 190 / <strong>악화 40</strong>) · 212Q <strong><code>-10.85%p</code></strong> (<code>[-17.45, -4.25]</code>)
+      </div>
+      <div class="callout warn" style="margin:0;">
+        <strong>750B 응답 길이 버킷 이동 (<code>OFF → ON</code>):</strong><br>
+        • <code>&lt;20k</code> 토큰 비율: <code>10.2% → 17.5%</code> (정답률 <code>28.0% → 23.3%</code>)<br>
+        • <code>20k–70k</code> 토큰 비율: <code>31.7% → 45.5%</code> (정답률 <code>42.3% → 31.3%</code>)<br>
+        • <code>&gt;=70k</code> 장문 비율: <strong><code>58.1% → 37.0%</code></strong> (정답률 <code>30.8% → 16.5%</code>) → <code>fp32 ON</code> 시 이른 조기 오답 종료 증가
+      </div>
+    </div>
+
+    <h3>6.3 B200 APEX-Shortlist 2025 (<code>47Q, n=4</code>) 전역 길이 · Accept Length 이동 확인</h3>
+    <p style="font-size:13.8px;color:var(--muted);margin:6px 0 10px;">
+      750B APEX 47Q(<code>n=4</code>, DFly2 <code>K=16</code>, <code>CED tail=512</code>, <code>page_size=64</code>, <code>pytorch</code> + seed honor)에서도 동일 현상이 전역적으로 확인됐습니다.
+    </p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>750B B200 47Q 단일 변수 대조 (<code>CED tail=512</code>)</th>
+            <th class="num">47Q 전체</th>
+            <th class="num">고감도 5Q</th>
+            <th class="num"><code>idx 10 / 14</code></th>
+            <th class="num">47Q 평균 길이 (45Q 제외 시)</th>
+            <th class="num">배치 <code>accept_len</code> (p10 / p50 / p90)</th>
+            <th class="num">Q1 → Q4 구간별 <code>accept_len</code></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong><code>fp32_lm_head OFF</code></strong> (188 rollouts)</td>
+            <td class="num"><strong><code>89.36%</code></strong> (168/188)</td>
+            <td class="num"><code>80.00%</code></td>
+            <td class="num"><code>3/4</code> · <code>4/4</code></td>
+            <td class="num"><code>55,170</code> (<code>54,395</code>)</td>
+            <td class="num"><code>2.925</code> (2.71 / 2.92 / 3.13)</td>
+            <td class="num"><code>3.00 → 3.00 → 2.84 → 2.86</code></td>
+          </tr>
+          <tr>
+            <td><strong><code>fp32_lm_head ON</code></strong> (188 rollouts)</td>
+            <td class="num"><code>88.30%</code> (166/188)</td>
+            <td class="num"><code>65.00%</code></td>
+            <td class="num"><code>1/4</code> · <code>3/4</code></td>
+            <td class="num"><code>48,489</code> (<code>47,954</code>)</td>
+            <td class="num"><strong><code>3.805</code></strong> (3.37 / 3.67 / 4.44)</td>
+            <td class="num"><code>3.53 → 3.68 → 3.64 → 4.37</code></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="callout danger">
+      <strong>중요한 해석 — <code>--enable-fp32-lm-head ON</code>의 버그가 아닙니다:</strong><br>
+      ① 47문항 중 <strong><code>32/47</code> 문항</strong>에서 <code>fp32 OFF</code> 길이가 더 길었고, 배치 전체 <code>accept_len</code>도 Q1~Q4 전 구간이 완전히 분리됐습니다.<br>
+      ② <code>fp32 ON</code>은 모델의 진짜 FP32 확률 분포를 그대로 복원해 드래프터 정합(<code>accept_len +0.88 ~ +1.05</code>, B200 처리량 <strong>+32%</strong>)을 되살립니다.
+      반면 750B 원본 체크포인트는 <code>T=1.0</code> 분포 자체가 꽤 뾰족해, <code>fp32 OFF</code>의 <strong>BF16 <code>ULP=4.0</code> 반올림 노이즈가 우연히 일종의 temperature-smoothing 역할</strong>을 하면서 B200 HLE-D Math에서 더 긴 추론(<code>+18.1K</code>)과 높은 점수(<code>34.15% vs 24.39%</code>)로 나타났습니다.
+      따라서 섹션 5의 H200 <code>n=8</code> APEX 최종 점수(<code>Centered top 2%</code> 포함)와 함께, FP32 정밀도/속도와 <code>T=1.0</code> 탐색 온도 간의 균형을 목적에 맞게 선택해야 합니다.
+    </div>
+  </section>
+
+  <!-- SECTION 7 -->
+  <section id="sec7">
+    <h2><span class="sec-num">7</span> 실무 적용 가이드 &amp; 체크포인트 변환 코드</h2>
     <p class="sec-sub">상황별 권장 선택과, 3초 만에 750B 체크포인트에 방법 2를 적용하는 코드입니다.</p>
 
     <div class="grid-3">
       <div class="box best">
-        <div class="box-title">1) SGLang 서빙 (즉시 적용)</div>
+        <div class="box-title">1) SGLang 서빙 (목적별 선택)</div>
         <p style="margin:0;font-size:13.5px;color:var(--muted);">
-          지금 바로 750B를 띄울 때는 고민 없이 <strong><code>--enable-fp32-lm-head</code> ON</strong>을 켜세요.
-          정확도·RL 정합성뿐 아니라 DFlash2 <code>accept_len</code> 회복으로 <strong>속도까지 ~20% 빨라집니다</strong>.
+          <strong>정밀도·RL 정합·드래프터 최고 속도 우선</strong>이라면 <strong><code>--enable-fp32-lm-head ON</code></strong>(<code>accept_len +0.8~+1.0</code>, <code>tok/s +20~32%</code>)을 사용하되, 750B <code>T=1.0</code> 분포가 뾰족해 B200 HLE-D Math에서 <code>-9.76%p</code> 하락이 실측됐으므로 정확도 최우선 평가에서는 <code>OFF</code> 기본값 유지 또는 <code>temperature</code> 재튜닝 검증을 권장합니다.
         </p>
       </div>
       <div class="box good">
@@ -887,7 +1088,7 @@ save_file(sd, "model-00301-of-00305.safetensors")</code></pre>
   </section>
 
   <footer>
-    K-EXAONE 3.0 750B <code>lm_head</code> BF16 Precision Analysis &amp; Rank-1 Centering Report · H200 TP=8 · SGLang <code>v0.5.23.k3.261217</code>
+    K-EXAONE 3.0 30B &amp; 750B <code>lm_head</code> BF16 Precision Analysis &amp; Rank-1 Centering Report · H200 &amp; B200 TP=8 · SGLang <code>v0.5.23.k3.261217</code>
   </footer>
 </div>
 
