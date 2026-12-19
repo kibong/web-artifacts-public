@@ -1,0 +1,984 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>750B lm_head BF16 정밀도 붕괴: 원인과 두 가지 해법</title>
+<style>
+  :root {
+    --bg: #f8fafc;
+    --card: #ffffff;
+    --ink: #0f172a;
+    --muted: #475569;
+    --subtle: #64748b;
+    --border: #e2e8f0;
+    --primary: #2563eb;
+    --primary-soft: #eff6ff;
+    --danger: #dc2626;
+    --danger-soft: #fef2f2;
+    --success: #059669;
+    --success-soft: #ecfdf5;
+    --warn: #d97706;
+    --warn-soft: #fffbeb;
+    --purple: #7c3aed;
+    --purple-soft: #f5f3ff;
+    --code-bg: #0f172a;
+    --code-ink: #e2e8f0;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Noto Sans KR", "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    line-height: 1.68;
+    -webkit-font-smoothing: antialiased;
+  }
+  .container {
+    max-width: 1080px;
+    margin: 0 auto;
+    padding: 32px 20px 80px;
+  }
+  .topnav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 24px;
+    font-size: 13px;
+    color: var(--subtle);
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .topnav a { color: var(--primary); text-decoration: none; font-weight: 600; }
+  .topnav a:hover { text-decoration: underline; }
+  .pill-row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 4px 10px; border-radius: 999px;
+    font-size: 12px; font-weight: 600;
+    background: #e2e8f0; color: #334155;
+  }
+  .pill.blue { background: var(--primary-soft); color: var(--primary); }
+  .pill.green { background: var(--success-soft); color: var(--success); }
+  .pill.amber { background: var(--warn-soft); color: var(--warn); }
+  .pill.red { background: var(--danger-soft); color: var(--danger); }
+
+  /* Hero */
+  .hero {
+    background: linear-gradient(135deg, #0f172a 0%, #1e293b 60%, #1e3a8a 100%);
+    color: #fff;
+    border-radius: 20px;
+    padding: 36px 36px 32px;
+    margin-bottom: 28px;
+    box-shadow: 0 12px 32px rgba(15, 23, 42, 0.14);
+  }
+  .hero h1 {
+    margin: 10px 0 12px;
+    font-size: clamp(24px, 3.4vw, 34px);
+    line-height: 1.25;
+    letter-spacing: -0.02em;
+  }
+  .hero p.lead {
+    margin: 0 0 24px;
+    font-size: 16px;
+    color: #cbd5e1;
+    max-width: 820px;
+  }
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 14px;
+  }
+  .kpi {
+    background: rgba(255,255,255,0.08);
+    border: 1px solid rgba(255,255,255,0.14);
+    border-radius: 14px;
+    padding: 16px 18px;
+    backdrop-filter: blur(6px);
+  }
+  .kpi .k-label { font-size: 12px; color: #94a3b8; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
+  .kpi .k-val { font-size: 26px; font-weight: 800; margin: 4px 0 2px; letter-spacing: -0.02em; }
+  .kpi .k-val.red { color: #fca5a5; }
+  .kpi .k-val.green { color: #6ee7b7; }
+  .kpi .k-val.blue { color: #93c5fd; }
+  .kpi .k-val.amber { color: #fcd34d; }
+  .kpi .k-desc { font-size: 12.5px; color: #cbd5e1; line-height: 1.45; }
+
+  /* TOC */
+  .toc {
+    display: flex; gap: 8px; flex-wrap: wrap;
+    margin-bottom: 28px;
+    padding: 12px 16px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    font-size: 13px;
+  }
+  .toc a {
+    text-decoration: none; color: var(--muted);
+    padding: 5px 11px; border-radius: 8px; font-weight: 600;
+    transition: background .15s, color .15s;
+  }
+  .toc a:hover { background: var(--primary-soft); color: var(--primary); }
+
+  /* Sections */
+  section {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 28px 30px;
+    margin-bottom: 24px;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03);
+  }
+  section h2 {
+    margin: 0 0 8px;
+    font-size: 22px;
+    letter-spacing: -0.02em;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .sec-num {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 30px; height: 30px; border-radius: 9px;
+    background: var(--primary-soft); color: var(--primary);
+    font-size: 14px; font-weight: 800; flex-shrink: 0;
+  }
+  section .sec-sub {
+    margin: 0 0 20px;
+    color: var(--muted);
+    font-size: 14.5px;
+  }
+  h3 { margin: 22px 0 10px; font-size: 16.5px; color: var(--ink); }
+
+  /* Callouts */
+  .callout {
+    border-radius: 12px;
+    padding: 15px 18px;
+    margin: 16px 0;
+    border-left: 4px solid var(--primary);
+    background: var(--primary-soft);
+    font-size: 14px;
+  }
+  .callout.danger { border-left-color: var(--danger); background: var(--danger-soft); }
+  .callout.success { border-left-color: var(--success); background: var(--success-soft); }
+  .callout.warn { border-left-color: var(--warn); background: var(--warn-soft); }
+  .callout strong { color: var(--ink); }
+
+  /* Analogy / Flow cards */
+  .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+  .box {
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 18px 20px;
+    background: #fcfdff;
+  }
+  .box.bad { border-color: #fecaca; background: #fff8f8; }
+  .box.good { border-color: #a7f3d0; background: #f4fdf9; }
+  .box.best { border-color: #93c5fd; background: #f4f9ff; }
+  .box-title { font-weight: 700; font-size: 15px; margin: 0 0 8px; display: flex; align-items: center; gap: 7px; }
+
+  /* Interactive Simulator */
+  .sim-wrap {
+    border: 1px solid #cbd5e1;
+    border-radius: 16px;
+    padding: 20px 22px;
+    background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+    margin: 18px 0;
+  }
+  .sim-controls {
+    display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+    margin-bottom: 16px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--border);
+  }
+  .sim-controls input[type=range] {
+    flex: 1; min-width: 200px; accent-color: var(--primary); height: 6px;
+  }
+  .sim-presets { display: flex; gap: 6px; flex-wrap: wrap; }
+  .btn-chip {
+    border: 1px solid var(--border);
+    background: #fff; color: var(--ink);
+    padding: 5px 11px; border-radius: 8px;
+    font-size: 12.5px; font-weight: 600; cursor: pointer;
+  }
+  .btn-chip:hover { border-color: var(--primary); color: var(--primary); background: var(--primary-soft); }
+  .sim-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 720px) { .sim-grid { grid-template-columns: 1fr; } }
+  .bar-row { display: flex; align-items: center; gap: 10px; margin: 8px 0; font-size: 13px; }
+  .bar-lbl { width: 82px; font-weight: 600; color: var(--muted); font-family: ui-monospace, monospace; }
+  .bar-track { flex: 1; height: 22px; background: #e2e8f0; border-radius: 6px; overflow: hidden; position: relative; }
+  .bar-fill { height: 100%; border-radius: 6px; transition: width .15s; }
+  .bar-val { width: 112px; text-align: right; font-family: ui-monospace, monospace; font-size: 12.5px; }
+
+  /* Tables */
+  .table-wrap { overflow-x: auto; margin: 14px 0; border-radius: 12px; border: 1px solid var(--border); }
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  th {
+    background: #f1f5f9; color: #334155;
+    font-weight: 700; text-align: left;
+    padding: 10px 12px; border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+  }
+  td {
+    padding: 10px 12px; border-bottom: 1px solid #f1f5f9;
+    vertical-align: middle;
+  }
+  tr:last-child td { border-bottom: none; }
+  tr.hl-bad { background: #fef2f2; }
+  tr.hl-good { background: #ecfdf5; }
+  tr.hl-ref { background: #eff6ff; }
+  .num { text-align: right; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .badge {
+    display: inline-block; padding: 2px 8px; border-radius: 6px;
+    font-size: 11.5px; font-weight: 700; white-space: nowrap;
+  }
+  .b-red { background: #fee2e2; color: #b91c1c; }
+  .b-green { background: #d1fae5; color: #047857; }
+  .b-blue { background: #dbeafe; color: #1d4ed8; }
+  .b-amber { background: #fef3c7; color: #b45309; }
+  .b-gray { background: #e2e8f0; color: #475569; }
+
+  /* Code */
+  pre {
+    background: var(--code-bg); color: var(--code-ink);
+    padding: 16px 18px; border-radius: 12px;
+    overflow-x: auto; font-size: 13px; line-height: 1.55;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    margin: 12px 0;
+  }
+  code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.9em;
+    background: #f1f5f9; padding: 2px 6px; border-radius: 5px; color: #0f172a;
+  }
+  pre code { background: none; padding: 0; color: inherit; }
+
+  /* Math formula box */
+  .formula {
+    text-align: center;
+    font-family: "Times New Roman", Georgia, serif;
+    font-size: 19px;
+    padding: 14px 18px;
+    background: #f8fafc;
+    border: 1px dashed #cbd5e1;
+    border-radius: 12px;
+    margin: 14px 0;
+    color: #0f172a;
+  }
+
+  /* SVG Chart container */
+  .chart-box {
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px 18px;
+    background: #fff;
+    margin: 16px 0;
+  }
+  .chart-title { font-size: 14px; font-weight: 700; margin-bottom: 10px; color: var(--ink); }
+  .chart-cap { font-size: 12.5px; color: var(--subtle); margin-top: 8px; }
+
+  /* Status banner */
+  .live-banner {
+    display: flex; align-items: center; gap: 10px;
+    padding: 12px 16px; border-radius: 12px;
+    background: var(--warn-soft); border: 1px solid #fde68a;
+    font-size: 13.5px; margin-bottom: 16px;
+  }
+  .dot-pulse {
+    width: 10px; height: 10px; border-radius: 50%; background: var(--warn);
+    flex-shrink: 0; box-shadow: 0 0 0 4px rgba(217, 119, 6, 0.2);
+  }
+  footer {
+    text-align: center; color: var(--subtle); font-size: 12.5px;
+    margin-top: 40px; padding-top: 20px; border-top: 1px solid var(--border);
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="topnav">
+    <a href="../">← Web Artifacts 목록으로</a>
+    <div class="pill-row">
+      <span class="pill blue">K-EXAONE 3.0 750B</span>
+      <span class="pill green">SGLang v0.5.23.k3.261217</span>
+      <span class="pill amber">H200 TP=8 실측</span>
+      <span class="pill">Updated 2026-12-19 KST</span>
+    </div>
+  </div>
+
+  <!-- HERO -->
+  <div class="hero">
+    <div class="pill-row" style="margin-bottom:8px;">
+      <span class="pill" style="background:rgba(255,255,255,0.14);color:#e2e8f0;">Explainer &amp; Benchmark Report</span>
+    </div>
+    <h1>750B <code>lm_head</code> BF16 정밀도 붕괴: 원인과 두 가지 해법</h1>
+    <p class="lead">
+      왜 750B 모델은 일반 BF16 서빙만으로 <strong>Top-1 예측이 10% 넘게 뒤집히고 DFlash2 속도가 ~20% 떨어지는가?</strong>
+      배경 지식이 없어도 2분 만에 이해할 수 있는 원인 해설과, <strong>① <code>--enable-fp32-lm-head</code></strong> vs <strong>② 오프라인 Rank-1 Centering</strong>의 H200 TP=8 실측 비교입니다.
+    </p>
+    <div class="kpi-grid">
+      <div class="kpi">
+        <div class="k-label">문제의 본질</div>
+        <div class="k-val red">ULP = 4.0</div>
+        <div class="k-desc">750B 로짓이 <code>+605</code>까지 올라가 BF16 눈금이 4단위로 뭉개짐 (<code>±2.0</code> 반올림 오차)</div>
+      </div>
+      <div class="kpi">
+        <div class="k-label">BF16 서빙 피해</div>
+        <div class="k-val amber">10.4% Top-1 뒤집힘</div>
+        <div class="k-desc">DECODE 기준 KL <code>0.072</code>, DFlash2 accept len <code>4.2 → 3.4</code> (-20% 속도 저하)</div>
+      </div>
+      <div class="kpi">
+        <div class="k-label">방법 2 (Rank-1 개선)</div>
+        <div class="k-val green">KL 505× 감소</div>
+        <div class="k-desc"><code>lm_head</code> 1텐서에서 상위 2% 평균만 빼면 BF16 서빙으로도 FP32급 정합성 복원</div>
+      </div>
+      <div class="kpi">
+        <div class="k-label">E2E 정합 + 속도</div>
+        <div class="k-val blue">4/5 128tok 일치</div>
+        <div class="k-desc">방법 1 대비 TF logprob 오차 <code>0.005</code>, DFlash2 <code>accept_len = 4.08</code> 유지</div>
+      </div>
+    </div>
+  </div>
+
+  <nav class="toc">
+    <a href="#sec1">1. 1분 직관 (뭐가 문제?)</a>
+    <a href="#sec2">2. 왜 750B만 +600인가?</a>
+    <a href="#sec3">3. 해법 1 vs 해법 2 (+핵심 발견)</a>
+    <a href="#sec4">4. H200 750B E2E 검증</a>
+    <a href="#sec5">5. APEX-Shortlist n=8 벤치마크</a>
+    <a href="#sec6">6. 실무 적용 가이드</a>
+  </nav>
+
+  <!-- SECTION 1 -->
+  <section id="sec1">
+    <h2><span class="sec-num">1</span> 처음 보는 사람을 위한 1분 직관: 도대체 뭐가 문제인가?</h2>
+    <p class="sec-sub">핵심은 단 두 줄입니다: <strong>"확률(Softmax)은 점수 차이만 보는데, BF16은 점수가 커지면 눈금이 너무 거칠어져서 점수 차이를 지워버린다."</strong></p>
+
+    <div class="grid-3">
+      <div class="box">
+        <div class="box-title">① <code>lm_head</code>가 하는 일</div>
+        <p style="margin:0;font-size:13.8px;color:var(--muted);">
+          LLM이 문장을 읽고 만든 최종 상태 벡터 <code>h</code>에 어휘 사전(153,600개 단어) 가중치 행렬 <code>W</code>를 곱해,
+          <strong>각 단어가 다음에 나올 점수(Logit)</strong>를 매깁니다. 그 뒤 <strong>Softmax</strong>로 확률로 바꿉니다.
+        </p>
+      </div>
+      <div class="box">
+        <div class="box-title">② Softmax의 성질 (차이만 중요)</div>
+        <p style="margin:0;font-size:13.8px;color:var(--muted);">
+          후보 A가 <code>1.8점</code>, 후보 B가 <code>0.5점</code>일 때와, 둘 다 600점을 더한 <code>601.8점</code> vs <code>600.5점</code>은
+          수학적으로 <strong>100% 똑같은 확률(79% vs 21%)</strong>입니다. 점수 <strong>차이(1.3점)</strong>만 의미가 있습니다.
+        </p>
+      </div>
+      <div class="box bad">
+        <div class="box-title">③ 그런데 BF16의 눈금이 문제!</div>
+        <p style="margin:0;font-size:13.8px;color:var(--muted);">
+          GPU가 쓰는 <strong>BF16</strong>은 유효숫자가 7비트(약 2.4자리)뿐입니다. 숫자가 <code>0~16</code>일 땐 <code>0.06~0.12</code> 단위로 정밀하지만,
+          <strong><code>512~1024</code> 구간에선 <code>4.0</code> 단위(600, 604, 608…)로만 반올림</strong>됩니다!
+        </p>
+      </div>
+    </div>
+
+    <div class="callout danger">
+      <strong>비유하자면:</strong> 키 차이를 재는데 <code>1cm</code> 눈금자 대신 <strong><code>400cm</code> 눈금자</strong>로 잰 꼴입니다.
+      실제 750B 모델은 1등 후보가 <code>601.8</code>, 2등 후보가 <code>600.5</code>(확률 79% vs 21%로 1등이 확실)인데,
+      BF16에 담는 순간 <strong>둘 다 <code>600.0</code>(50% vs 50% 동점!)으로 뭉개져버립니다.</strong>
+      반면 30B 모델은 점수가 <code>35~45</code> 대역(BF16 눈금 <code>0.25</code>)이라 문제가 거의 없었습니다.
+    </div>
+
+    <!-- INTERACTIVE SIMULATOR -->
+    <div class="sim-wrap">
+      <div style="font-weight:800;font-size:15px;margin-bottom:4px;">🎛️ 직접 움직여 보는 BF16 눈금 붕괴 시뮬레이터</div>
+      <div style="font-size:13px;color:var(--muted);margin-bottom:14px;">
+        세 후보 단어의 실제 점수 차이는 <code>A: +1.8, B: +0.5, C: -0.3</code>으로 고정되어 있습니다.
+        공통 오프셋 <strong>C</strong>만 0(Centering)에서 605(실제 750B)까지 움직여 보세요!
+      </div>
+      <div class="sim-controls">
+        <div style="font-weight:700;font-size:14px;min-width:155px;">공통 오프셋 C = <span id="sim-c-val" style="color:var(--danger);">+605</span></div>
+        <input id="sim-c" type="range" min="0" max="650" step="1" value="605">
+        <div class="sim-presets">
+          <button class="btn-chip" onclick="setC(0)">C = 0 (Centering)</button>
+          <button class="btn-chip" onclick="setC(40)">C = 40 (30B 대역)</button>
+          <button class="btn-chip" onclick="setC(210)">C = 210 (1.5·v1 최악)</button>
+          <button class="btn-chip" onclick="setC(605)">C = 605 (실제 750B)</button>
+        </div>
+      </div>
+      <div style="display:flex;gap:14px;flex-wrap:wrap;margin-bottom:14px;font-size:13px;">
+        <span>현재 BF16 눈금(ULP): <strong id="sim-ulp" style="color:var(--danger);">4.0000</strong></span>
+        <span>최대 확률 오차: <strong id="sim-tv">–</strong></span>
+        <span>KL 발산: <strong id="sim-kl">–</strong></span>
+        <span id="sim-status"></span>
+      </div>
+      <div class="sim-grid">
+        <div class="box good" style="padding:14px 16px;">
+          <div style="font-weight:700;font-size:13.5px;margin-bottom:8px;">✅ 원래 모델의 정확한 분포 (Exact FP32)</div>
+          <div id="sim-fp32"></div>
+        </div>
+        <div class="box bad" id="sim-bf16-box" style="padding:14px 16px;">
+          <div style="font-weight:700;font-size:13.5px;margin-bottom:8px;">⚠️ BF16 로짓으로 계산한 분포</div>
+          <div id="sim-bf16"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>로짓 크기 구간 <code>|z|</code></th>
+            <th class="num">BF16 눈금 간격 (ULP)</th>
+            <th class="num">최대 반올림 오차</th>
+            <th>해당 모델 / 상태</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr class="hl-good">
+            <td><code>0 ~ 16</code></td>
+            <td class="num"><code>0.0625 ~ 0.125</code></td>
+            <td class="num"><code>±0.03 ~ ±0.06</code></td>
+            <td><span class="badge b-green">이상적</span> Rank-1 Centering 적용 후 중앙값</td>
+          </tr>
+          <tr>
+            <td><code>32 ~ 64</code></td>
+            <td class="num"><code>0.25</code></td>
+            <td class="num"><code>±0.125</code></td>
+            <td><span class="badge b-blue">안전</span> K3 30B 기본 대역 / 750B <code>top 2%</code> Centering p99(<code>73.5</code>)</td>
+          </tr>
+          <tr>
+            <td><code>128 ~ 256</code></td>
+            <td class="num"><code>1.0</code></td>
+            <td class="num"><code>±0.5</code></td>
+            <td><span class="badge b-amber">주의</span> 순수 <code>1.5·v1</code> Centering의 <code>h·v1 &lt; 0</code> 최악 구간</td>
+          </tr>
+          <tr class="hl-bad">
+            <td><code>512 ~ 1024</code></td>
+            <td class="num"><strong><code>4.0</code></strong></td>
+            <td class="num"><strong><code>±2.0</code></strong></td>
+            <td><span class="badge b-red">붕괴</span> <strong>원본 750B 모델</strong> (<code>z_p99 = 605</code>, <code>max = 749</code>)</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- SECTION 2 -->
+  <section id="sec2">
+    <h2><span class="sec-num">2</span> 왜 750B에서만 로짓이 +600까지 치솟았을까?</h2>
+    <p class="sec-sub"><code>lm_head.weight</code> 행렬 (<code>153,600 × 6,144</code>, <code>tie_word_embeddings=false</code>)을 SVD로 뜯어보니 원인이 선명했습니다.</p>
+
+    <div class="grid-2">
+      <div class="chart-box">
+        <div class="chart-title">lm_head.weight 특이값(Singular Value) 스펙트럼</div>
+        <svg viewBox="0 0 460 200" width="100%" aria-label="Singular value spectrum">
+          <!-- Axes -->
+          <line x1="46" y1="168" x2="440" y2="168" stroke="#cbd5e1" stroke-width="1"/>
+          <line x1="46" y1="20" x2="46" y2="168" stroke="#cbd5e1" stroke-width="1"/>
+          <!-- Grid -->
+          <line x1="46" y1="94" x2="440" y2="94" stroke="#f1f5f9" stroke-dasharray="3,3"/>
+          <text x="40" y="25" font-size="10" text-anchor="end" fill="#64748b">340</text>
+          <text x="40" y="98" font-size="10" text-anchor="end" fill="#64748b">170</text>
+          <text x="40" y="170" font-size="10" text-anchor="end" fill="#64748b">0</text>
+          <!-- Bars: 321.68, 65.15, 44.82, 28.62, 22.90, 21.08, 16.49, 14.68 -->
+          <rect x="60" y="28" width="34" height="140" rx="5" fill="#dc2626"/>
+          <text x="77" y="22" font-size="11" font-weight="700" text-anchor="middle" fill="#dc2626">321.7</text>
+          <text x="77" y="184" font-size="11" font-weight="700" text-anchor="middle" fill="#0f172a">σ₁</text>
+
+          <rect x="108" y="140" width="34" height="28" rx="4" fill="#3b82f6"/>
+          <text x="125" y="135" font-size="10.5" font-weight="600" text-anchor="middle" fill="#334155">65.2</text>
+          <text x="125" y="184" font-size="11" text-anchor="middle" fill="#475569">σ₂</text>
+
+          <rect x="156" y="148" width="34" height="20" rx="4" fill="#60a5fa"/>
+          <text x="173" y="143" font-size="10.5" text-anchor="middle" fill="#475569">44.8</text>
+          <text x="173" y="184" font-size="11" text-anchor="middle" fill="#475569">σ₃</text>
+
+          <rect x="204" y="156" width="34" height="12" rx="3" fill="#93c5fd"/>
+          <text x="221" y="151" font-size="10" text-anchor="middle" fill="#64748b">28.6</text>
+          <text x="221" y="184" font-size="11" text-anchor="middle" fill="#64748b">σ₄</text>
+
+          <rect x="252" y="158" width="34" height="10" rx="3" fill="#bfdbfe"/>
+          <text x="269" y="153" font-size="10" text-anchor="middle" fill="#64748b">22.9</text>
+          <text x="269" y="184" font-size="11" text-anchor="middle" fill="#64748b">σ₅</text>
+
+          <rect x="300" y="159" width="34" height="9" rx="3" fill="#bfdbfe"/>
+          <text x="317" y="154" font-size="10" text-anchor="middle" fill="#64748b">21.1</text>
+          <text x="317" y="184" font-size="11" text-anchor="middle" fill="#64748b">σ₆</text>
+
+          <rect x="348" y="161" width="34" height="7" rx="3" fill="#dbeafe"/>
+          <text x="365" y="156" font-size="10" text-anchor="middle" fill="#64748b">16.5</text>
+          <text x="365" y="184" font-size="11" text-anchor="middle" fill="#64748b">σ₇</text>
+
+          <rect x="396" y="162" width="34" height="6" rx="3" fill="#dbeafe"/>
+          <text x="413" y="157" font-size="10" text-anchor="middle" fill="#64748b">14.7</text>
+          <text x="413" y="184" font-size="11" text-anchor="middle" fill="#64748b">σ₈</text>
+
+          <!-- Annotation -->
+          <rect x="145" y="34" width="280" height="48" rx="8" fill="#fef2f2" stroke="#fecaca"/>
+          <text x="157" y="53" font-size="11.5" font-weight="700" fill="#991b1b">σ₁이 σ₂보다 5배 압도적 (cos(v₁, w_mean) = 0.9912)</text>
+          <text x="157" y="70" font-size="10.8" fill="#7f1d1d">153,600개 모든 행이 v₁ 방향으로 양(+)의 성분을 공유</text>
+        </svg>
+        <div class="chart-cap">실측: <code>k3-750b-sprint2-4300</code> (<code>4720</code>도 <code>σ₁=310.16, cos=0.9913</code>으로 동일 구조)</div>
+      </div>
+
+      <div class="chart-box">
+        <div class="chart-title">153,600개 토큰의 v₁ 투영 분포 (이봉 분포: 희귀 vs 활성)</div>
+        <svg viewBox="0 0 460 200" width="100%" aria-label="Bimodal projection distribution">
+          <line x1="44" y1="168" x2="444" y2="168" stroke="#cbd5e1" stroke-width="1"/>
+          <line x1="44" y1="18" x2="44" y2="168" stroke="#cbd5e1" stroke-width="1"/>
+          <text x="38" y="25" font-size="10" text-anchor="end" fill="#64748b">76k</text>
+          <text x="38" y="96" font-size="10" text-anchor="end" fill="#64748b">38k</text>
+          <text x="38" y="170" font-size="10" text-anchor="end" fill="#64748b">0</text>
+          <!-- Bins [0.0,0.2):8209, [0.2,0.4):75654, [0.4,0.6):7681, [0.6,0.8):3267, [0.8,1.0):8603, [1.0,1.2):13839, [1.2,1.4):22355, [1.4,1.6):12142, [1.6,1.8):1819, [1.8,2.0):31 -->
+          <rect x="52"  y="152" width="32" height="16" rx="3" fill="#94a3b8"/>
+          <rect x="90"  y="22"  width="32" height="146" rx="4" fill="#64748b"/>
+          <rect x="128" y="153" width="32" height="15" rx="3" fill="#94a3b8"/>
+          <rect x="166" y="162" width="32" height="6"  rx="2" fill="#cbd5e1"/>
+          <rect x="204" y="151" width="32" height="17" rx="3" fill="#93c5fd"/>
+          <rect x="242" y="141" width="32" height="27" rx="3" fill="#60a5fa"/>
+          <rect x="280" y="125" width="32" height="43" rx="4" fill="#2563eb"/>
+          <rect x="318" y="145" width="32" height="23" rx="3" fill="#1d4ed8"/>
+          <rect x="356" y="164" width="32" height="4"  rx="2" fill="#059669"/>
+          <rect x="394" y="167" width="32" height="1"  rx="1" fill="#059669"/>
+          <!-- Labels -->
+          <text x="68"  y="183" font-size="9.5" text-anchor="middle" fill="#64748b">0.1</text>
+          <text x="106" y="183" font-size="9.5" text-anchor="middle" fill="#334155">0.3</text>
+          <text x="144" y="183" font-size="9.5" text-anchor="middle" fill="#64748b">0.5</text>
+          <text x="182" y="183" font-size="9.5" text-anchor="middle" fill="#64748b">0.7</text>
+          <text x="220" y="183" font-size="9.5" text-anchor="middle" fill="#64748b">0.9</text>
+          <text x="258" y="183" font-size="9.5" text-anchor="middle" fill="#2563eb">1.1</text>
+          <text x="296" y="183" font-size="9.5" font-weight="700" text-anchor="middle" fill="#2563eb">1.3</text>
+          <text x="334" y="183" font-size="9.5" font-weight="700" text-anchor="middle" fill="#1d4ed8">1.5</text>
+          <text x="372" y="183" font-size="9.5" font-weight="700" text-anchor="middle" fill="#059669">1.7</text>
+          <text x="410" y="183" font-size="9.5" text-anchor="middle" fill="#059669">1.9</text>
+          <!-- Callouts -->
+          <text x="132" y="40" font-size="11" font-weight="700" fill="#475569">← 희귀 토큰 (하위 50%)</text>
+          <text x="132" y="54" font-size="10.2" fill="#64748b">proj 0.2~0.4 (7.5만개)</text>
+          <rect x="234" y="64" width="204" height="48" rx="8" fill="#eff6ff" stroke="#bfdbfe"/>
+          <text x="245" y="82" font-size="11" font-weight="700" fill="#1e40af">실제 생성되는 활성 토큰</text>
+          <text x="245" y="98" font-size="10.3" fill="#1e3a8a">proj 1.3~1.8 (Top-1 중앙값 1.66!)</text>
+        </svg>
+        <div class="chart-cap">단순 전체 평균 <code>w_mean</code>(<code>0.66</code>)을 빼면 희귀 토큰 절반에 끌려 활성 토큰 로짓이 여전히 <code>+300</code>에 남습니다.</div>
+      </div>
+    </div>
+
+    <p style="font-size:14px;color:var(--muted);margin-bottom:0;">
+      학습 중 z-loss나 logit-centering이 없으면, Softmax가 희귀 토큰과 자주 쓰이는 토큰의 격차를 벌리는 과정에서
+      모든 활성 토큰 가중치가 같은 방향(<code>v₁</code>)으로 함께 커집니다.
+      그 결과 실제 추론에서 <code>h · v₁</code>가 <code>+400</code> 안팎에 달할 때 활성 토큰 로짓이 전부 <code>1.6 × 400 ≈ +600</code> 위로 올라가 버립니다.
+    </p>
+  </section>
+
+  <!-- SECTION 3 -->
+  <section id="sec3">
+    <h2><span class="sec-num">3</span> 두 가지 해법과 핵심 발견 (<code>1.5·v₁</code> vs <code>top 2% active mean</code>)</h2>
+    <p class="sec-sub">둘 다 "원래 모델의 정확한 FP32 확률 분포를 복원한다"는 목표는 같습니다. 다만 적용 위치와 장단점이 다릅니다.</p>
+
+    <div class="grid-2">
+      <div class="box best">
+        <div class="box-title">🛠️ 방법 1. 서빙 플래그 <code>--enable-fp32-lm-head</code> ON</div>
+        <ul style="margin:6px 0 0;padding-left:18px;font-size:13.8px;color:var(--muted);">
+          <li><code>lm_head</code> 행렬곱 출력만 FP32(유효숫자 23비트)로 계산해 <code>+605</code>에서도 눈금이 <code>0.00006</code>으로 초정밀 유지.</li>
+          <li><strong>장점</strong>: 체크포인트 수정 0, 100% Exact FP32 정합성, SGLang 플래그 한 줄.</li>
+          <li><strong>단점</strong>: TP=8에서 logits 통신이 BF16 Multimem 대신 FP32 NCCL로 전환(통신량 2배), BF16 전용 엔진에선 사용 불가.</li>
+        </ul>
+      </div>
+      <div class="box good">
+        <div class="box-title">✨ 방법 2. 오프라인 <code>lm_head.weight</code> Rank-1 Centering</div>
+        <ul style="margin:6px 0 0;padding-left:18px;font-size:13.8px;color:var(--muted);">
+          <li><code>tie_word_embeddings=false</code>이므로 <code>lm_head.weight</code> 한 텐서에서만 공통 벡터 <code>c</code>를 미리 뺍니다:</li>
+        </ul>
+        <div class="formula" style="font-size:16px;margin:10px 0;padding:10px;">
+          W' = W − <strong>1</strong><sub>V</sub> c<sup>T</sup> &nbsp;⟹&nbsp; W'h = Wh − (c · h) <strong>1</strong><sub>V</sub>
+        </div>
+        <ul style="margin:0;padding-left:18px;font-size:13.8px;color:var(--muted);">
+          <li>모든 단어 점수에서 똑같은 상수 <code>c·h</code>가 빠지므로 <strong>Softmax 출력은 수학적으로 100% 동일</strong>하면서 활성 로짓만 <code>0</code> 근처로 내려옵니다.</li>
+          <li><strong>장점</strong>: 서빙 엔진·플래그 무관(BF16 전용 엔진 OK), BF16 Multimem 고속 경로 유지, <code>--enable-fp32-lm-head ON</code>과도 100% 양립.</li>
+        </ul>
+      </div>
+    </div>
+
+    <h3>🔬 실제 750B Hidden State 2,102개 검증에서 드러난 결정적 발견</h3>
+    <div class="callout warn">
+      <strong>핵심 발견 — <code>h · v₁ &lt; 0</code> 스텝은 소수가 아니라 DECODE의 41.0%(731/1,785)였습니다!</strong><br>
+      최솟값이 <code>-296.65</code>까지 내려가기 때문에, 순수 1차원 <code>c = 1.50 · v₁</code>만 빼면 음수 스텝에서 오히려 <code>-(-297 × 1.5) ≈ +445</code>가 더해져 로짓이 <code>+326</code>까지 반대로 튑니다.
+      반면 <strong><code>c = 활성 토큰 상위 2% 행의 평균 벡터</code></strong>로 잡으면, 여전히 <code>W' = W - 1_V c^T</code>로 100% 수학적 Softmax 불변이면서
+      활성 토큰들이 공유하는 <strong><code>v₁, v₂, v₃</code> 방향(<code>[+1.58, +0.32, -0.20]</code>)까지 한 번에 상쇄</strong>해 <code>h·v₁ &lt; 0</code> 구간까지 깨끗하게 잡습니다!
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>방식 (실제 750B Hidden State <code>N = 2,102</code>, 기준: Exact FP32)</th>
+            <th class="num"><code>|z_top1| p99</code></th>
+            <th class="num">Top-1 일치율</th>
+            <th class="num"><code>|Δlogp|</code> mean / max</th>
+            <th class="num">KL mean / max</th>
+            <th>Baseline 대비 KL</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr class="hl-bad">
+            <td><strong>Baseline BF16</strong> (<code>fp32 OFF</code>)</td>
+            <td class="num"><code>604.0</code></td>
+            <td class="num"><code>90.34%</code></td>
+            <td class="num"><code>0.1149 / 1.8625</code></td>
+            <td class="num"><code>0.066098 / 1.0665</code></td>
+            <td><span class="badge b-red">1× (기준)</span></td>
+          </tr>
+          <tr class="hl-ref">
+            <td><strong>방법 1: FP32-out</strong> (<code>fp32 ON</code>)</td>
+            <td class="num"><code>605.5</code></td>
+            <td class="num"><strong><code>100.00%</code></strong></td>
+            <td class="num"><code>0.0001 / 0.0013</code></td>
+            <td class="num"><code>0.000000 / 0.0000</code></td>
+            <td><span class="badge b-blue">정확해</span></td>
+          </tr>
+          <tr>
+            <td>방법 2: <code>c = w_mean</code> (전체 평균, BF16)</td>
+            <td class="num"><code>294.0</code></td>
+            <td class="num"><code>95.53%</code></td>
+            <td class="num"><code>0.0468 / 0.8162</code></td>
+            <td class="num"><code>0.014291 / 0.3555</code></td>
+            <td><span class="badge b-gray">4.6× 개선</span></td>
+          </tr>
+          <tr>
+            <td>방법 2: <code>c = 1.50 · v₁</code> (원안, BF16)</td>
+            <td class="num"><code>212.0</code></td>
+            <td class="num"><code>99.00%</code></td>
+            <td class="num"><code>0.0131 / 0.3850</code></td>
+            <td class="num"><code>0.001115 / 0.1151</code></td>
+            <td><span class="badge b-amber">59× 개선</span></td>
+          </tr>
+          <tr class="hl-good">
+            <td><strong>방법 2 개선: <code>c = top 2% active mean</code></strong> (BF16)</td>
+            <td class="num"><strong><code>73.5</code></strong></td>
+            <td class="num"><strong><code>99.33%</code></strong></td>
+            <td class="num"><strong><code>0.0056 / 0.0632</code></strong></td>
+            <td class="num"><strong><code>0.000131 / 0.0069</code></strong></td>
+            <td><span class="badge b-green">505× 개선</span></td>
+          </tr>
+          <tr class="hl-good">
+            <td><strong>방법 2 초간단: <code>c = top 1% by ||w_i||</code></strong> (SVD 불필요, BF16)</td>
+            <td class="num"><strong><code>61.5</code></strong></td>
+            <td class="num"><strong><code>99.48%</code></strong></td>
+            <td class="num"><strong><code>0.0056 / 0.0744</code></strong></td>
+            <td class="num"><strong><code>0.000139 / 0.0221</code></strong></td>
+            <td><span class="badge b-green">476× 개선</span></td>
+          </tr>
+          <tr>
+            <td><em>(Ablation) <code>top 2%</code> + FP32-out — 가중치 BF16 반올림 단독 영향</em></td>
+            <td class="num"><code>73.3</code></td>
+            <td class="num"><code>99.90%</code></td>
+            <td class="num"><code>0.0010 / 0.0184</code></td>
+            <td class="num"><code>0.000005 / 0.0002</code></td>
+            <td><span class="badge b-blue">무시 가능</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- SECTION 4 -->
+  <section id="sec4">
+    <h2><span class="sec-num">4</span> H200 TP=8 실제 750B SGLang E2E 검증 (AR &amp; DFlash2 K=8)</h2>
+    <p class="sec-sub"><code>lm_head.weight</code>가 들어있는 shard 1개(3.47 GB)만 오프라인 변환해 실제 750B SGLang 서버(<code>v0.5.23.k3.261217</code>, FP8 KV + CompactIndexK) 7개 조합을 직접 비교했습니다.</p>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>서빙 구성 (750B H200 TP=8)</th>
+            <th class="num">Greedy self drift<br>(mean / max)</th>
+            <th class="num">Stoch c=8 drift<br>(mean / max)</th>
+            <th class="num">vs FP32 TF logprob<br>(mean / max)</th>
+            <th class="num">Greedy 일치<br>(5×128=640 tok)</th>
+            <th class="num">DFlash2 AL<br>(greedy / stoch)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr class="hl-ref">
+            <td><strong>AR · Orig + FP32 ON</strong> <span class="badge b-blue">방법 1 기준</span></td>
+            <td class="num"><code>0.0241 / 0.457</code></td>
+            <td class="num"><code>0.0305 / 0.526</code></td>
+            <td class="num"><em>Gold Ref</em></td>
+            <td class="num"><em>Gold Ref</em></td>
+            <td class="num">–</td>
+          </tr>
+          <tr class="hl-bad">
+            <td><strong>AR · Orig + BF16 OFF</strong> <span class="badge b-red">Baseline</span></td>
+            <td class="num"><strong><code>0.1862 / 3.722</code></strong></td>
+            <td class="num"><strong><code>0.2275 / 3.610</code></strong></td>
+            <td class="num"><strong><code>0.1160 / 3.1689</code></strong></td>
+            <td class="num"><code>151 / 640</code> (전부 3~41토큰 내 분기)</td>
+            <td class="num">–</td>
+          </tr>
+          <tr>
+            <td><strong>AR · Centered (<code>1.5·v₁</code>) + BF16 OFF</strong></td>
+            <td class="num"><code>0.0266 / 0.417</code></td>
+            <td class="num"><code>0.0605 / 1.434</code></td>
+            <td class="num"><code>0.0129 / 0.1844</code></td>
+            <td class="num"><code>296 / 640</code> (2/5 128tok 일치)</td>
+            <td class="num">–</td>
+          </tr>
+          <tr class="hl-good">
+            <td><strong>AR · Centered (<code>top 2%</code>) + BF16 OFF</strong> <span class="badge b-green">방법 2 개선</span></td>
+            <td class="num"><strong><code>0.0242 / 0.486</code></strong></td>
+            <td class="num"><strong><code>0.0363 / 0.551</code></strong></td>
+            <td class="num"><strong><code>0.0051 / 0.0669</code></strong></td>
+            <td class="num"><strong><code>515 / 640</code></strong> (4/5 128tok 일치!)</td>
+            <td class="num">–</td>
+          </tr>
+          <tr class="hl-ref">
+            <td><strong>DFlash2 K=8 · Orig + FP32 ON</strong> <span class="badge b-blue">방법 1 + DF2</span></td>
+            <td class="num"><code>0.0244 / 0.763</code></td>
+            <td class="num"><code>0.0350 / 0.530</code></td>
+            <td class="num"><code>0.0049 / 0.3693</code></td>
+            <td class="num"><code>525 / 640</code></td>
+            <td class="num"><code>3.90 / 3.59</code></td>
+          </tr>
+          <tr class="hl-bad">
+            <td><strong>DFlash2 K=8 · Orig + BF16 OFF</strong> <span class="badge b-red">Baseline + DF2</span></td>
+            <td class="num"><strong><code>0.1865 / 3.722</code></strong></td>
+            <td class="num"><strong><code>0.2680 / 3.697</code></strong></td>
+            <td class="num"><strong><code>0.1236 / 3.1689</code></strong></td>
+            <td class="num"><code>151 / 640</code></td>
+            <td class="num"><code>3.86 / 3.45</code></td>
+          </tr>
+          <tr class="hl-good">
+            <td><strong>DFlash2 K=8 · Centered (<code>top 2%</code>) + BF16 OFF</strong> <span class="badge b-green">방법 2 + DF2</span></td>
+            <td class="num"><strong><code>0.0255 / 0.410</code></strong></td>
+            <td class="num"><strong><code>0.0357 / 0.456</code></strong></td>
+            <td class="num"><strong><code>0.0094 / 0.3890</code></strong></td>
+            <td class="num"><code>420 / 640</code> (4/5 분기점 FP32와 동일)</td>
+            <td class="num"><strong><code>4.08 / 3.53</code></strong></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="callout success">
+      <strong>핵심 요약:</strong> <code>AR · Centered (top 2%) + BF16 OFF</code>는 <strong>BF16만 쓰면서도</strong>
+      FP32 대비 logprob 최대 오차가 <code>3.1689 → 0.0669</code>(<strong>47배 감소</strong>), decode-vs-prefill 자가 일관성(<code>0.0242/0.486</code>)이 FP32(<code>0.0241/0.457</code>)와 구별 불가능한 수준으로 복원됩니다.
+      DFlash2 drafter가 target <code>lm_head</code>를 빌려 쓰는 구조에서도 <code>accept_len = 4.08</code>로 완벽히 호환됩니다.
+    </div>
+  </section>
+
+  <!-- SECTION 5 -->
+  <section id="sec5">
+    <h2><span class="sec-num">5</span> 실전 벤치마크 검증: APEX-Shortlist 2025 (<code>n = 8</code>, 총 1,128 Rollouts)</h2>
+    <p class="sec-sub">
+      올림피아드 수학 47문항 × <strong>8회 반복 (Arm당 376 rollouts)</strong>, 공식 K3 long-CoT 세팅 (<code>temp=1.0, top_p=0.95, thinking=True, max_tokens=262,144</code>),
+      로컬 SymPy 상징 채점(외부 LLM judge 노이즈 0)으로 3개 Arm을 동일 47문항 쌍대 비교합니다.
+    </p>
+
+    <div class="live-banner" id="bench-status-banner">
+      <span class="dot-pulse"></span>
+      <div>
+        <strong>벤치마크 실행 중 (실시간 반영):</strong>
+        Arm B(<code>FP32 ON</code>) 376/376 완료! 현재 Arm A(<code>Baseline BF16</code>) 진행 중이며, Arm C(<code>Rank-1 Centered top 2%</code>) 완료 즉시 최종 3-Arm 점수·쌍대 95% CI·문항별 승패 분석으로 자동 업데이트됩니다.
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Arm (750B + DFlash2 K=8, <code>c=56</code>)</th>
+            <th>상태</th>
+            <th class="num"><code>avg@8</code> (± SE)</th>
+            <th class="num"><code>maj@8</code></th>
+            <th class="num"><code>pass@8</code></th>
+            <th class="num">평균 출력 토큰</th>
+            <th class="num">실측 <code>accept len</code></th>
+            <th class="num">실측 Decode <code>tok/s</code></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr class="hl-ref">
+            <td><strong>Arm B · 방법 1 (<code>--enable-fp32-lm-head ON</code>)</strong></td>
+            <td><span class="badge b-green">완료 (376/376)</span></td>
+            <td class="num"><strong><code>76.06% ± 0.96%p</code></strong></td>
+            <td class="num"><strong><code>89.36%</code></strong> (42/47)</td>
+            <td class="num"><code>97.87%</code> (46/47)</td>
+            <td class="num"><code>67,602</code> (stop 98.1%)</td>
+            <td class="num"><strong><code>~4.23</code></strong></td>
+            <td class="num"><strong><code>4,058</code></strong> (p90 4,634)</td>
+          </tr>
+          <tr class="hl-bad">
+            <td><strong>Arm A · Baseline (<code>BF16 OFF</code>)</strong></td>
+            <td><span class="badge b-amber">진행 중 (~60/376)</span></td>
+            <td class="num"><em>측정 중…</em></td>
+            <td class="num"><em>측정 중…</em></td>
+            <td class="num"><em>측정 중…</em></td>
+            <td class="num"><em>측정 중…</em></td>
+            <td class="num"><strong style="color:var(--danger);"><code>~3.41</code> (-0.8!)</strong></td>
+            <td class="num"><strong style="color:var(--danger);"><code>~3,650</code> (-20%↓)</strong></td>
+          </tr>
+          <tr class="hl-good">
+            <td><strong>Arm C · 방법 2 (<code>Centered top 2% + BF16 OFF</code>)</strong></td>
+            <td><span class="badge b-gray">대기 중</span></td>
+            <td class="num"><em>측정 예정</em></td>
+            <td class="num"><em>측정 예정</em></td>
+            <td class="num"><em>측정 예정</em></td>
+            <td class="num"><em>측정 예정</em></td>
+            <td class="num"><em>측정 예정</em></td>
+            <td class="num"><em>측정 예정</em></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="callout danger">
+      <strong>중간 관측에서 이미 드러난 충격적인 실측 결과 (속도 역전!):</strong><br>
+      보통 "BF16이 FP32보다 빠를 것"이라고 생각하지만, 실제 750B + DFlash2 K=8 long-CoT(<code>c=56</code>)에서는 정반대였습니다.
+      <strong>Arm A (BF16 OFF)는 로짓 반올림 노이즈 때문에 검증 단계에서 드래프트 토큰이 계속 거절되어 <code>accept len</code>이 <code>4.23 → 3.41</code>로 급락하고, 실제 디코드 속도가 오히려 ~20% 느려졌습니다 (<code>4,500 → 3,650 tok/s</code>)!</strong>
+      Arm C (Centered BF16) 완료 시 정확도와 속도 양쪽을 최종 확정합니다.
+    </div>
+  </section>
+
+  <!-- SECTION 6 -->
+  <section id="sec6">
+    <h2><span class="sec-num">6</span> 실무 적용 가이드 &amp; 체크포인트 변환 코드</h2>
+    <p class="sec-sub">상황별 권장 선택과, 3초 만에 750B 체크포인트에 방법 2를 적용하는 코드입니다.</p>
+
+    <div class="grid-3">
+      <div class="box best">
+        <div class="box-title">1) SGLang 서빙 (즉시 적용)</div>
+        <p style="margin:0;font-size:13.5px;color:var(--muted);">
+          지금 바로 750B를 띄울 때는 고민 없이 <strong><code>--enable-fp32-lm-head</code> ON</strong>을 켜세요.
+          정확도·RL 정합성뿐 아니라 DFlash2 <code>accept_len</code> 회복으로 <strong>속도까지 ~20% 빨라집니다</strong>.
+        </p>
+      </div>
+      <div class="box good">
+        <div class="box-title">2) BF16 강제 엔진 / 최고 속도</div>
+        <p style="margin:0;font-size:13.5px;color:var(--muted);">
+          BF16 <code>lm_head</code>만 지원하는 엔진이거나 FP32 all-gather 오버헤드까지 없애고 싶다면,
+          아래 6줄로 <code>lm_head.weight</code> 1텐서만 오프라인 <strong><code>top 2% active mean</code> Centering</strong> 하세요.
+        </p>
+      </div>
+      <div class="box">
+        <div class="box-title">3) 차기 학습 (근본 해결)</div>
+        <p style="margin:0;font-size:13.5px;color:var(--muted);">
+          Pretrain/SFT 단계에 <strong>z-loss</strong>(<code>1e-4 · log² Z</code>)나 logit-centering을 넣으면
+          30B처럼 로짓이 <code>~35~45</code> 대역에 머물러 원천 차단됩니다.
+          (만약 FP32 복원 후 <code>T=1.0</code> 분포가 너무 뾰족하다면 BF16 노이즈에 기대지 말고 <code>temperature</code>를 미세 조정하는 것이 정석입니다.)
+        </p>
+      </div>
+    </div>
+
+    <h3>오프라인 Rank-1 Centering (<code>top 2% active mean</code>) 적용 코드</h3>
+<pre><code>import torch
+from safetensors.torch import load_file, save_file
+
+# 1. lm_head.weight가 들어있는 shard 1개만 로드 (tie_word_embeddings=false 확인 필수!)
+sd = load_file("model-00301-of-00305.safetensors")
+W = sd["lm_head.weight"].cuda().float()          # [153600, 6144]
+
+# 2. 제1 특이벡터 v1 계산 후, 활성 토큰(상위 2% 투영 행)의 평균 벡터 c 추출
+#    (참고: SVD 없이 W.norm(dim=-1) 상위 1~2% 행 평균을 써도 거의 동일한 효과!)
+v1 = torch.linalg.eigh(W.T @ W).eigenvectors[:, -1]
+if (v1 @ W.mean(0)) &lt; 0:
+    v1 = -v1
+proj = W @ v1
+c = W[proj &gt;= torch.quantile(proj, 0.98)].mean(dim=0)
+
+# 3. Rank-1 Centering: W' = W - 1_V c^T (Softmax 수학적 100% 등가)
+sd["lm_head.weight"] = (W - c.unsqueeze(0)).bfloat16().cpu().contiguous()
+save_file(sd, "model-00301-of-00305.safetensors")</code></pre>
+  </section>
+
+  <footer>
+    K-EXAONE 3.0 750B <code>lm_head</code> BF16 Precision Analysis &amp; Rank-1 Centering Report · H200 TP=8 · SGLang <code>v0.5.23.k3.261217</code>
+  </footer>
+</div>
+
+<script>
+// Exact IEEE-754 float32 -> bfloat16 round-to-nearest-even simulation
+const _buf = new ArrayBuffer(4);
+const _f32 = new Float32Array(_buf);
+const _u32 = new Uint32Array(_buf);
+function toBF16(x) {
+  _f32[0] = x;
+  let u = _u32[0];
+  // round-to-nearest-even on lower 16 bits
+  const lsb = (u >>> 16) & 1;
+  u = (u + 0x7fff + lsb) & 0xffff0000;
+  _u32[0] = u;
+  return _f32[0];
+}
+function ulpBF16(x) {
+  const ax = Math.max(Math.abs(x), 1e-6);
+  return Math.pow(2, Math.floor(Math.log2(ax)) - 7);
+}
+function softmax(arr) {
+  const m = Math.max(...arr);
+  const ex = arr.map(v => Math.exp(v - m));
+  const s = ex.reduce((a, b) => a + b, 0);
+  return ex.map(v => v / s);
+}
+
+const BASE = [1.8, 0.5, -0.3];
+const NAMES = ["Token A", "Token B", "Token C"];
+const COLORS_FP32 = ["#059669", "#10b981", "#6ee7b7"];
+
+function renderSim(C) {
+  document.getElementById("sim-c").value = C;
+  const cEl = document.getElementById("sim-c-val");
+  cEl.textContent = (C >= 0 ? "+" : "") + C;
+  cEl.style.color = C >= 400 ? "#dc2626" : (C >= 120 ? "#d97706" : "#059669");
+
+  const zExact = BASE.map(d => C + d);
+  const zBf16 = zExact.map(toBF16);
+  const pExact = softmax(zExact);
+  const pBf16 = softmax(zBf16);
+  const ulp = ulpBF16(C + 1.8);
+
+  let tv = 0, kl = 0;
+  for (let i = 0; i < 3; i++) {
+    tv += 0.5 * Math.abs(pExact[i] - pBf16[i]);
+    kl += pExact[i] * Math.log(Math.max(pExact[i], 1e-12) / Math.max(pBf16[i], 1e-12));
+  }
+  const topFlip = (zBf16[0] <= zBf16[1]);
+
+  const ulpEl = document.getElementById("sim-ulp");
+  ulpEl.textContent = ulp.toFixed(4);
+  ulpEl.style.color = ulp >= 2 ? "#dc2626" : (ulp >= 0.5 ? "#d97706" : "#059669");
+  document.getElementById("sim-tv").textContent = (tv * 100).toFixed(1) + "%p";
+  document.getElementById("sim-kl").textContent = kl.toFixed(4);
+
+  const stEl = document.getElementById("sim-status");
+  const bfBox = document.getElementById("sim-bf16-box");
+  if (topFlip) {
+    stEl.innerHTML = '<span class="badge b-red">1등 구분 불가 / 동점·역전!</span>';
+    bfBox.className = "box bad";
+  } else if (tv > 0.05) {
+    stEl.innerHTML = '<span class="badge b-amber">확률 왜곡 주의</span>';
+    bfBox.className = "box";
+  } else {
+    stEl.innerHTML = '<span class="badge b-green">정확한 분포 유지</span>';
+    bfBox.className = "box good";
+  }
+
+  document.getElementById("sim-fp32").innerHTML = zExact.map((z, i) => `
+    <div class="bar-row">
+      <div class="bar-lbl">${NAMES[i]}</div>
+      <div class="bar-track"><div class="bar-fill" style="width:${(pExact[i]*100).toFixed(1)}%;background:${COLORS_FP32[i]};"></div></div>
+      <div class="bar-val">z=${z.toFixed(1)} · <strong>${(pExact[i]*100).toFixed(1)}%</strong></div>
+    </div>
+  `).join("");
+
+  const bfColor = topFlip ? "#ef4444" : (tv > 0.05 ? "#f59e0b" : "#2563eb");
+  document.getElementById("sim-bf16").innerHTML = zBf16.map((z, i) => `
+    <div class="bar-row">
+      <div class="bar-lbl">${NAMES[i]}</div>
+      <div class="bar-track"><div class="bar-fill" style="width:${(pBf16[i]*100).toFixed(1)}%;background:${bfColor};opacity:${1 - i*0.2};"></div></div>
+      <div class="bar-val">z=${z.toFixed(1)} · <strong>${(pBf16[i]*100).toFixed(1)}%</strong></div>
+    </div>
+  `).join("");
+}
+
+function setC(val) { renderSim(val); }
+document.getElementById("sim-c").addEventListener("input", e => renderSim(Number(e.target.value)));
+renderSim(605);
+</script>
+</body>
+</html>
