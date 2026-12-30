@@ -287,64 +287,71 @@ footer{text-align:center; font-size:12px; color:var(--subtle); margin-top:20px}
 
     <!-- SVG 1: Side-by-side Accuracy Chart -->
     <div class="fig-box">
-      <svg viewBox="0 0 990 325" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="math_sprint3 및 HLE-D Math 정확도 비교 막대 차트">
+      <svg viewBox="0 0 990 368" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Step 0 출발선 포함 math_sprint3 및 HLE-D Math 정확도 비교 막대 차트">
         <!-- Left Panel: math_sprint3 (78%..84%) -->
         <text x="16" y="22" class="t" font-size="13.5" font-weight="800">math_sprint3 held-out (292문항 · n=32)</text>
-        <text x="16" y="38" class="sub" font-size="11">BF16 + FP8 KV 마스터 평가 · 괄호는 동일 출발점(s0) 대비 상승폭</text>
+        <text x="16" y="38" class="sub" font-size="11">BF16 + FP8 KV 마스터 평가 · 회색 막대 = Step 0 출발 기준선</text>
 
         <!-- Left plot area: x=175..435 (width=260), range 78..84 (43.33px per 1%p) -->
-        <!-- Grid lines: 78, 80, 82, 84 -->
         <g stroke="var(--rule)" stroke-width="1">
-          <line x1="175" y1="50" x2="175" y2="292"/>
-          <line x1="261.7" y1="50" x2="261.7" y2="292" stroke-dasharray="3,3"/>
-          <line x1="348.3" y1="50" x2="348.3" y2="292" stroke-dasharray="3,3"/>
-          <line x1="435" y1="50" x2="435" y2="292" stroke-dasharray="3,3"/>
+          <line x1="175" y1="50" x2="175" y2="336"/>
+          <line x1="261.7" y1="50" x2="261.7" y2="336" stroke-dasharray="3,3"/>
+          <line x1="348.3" y1="50" x2="348.3" y2="336" stroke-dasharray="3,3"/>
+          <line x1="435" y1="50" x2="435" y2="336" stroke-dasharray="3,3"/>
         </g>
-        <text x="175" y="308" text-anchor="middle" class="m" font-size="10" fill="var(--subtle)">78%</text>
-        <text x="261.7" y="308" text-anchor="middle" class="m" font-size="10" fill="var(--subtle)">80%</text>
-        <text x="348.3" y="308" text-anchor="middle" class="m" font-size="10" fill="var(--subtle)">82%</text>
-        <text x="435" y="308" text-anchor="middle" class="m" font-size="10" fill="var(--subtle)">84%</text>
+        <text x="175" y="352" text-anchor="middle" class="m" font-size="10" fill="var(--subtle)">78%</text>
+        <text x="261.7" y="352" text-anchor="middle" class="m" font-size="10" fill="var(--subtle)">80%</text>
+        <text x="348.3" y="352" text-anchor="middle" class="m" font-size="10" fill="var(--subtle)">82%</text>
+        <text x="435" y="352" text-anchor="middle" class="m" font-size="10" fill="var(--subtle)">84%</text>
 
         <!-- Group A: 원본 BF16 (PTQ 직행) -->
-        <text x="16" y="65" class="t" font-size="11" font-weight="800" fill="var(--green)">▸ 원본 BF16 출발 (QAD 없음 · s0 = 79.49%)</text>
-        <!-- s0 dashed reference for orig (79.49 -> x=239.6) -->
-        <line x1="239.6" y1="72" x2="239.6" y2="124" stroke="#94A3B8" stroke-width="1.4" stroke-dasharray="3,2"/>
+        <text x="16" y="64" class="t" font-size="11" font-weight="800" fill="var(--green)">▸ 원본 BF16 출발 (QAD 없음)</text>
 
-        <text x="167" y="88" text-anchor="end" class="t" font-size="11.5">MXFP8 + FP8 KV</text>
-        <rect x="175" y="75" width="167.3" height="17" rx="4" fill="#3B82F6" fill-opacity="0.88"/>
-        <text x="348" y="88" class="m" font-size="11" font-weight="700">81.86% (+2.37)</text>
+        <text x="167" y="86" text-anchor="end" class="t" font-size="11.5" fill="var(--muted)">Step 0 (원본)</text>
+        <rect x="175" y="73" width="64.6" height="17" rx="4" fill="#94A3B8" fill-opacity="0.72"/>
+        <text x="245" y="86" class="m" font-size="11" fill="var(--muted)">79.49% (기준)</text>
 
-        <text x="167" y="114" text-anchor="end" class="t" font-size="11.5" font-weight="800">NVFP4+Δ-SR (PTQ)</text>
-        <rect x="175" y="101" width="188.1" height="17" rx="4" fill="#059669"/>
-        <text x="369" y="114" class="m" font-size="11" font-weight="800" fill="var(--green)">82.34% (+2.85)</text>
+        <text x="167" y="112" text-anchor="end" class="t" font-size="11.5">MXFP8 + FP8 KV</text>
+        <rect x="175" y="99" width="167.3" height="17" rx="4" fill="#3B82F6" fill-opacity="0.88"/>
+        <text x="348" y="112" class="m" font-size="11" font-weight="700">81.86% (+2.37)</text>
+
+        <text x="167" y="138" text-anchor="end" class="t" font-size="11.5" font-weight="800">NVFP4+Δ-SR (PTQ)</text>
+        <rect x="175" y="125" width="188.1" height="17" rx="4" fill="#059669"/>
+        <text x="369" y="138" class="m" font-size="11" font-weight="800" fill="var(--green)">82.34% (+2.85)</text>
+        <!-- s0 guide line drawn cleanly across Group A bars (79.49 -> x=239.6) -->
+        <line x1="239.6" y1="73" x2="239.6" y2="144" stroke="#64748B" stroke-width="1.3" stroke-dasharray="3,2"/>
 
         <!-- Group B: QAD 출발 -->
-        <text x="16" y="148" class="t" font-size="11" font-weight="800" fill="var(--purple)">▸ QAD 출발 (동일 QAD ckpt · s0 = 80.46%)</text>
-        <!-- s0 dashed reference for QAD (80.46 -> x=281.6) -->
-        <line x1="281.6" y1="156" x2="281.6" y2="288" stroke="#94A3B8" stroke-width="1.4" stroke-dasharray="3,2"/>
+        <text x="16" y="166" class="t" font-size="11" font-weight="800" fill="var(--purple)">▸ QAD 출발 (동일 QAD 체크포인트)</text>
 
-        <text x="167" y="172" text-anchor="end" class="t" font-size="11.5">MXFP8 + FP8 KV</text>
-        <rect x="175" y="159" width="141.3" height="17" rx="4" fill="#3B82F6" fill-opacity="0.88"/>
-        <text x="322" y="172" class="m" font-size="11" font-weight="700">81.26% (+0.80)</text>
+        <text x="167" y="188" text-anchor="end" class="t" font-size="11.5" fill="var(--muted)">Step 0 (QAD)</text>
+        <rect x="175" y="175" width="106.6" height="17" rx="4" fill="#94A3B8" fill-opacity="0.72"/>
+        <text x="287" y="188" class="m" font-size="11" fill="var(--muted)">80.46% (기준)</text>
 
-        <text x="167" y="198" text-anchor="end" class="t" font-size="11.5" font-weight="800">NVFP4 + Δ-SR ★</text>
-        <rect x="175" y="185" width="192.8" height="17" rx="4" fill="#7C3AED"/>
-        <text x="373" y="198" class="m" font-size="11" font-weight="800" fill="var(--purple)">82.45% (+1.99)</text>
+        <text x="167" y="214" text-anchor="end" class="t" font-size="11.5">MXFP8 + FP8 KV</text>
+        <rect x="175" y="201" width="141.3" height="17" rx="4" fill="#3B82F6" fill-opacity="0.88"/>
+        <text x="322" y="214" class="m" font-size="11" font-weight="700">81.26% (+0.80)</text>
 
-        <text x="167" y="224" text-anchor="end" class="t" font-size="11.5">NVFP4 + RTN</text>
-        <rect x="175" y="211" width="188.9" height="17" rx="4" fill="#D97706" fill-opacity="0.82"/>
-        <text x="369" y="224" class="m" font-size="11">82.36% (+1.91)</text>
+        <text x="167" y="240" text-anchor="end" class="t" font-size="11.5" font-weight="800">NVFP4 + Δ-SR ★</text>
+        <rect x="175" y="227" width="192.8" height="17" rx="4" fill="#7C3AED"/>
+        <text x="373" y="240" class="m" font-size="11" font-weight="800" fill="var(--purple)">82.45% (+1.99)</text>
 
-        <text x="167" y="250" text-anchor="end" class="t" font-size="11.5">Config A (FP8/FP4)</text>
-        <rect x="175" y="237" width="188.9" height="17" rx="4" fill="#0D9488" fill-opacity="0.80"/>
-        <text x="369" y="250" class="m" font-size="11">82.36% (+1.91)</text>
+        <text x="167" y="266" text-anchor="end" class="t" font-size="11.5">NVFP4 + RTN</text>
+        <rect x="175" y="253" width="188.9" height="17" rx="4" fill="#D97706" fill-opacity="0.82"/>
+        <text x="369" y="266" class="m" font-size="11">82.36% (+1.91)</text>
 
-        <text x="167" y="276" text-anchor="end" class="t" font-size="11.5">Frozen NV4 + LoRA</text>
-        <rect x="175" y="263" width="151.7" height="17" rx="4" fill="#64748B" fill-opacity="0.82"/>
-        <text x="332" y="276" class="m" font-size="11">81.50% (+1.04)</text>
+        <text x="167" y="292" text-anchor="end" class="t" font-size="11.5">Config A (FP8/FP4)</text>
+        <rect x="175" y="279" width="188.9" height="17" rx="4" fill="#0D9488" fill-opacity="0.80"/>
+        <text x="369" y="292" class="m" font-size="11">82.36% (+1.91)</text>
+
+        <text x="167" y="318" text-anchor="end" class="t" font-size="11.5">Frozen NV4 + LoRA</text>
+        <rect x="175" y="305" width="151.7" height="17" rx="4" fill="#64748B" fill-opacity="0.82"/>
+        <text x="332" y="318" class="m" font-size="11">81.50% (+1.04)</text>
+        <!-- s0 guide line drawn cleanly across Group B bars (80.46 -> x=281.6) -->
+        <line x1="281.6" y1="175" x2="281.6" y2="324" stroke="#64748B" stroke-width="1.3" stroke-dasharray="3,2"/>
 
         <!-- Vertical divider -->
-        <line x1="486" y1="14" x2="486" y2="312" stroke="var(--rule)" stroke-width="1.2"/>
+        <line x1="486" y1="14" x2="486" y2="356" stroke="var(--rule)" stroke-width="1.2"/>
 
         <!-- Right Panel: HLE-D Math (47.5%..51.5%) -->
         <text x="506" y="22" class="t" font-size="13.5" font-weight="800">HLE-D Math 외부 OOD (976문항 · n=4)</text>
@@ -352,55 +359,63 @@ footer{text-align:center; font-size:12px; color:var(--subtle); margin-top:20px}
 
         <!-- Right plot area: x=660..910 (width=250), range 47.5..51.5 (62.5px per 1%p) -->
         <g stroke="var(--rule)" stroke-width="1">
-          <line x1="660" y1="50" x2="660" y2="292"/>
-          <line x1="722.5" y1="50" x2="722.5" y2="292" stroke-dasharray="3,3"/>
-          <line x1="785" y1="50" x2="785" y2="292" stroke-dasharray="3,3"/>
-          <line x1="847.5" y1="50" x2="847.5" y2="292" stroke-dasharray="3,3"/>
-          <line x1="910" y1="50" x2="910" y2="292" stroke-dasharray="3,3"/>
+          <line x1="660" y1="50" x2="660" y2="336"/>
+          <line x1="722.5" y1="50" x2="722.5" y2="336" stroke-dasharray="3,3"/>
+          <line x1="785" y1="50" x2="785" y2="336" stroke-dasharray="3,3"/>
+          <line x1="847.5" y1="50" x2="847.5" y2="336" stroke-dasharray="3,3"/>
+          <line x1="910" y1="50" x2="910" y2="336" stroke-dasharray="3,3"/>
         </g>
-        <text x="660" y="308" text-anchor="middle" class="m" font-size="10" fill="var(--subtle)">47.5%</text>
-        <text x="722.5" y="308" text-anchor="middle" class="m" font-size="10" fill="var(--subtle)">48.5%</text>
-        <text x="785" y="308" text-anchor="middle" class="m" font-size="10" fill="var(--subtle)">49.5%</text>
-        <text x="847.5" y="308" text-anchor="middle" class="m" font-size="10" fill="var(--subtle)">50.5%</text>
-        <text x="910" y="308" text-anchor="middle" class="m" font-size="10" fill="var(--subtle)">51.5%</text>
+        <text x="660" y="352" text-anchor="middle" class="m" font-size="10" fill="var(--subtle)">47.5%</text>
+        <text x="722.5" y="352" text-anchor="middle" class="m" font-size="10" fill="var(--subtle)">48.5%</text>
+        <text x="785" y="352" text-anchor="middle" class="m" font-size="10" fill="var(--subtle)">49.5%</text>
+        <text x="847.5" y="352" text-anchor="middle" class="m" font-size="10" fill="var(--subtle)">50.5%</text>
+        <text x="910" y="352" text-anchor="middle" class="m" font-size="10" fill="var(--subtle)">51.5%</text>
 
         <!-- Group A: 원본 BF16 (s0 = 48.44% -> x=718.8) -->
-        <text x="506" y="65" class="t" font-size="11" font-weight="800" fill="var(--green)">▸ 원본 BF16 출발 (QAD 없음 · s0 = 48.44%)</text>
-        <line x1="718.8" y1="72" x2="718.8" y2="124" stroke="#94A3B8" stroke-width="1.4" stroke-dasharray="3,2"/>
+        <text x="506" y="64" class="t" font-size="11" font-weight="800" fill="var(--green)">▸ 원본 BF16 출발 (QAD 없음)</text>
 
-        <text x="652" y="88" text-anchor="end" class="t" font-size="11.5">MXFP8 + FP8 KV</text>
-        <rect x="660" y="75" width="116.3" height="17" rx="4" fill="#3B82F6" fill-opacity="0.88"/>
-        <text x="782" y="88" class="m" font-size="11" font-weight="700">49.36% (+0.92)</text>
+        <text x="652" y="86" text-anchor="end" class="t" font-size="11.5" fill="var(--muted)">Step 0 (원본)</text>
+        <rect x="660" y="73" width="58.8" height="17" rx="4" fill="#94A3B8" fill-opacity="0.72"/>
+        <text x="724" y="86" class="m" font-size="11" fill="var(--muted)">48.44% (기준)</text>
 
-        <text x="652" y="114" text-anchor="end" class="t" font-size="11.5" font-weight="800">NVFP4+Δ-SR (PTQ)</text>
-        <rect x="660" y="101" width="127.5" height="17" rx="4" fill="#059669"/>
-        <text x="793" y="114" class="m" font-size="11" font-weight="800" fill="var(--green)">49.54% (+1.10)</text>
+        <text x="652" y="112" text-anchor="end" class="t" font-size="11.5">MXFP8 + FP8 KV</text>
+        <rect x="660" y="99" width="116.3" height="17" rx="4" fill="#3B82F6" fill-opacity="0.88"/>
+        <text x="782" y="112" class="m" font-size="11" font-weight="700">49.36% (+0.92)</text>
+
+        <text x="652" y="138" text-anchor="end" class="t" font-size="11.5" font-weight="800">NVFP4+Δ-SR (PTQ)</text>
+        <rect x="660" y="125" width="127.5" height="17" rx="4" fill="#059669"/>
+        <text x="793" y="138" class="m" font-size="11" font-weight="800" fill="var(--green)">49.54% (+1.10)</text>
+        <line x1="718.8" y1="73" x2="718.8" y2="144" stroke="#64748B" stroke-width="1.3" stroke-dasharray="3,2"/>
 
         <!-- Group B: QAD 출발 (s0 = 48.80% -> x=741.3) -->
-        <text x="506" y="148" class="t" font-size="11" font-weight="800" fill="var(--purple)">▸ QAD 출발 (동일 QAD ckpt · s0 = 48.80%)</text>
-        <line x1="741.3" y1="156" x2="741.3" y2="288" stroke="#94A3B8" stroke-width="1.4" stroke-dasharray="3,2"/>
+        <text x="506" y="166" class="t" font-size="11" font-weight="800" fill="var(--purple)">▸ QAD 출발 (동일 QAD 체크포인트)</text>
 
-        <text x="652" y="172" text-anchor="end" class="t" font-size="11.5">MXFP8 + FP8 KV</text>
-        <rect x="660" y="159" width="108.1" height="17" rx="4" fill="#3B82F6" fill-opacity="0.88"/>
-        <text x="774" y="172" class="m" font-size="11" font-weight="700">49.23% (+0.44)</text>
+        <text x="652" y="188" text-anchor="end" class="t" font-size="11.5" fill="var(--muted)">Step 0 (QAD)</text>
+        <rect x="660" y="175" width="81.3" height="17" rx="4" fill="#94A3B8" fill-opacity="0.72"/>
+        <text x="747" y="188" class="m" font-size="11" fill="var(--muted)">48.80% (기준)</text>
 
-        <text x="652" y="198" text-anchor="end" class="t" font-size="11.5" font-weight="800">NVFP4 + Δ-SR ★</text>
-        <rect x="660" y="185" width="190.0" height="17" rx="4" fill="#7C3AED"/>
-        <text x="855" y="198" class="m" font-size="11" font-weight="800" fill="var(--purple)">50.54% (+1.74)</text>
+        <text x="652" y="214" text-anchor="end" class="t" font-size="11.5">MXFP8 + FP8 KV</text>
+        <rect x="660" y="201" width="108.1" height="17" rx="4" fill="#3B82F6" fill-opacity="0.88"/>
+        <text x="774" y="214" class="m" font-size="11" font-weight="700">49.23% (+0.44)</text>
 
-        <text x="652" y="224" text-anchor="end" class="t" font-size="11.5">NVFP4 + RTN</text>
-        <rect x="660" y="211" width="116.3" height="17" rx="4" fill="#D97706" fill-opacity="0.82"/>
-        <text x="782" y="224" class="m" font-size="11">49.36% (+0.56)</text>
+        <text x="652" y="240" text-anchor="end" class="t" font-size="11.5" font-weight="800">NVFP4 + Δ-SR ★</text>
+        <rect x="660" y="227" width="190.0" height="17" rx="4" fill="#7C3AED"/>
+        <text x="855" y="240" class="m" font-size="11" font-weight="800" fill="var(--purple)">50.54% (+1.74)</text>
 
-        <text x="652" y="250" text-anchor="end" class="t" font-size="11.5">Config A (FP8/FP4)</text>
-        <rect x="660" y="237" width="159.4" height="17" rx="4" fill="#0D9488" fill-opacity="0.80"/>
-        <text x="825" y="250" class="m" font-size="11">50.05% (+1.26)</text>
+        <text x="652" y="266" text-anchor="end" class="t" font-size="11.5">NVFP4 + RTN</text>
+        <rect x="660" y="253" width="116.3" height="17" rx="4" fill="#D97706" fill-opacity="0.82"/>
+        <text x="782" y="266" class="m" font-size="11">49.36% (+0.56)</text>
 
-        <text x="652" y="276" text-anchor="end" class="t" font-size="11.5">Frozen NV4 + LoRA</text>
-        <rect x="660" y="263" width="96.9" height="17" rx="4" fill="#64748B" fill-opacity="0.82"/>
-        <text x="763" y="276" class="m" font-size="11">49.05% (+0.26)</text>
+        <text x="652" y="292" text-anchor="end" class="t" font-size="11.5">Config A (FP8/FP4)</text>
+        <rect x="660" y="279" width="159.4" height="17" rx="4" fill="#0D9488" fill-opacity="0.80"/>
+        <text x="825" y="292" class="m" font-size="11">50.05% (+1.26)</text>
+
+        <text x="652" y="318" text-anchor="end" class="t" font-size="11.5">Frozen NV4 + LoRA</text>
+        <rect x="660" y="305" width="96.9" height="17" rx="4" fill="#64748B" fill-opacity="0.82"/>
+        <text x="763" y="318" class="m" font-size="11">49.05% (+0.26)</text>
+        <line x1="741.3" y1="175" x2="741.3" y2="324" stroke="#64748B" stroke-width="1.3" stroke-dasharray="3,2"/>
       </svg>
-      <div class="fig-cap">세로 점선 = 각 출발점(s0) 정확도 · 차이를 직관적으로 보기 위해 X축을 확대 표시(math 78–84%, HLE-D 47.5–51.5%)</div>
+      <div class="fig-cap">회색 막대·세로 점선 = Step 0 출발선 · 차이를 직관적으로 보기 위해 X축을 확대 표시(math 78–84%, HLE-D 47.5–51.5%)</div>
     </div>
 
     <!-- Compact Comparison Table -->
@@ -417,7 +432,15 @@ footer{text-align:center; font-size:12px; color:var(--subtle); margin-top:20px}
           </tr>
         </thead>
         <tbody>
-          <tr class="sep"><td colspan="6">A. 원본 BF16 출발 — QAD 없음 (s0: math BF16 79.49% · NV4 PTQ 75.96% · HLE-D 48.44%)</td></tr>
+          <tr class="sep"><td colspan="6">A. 원본 BF16 출발 — QAD 없음</td></tr>
+          <tr style="color:var(--muted)">
+            <td><strong>Step 0 · 원본 출발선</strong> (RL 전)</td>
+            <td class="num">79.49% <span style="font-size:11px">(기준)</span></td>
+            <td class="num">75.96% <span style="font-size:11px">(PTQ)</span></td>
+            <td class="num">48.44% <span style="font-size:11px">(기준)</span></td>
+            <td class="num">-</td>
+            <td class="num">-</td>
+          </tr>
           <tr>
             <td><strong>MXFP8 + FP8 KV</strong> <span class="tag-mini tm-base">기준선</span></td>
             <td class="num">81.86% <span class="pos">(+2.37)</span></td>
@@ -434,7 +457,15 @@ footer{text-align:center; font-size:12px; color:var(--subtle); margin-top:20px}
             <td class="num">0.0092 / 0.975</td>
             <td class="num">11.04분</td>
           </tr>
-          <tr class="sep"><td colspan="6">B. QAD 출발 — 동일 QAD 체크포인트 (s0: math BF16 80.46% · NV4 78.45% · HLE-D 48.80%)</td></tr>
+          <tr class="sep"><td colspan="6">B. QAD 출발 — 동일 QAD 체크포인트</td></tr>
+          <tr style="color:var(--muted)">
+            <td><strong>Step 0 · QAD 출발선</strong> (RL 전)</td>
+            <td class="num">80.46% <span style="font-size:11px">(기준)</span></td>
+            <td class="num">78.45% <span style="font-size:11px">(기준)</span></td>
+            <td class="num">48.80% <span style="font-size:11px">(기준)</span></td>
+            <td class="num">-</td>
+            <td class="num">-</td>
+          </tr>
           <tr>
             <td><strong>MXFP8 + FP8 KV</strong> <span class="tag-mini tm-base">기준선</span></td>
             <td class="num">81.26% <span class="pos">(+0.80)</span></td>
