@@ -1,0 +1,779 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="robots" content="noindex,nofollow" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>NVFP4 + SealKV RL 검증 핵심 요약 (팀 공유용)</title>
+<style>
+:root{
+  --ground:#F5F7FB; --surface:#FFFFFF; --surface-2:#F8FAFC;
+  --ink:#111827; --muted:#4B5563; --subtle:#6B7280; --rule:#E2E8F0;
+  --blue:#2563EB; --blue-soft:#EFF6FF; --blue-bd:#BFDBFE;
+  --purple:#7C3AED; --purple-soft:#F5F3FF; --purple-bd:#DDD6FE;
+  --green:#059669; --green-soft:#ECFDF5; --green-bd:#A7F3D0;
+  --amber:#D97706; --amber-soft:#FFFBEB; --amber-bd:#FDE68A;
+  --red:#DC2626; --red-soft:#FEF2F2; --red-bd:#FECACA;
+  --inline-bg:#EEF2F7; --inline-ink:#0F172A;
+  --sans:"Pretendard","Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",system-ui,-apple-system,sans-serif;
+  --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --ground:#0B101B; --surface:#121927; --surface-2:#172033;
+    --ink:#E5ECF6; --muted:#9CA8BC; --subtle:#7D8AA0; --rule:#263247;
+    --blue:#60A5FA; --blue-soft:#172554; --blue-bd:#1E3A8A;
+    --purple:#A78BFA; --purple-soft:#261A47; --purple-bd:#4C1D95;
+    --green:#34D399; --green-soft:#0F2E23; --green-bd:#065F46;
+    --amber:#FBBF24; --amber-soft:#32240E; --amber-bd:#78350F;
+    --red:#F87171; --red-soft:#36151B; --red-bd:#7F1D1D;
+    --inline-bg:#1E293B; --inline-ink:#F1F5F9;
+  }
+}
+:root[data-theme="dark"]{
+  --ground:#0B101B; --surface:#121927; --surface-2:#172033;
+  --ink:#E5ECF6; --muted:#9CA8BC; --subtle:#7D8AA0; --rule:#263247;
+  --blue:#60A5FA; --blue-soft:#172554; --blue-bd:#1E3A8A;
+  --purple:#A78BFA; --purple-soft:#261A47; --purple-bd:#4C1D95;
+  --green:#34D399; --green-soft:#0F2E23; --green-bd:#065F46;
+  --amber:#FBBF24; --amber-soft:#32240E; --amber-bd:#78350F;
+  --red:#F87171; --red-soft:#36151B; --red-bd:#7F1D1D;
+  --inline-bg:#1E293B; --inline-ink:#F1F5F9;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0; background:var(--ground); color:var(--ink);
+  font-family:var(--sans); font-size:14.5px; line-height:1.65;
+  -webkit-font-smoothing:antialiased; padding:0 16px;
+}
+.wrap{max-width:1020px; margin:0 auto; padding:16px 0 72px}
+
+/* Sticky Topbar */
+.topbar{
+  position:sticky; top:0; z-index:40;
+  background:color-mix(in srgb,var(--ground) 90%,transparent);
+  backdrop-filter:blur(10px); border-bottom:1px solid var(--rule);
+  margin:0 -16px 20px; padding:9px 16px;
+}
+.topbar-in{
+  max-width:1020px; margin:0 auto;
+  display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;
+}
+.nav{display:flex; gap:4px; flex-wrap:wrap}
+.nav a{
+  text-decoration:none; color:var(--muted); font-size:12.5px; font-weight:600;
+  padding:4px 9px; border-radius:8px;
+}
+.nav a:hover{color:var(--blue); background:var(--blue-soft)}
+.theme-btn{
+  background:var(--surface); border:1px solid var(--rule); color:var(--ink);
+  font:inherit; font-size:12px; font-weight:600; padding:4px 10px; border-radius:8px; cursor:pointer;
+}
+.theme-btn:hover{border-color:var(--blue); color:var(--blue)}
+
+/* Hero */
+.hero{
+  background:var(--surface); border:1px solid var(--rule); border-radius:18px;
+  padding:26px 28px 24px; margin-bottom:18px;
+  box-shadow:0 6px 24px rgba(15,23,42,.05);
+}
+.eyebrow{display:flex; gap:7px; flex-wrap:wrap; margin-bottom:10px}
+.pill{
+  display:inline-flex; align-items:center; gap:5px;
+  padding:2.5px 9px; border-radius:999px; font-size:11.5px; font-weight:700;
+}
+.p-purple{background:var(--purple-soft); color:var(--purple); border:1px solid var(--purple-bd)}
+.p-green{background:var(--green-soft); color:var(--green); border:1px solid var(--green-bd)}
+.p-blue{background:var(--blue-soft); color:var(--blue); border:1px solid var(--blue-bd)}
+.p-amber{background:var(--amber-soft); color:var(--amber); border:1px solid var(--amber-bd)}
+.hero h1{margin:0 0 8px; font-size:clamp(22px,3vw,28px); line-height:1.28; letter-spacing:-.02em}
+.hero .lead{margin:0; color:var(--muted); font-size:14.5px; max-width:860px}
+
+/* 4-point Executive Verdict Grid */
+.verdict-grid{
+  display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:11px; margin-top:18px;
+}
+@media(max-width:720px){.verdict-grid{grid-template-columns:1fr}}
+.vcard{
+  background:var(--surface-2); border:1px solid var(--rule); border-left:4px solid var(--vc,var(--purple));
+  border-radius:12px; padding:13px 15px;
+}
+.vcard .vtag{
+  font-size:11px; font-weight:800; letter-spacing:.02em; color:var(--vc,var(--purple));
+  text-transform:uppercase; margin-bottom:3px;
+}
+.vcard h3{margin:0 0 4px; font-size:15px; line-height:1.35}
+.vcard p{margin:0; font-size:13px; color:var(--muted); line-height:1.52}
+.vcard strong{color:var(--ink)}
+
+/* Sections */
+section.card{
+  background:var(--surface); border:1px solid var(--rule); border-radius:16px;
+  padding:22px 24px; margin-bottom:16px; scroll-margin-top:58px;
+}
+.sec-head{
+  display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;
+  padding-bottom:10px; margin-bottom:14px; border-bottom:1px solid var(--rule);
+}
+.sec-head h2{margin:0; font-size:18px; display:flex; align-items:center; gap:8px; letter-spacing:-.01em}
+.num-badge{
+  font-family:var(--mono); font-size:11.5px; font-weight:800;
+  padding:2px 8px; border-radius:7px; background:var(--purple-soft); color:var(--purple);
+}
+.num-badge.green{background:var(--green-soft); color:var(--green)}
+.num-badge.blue{background:var(--blue-soft); color:var(--blue)}
+.num-badge.amber{background:var(--amber-soft); color:var(--amber)}
+.sec-sub{margin:0 0 14px; font-size:13.4px; color:var(--muted)}
+
+/* Charts & Figures */
+.fig-box{
+  background:var(--surface-2); border:1px solid var(--rule); border-radius:12px;
+  padding:14px; margin-bottom:14px; overflow-x:auto;
+}
+.fig-box svg{width:100%; height:auto; display:block; fill:var(--ink)}
+.fig-box svg .t{font-family:var(--sans)}
+.fig-box svg .m{font-family:var(--mono)}
+.fig-box svg .sub{font-family:var(--sans); fill:var(--muted)}
+.fig-cap{font-size:11.8px; color:var(--subtle); margin-top:6px; text-align:center}
+
+/* Tables */
+.tbl-wrap{overflow-x:auto; border:1px solid var(--rule); border-radius:11px; margin:10px 0 8px}
+table{width:100%; border-collapse:collapse; font-size:12.8px}
+th,td{padding:8px 10px; border-bottom:1px solid var(--rule); text-align:left; vertical-align:middle}
+th{background:var(--surface-2); font-size:11.8px; font-weight:700; color:var(--muted); white-space:nowrap}
+tr:last-child td{border-bottom:none}
+td.num,th.num{text-align:right; font-family:var(--mono); font-variant-numeric:tabular-nums; white-space:nowrap}
+tr.hl{background:color-mix(in srgb,var(--purple-soft) 68%,var(--surface))}
+tr.hl-green{background:color-mix(in srgb,var(--green-soft) 68%,var(--surface))}
+tr.sep td{background:var(--surface-2); font-size:11.6px; font-weight:800; color:var(--muted); padding:6px 10px}
+.pos{color:var(--green); font-weight:700}
+.neg{color:var(--red); font-weight:700}
+.tag-mini{
+  display:inline-block; padding:1px 6px; border-radius:999px;
+  font-size:10.5px; font-weight:700; margin-left:4px; vertical-align:middle;
+}
+.tm-best{background:var(--purple-soft); color:var(--purple)}
+.tm-ptq{background:var(--green-soft); color:var(--green)}
+.tm-base{background:var(--blue-soft); color:var(--blue)}
+
+/* 3-col / 2-col cards */
+.grid-3{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:11px; margin-bottom:14px}
+@media(max-width:780px){.grid-3{grid-template-columns:1fr}}
+.mini-card{
+  background:var(--surface-2); border:1px solid var(--rule); border-radius:11px;
+  padding:12px 14px; font-size:12.8px;
+}
+.mini-card.warn{background:var(--amber-soft); border-color:var(--amber-bd)}
+.mini-card.bad{background:var(--red-soft); border-color:var(--red-bd)}
+.mini-card.good{background:var(--purple-soft); border-color:var(--purple-bd)}
+.mini-card h3{margin:0 0 5px; font-size:13.8px; display:flex; justify-content:space-between; align-items:center; gap:6px}
+.mini-card p{margin:0; color:var(--muted); line-height:1.5}
+.mini-card strong{color:var(--ink)}
+
+.grid-2{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px}
+@media(max-width:720px){.grid-2{grid-template-columns:1fr}}
+.decision{
+  border-radius:12px; padding:15px 17px; border:1.5px solid var(--rule); background:var(--surface-2);
+}
+.decision.yes{background:var(--green-soft); border-color:var(--green-bd)}
+.decision.no{background:var(--surface-2); border-color:var(--rule)}
+.decision h3{margin:0 0 7px; font-size:14.8px}
+.decision ul{margin:0; padding-left:18px; font-size:13.2px; color:var(--muted)}
+.decision li{margin-bottom:5px}
+.decision li:last-child{margin-bottom:0}
+.decision strong{color:var(--ink)}
+
+/* Note / Callout */
+.note{
+  font-size:12.5px; color:var(--muted); background:var(--surface-2);
+  border:1px dashed var(--rule); border-radius:10px; padding:10px 13px; margin-top:10px;
+}
+.note strong{color:var(--ink)}
+
+/* Next steps */
+.next-grid{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:11px; margin-bottom:14px}
+@media(max-width:700px){.next-grid{grid-template-columns:1fr}}
+.next-item{
+  display:flex; gap:11px; align-items:flex-start;
+  background:var(--surface-2); border:1px solid var(--rule); border-radius:11px; padding:13px 14px;
+}
+.step-dot{
+  flex:0 0 auto; width:24px; height:24px; border-radius:8px;
+  background:var(--blue-soft); color:var(--blue); font-family:var(--mono);
+  font-size:12px; font-weight:800; display:flex; align-items:center; justify-content:center;
+}
+.next-item h3{margin:0 0 3px; font-size:14px}
+.next-item p{margin:0; font-size:12.8px; color:var(--muted)}
+
+/* Glossary */
+.gloss{display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:9px}
+.g-box{background:var(--surface-2); border:1px solid var(--rule); border-radius:10px; padding:9px 11px; font-size:12.2px}
+.g-box b{display:block; color:var(--ink); margin-bottom:2px; font-size:12.6px}
+.g-box span{color:var(--muted)}
+
+code{
+  font-family:var(--mono); font-size:11.8px; background:var(--inline-bg);
+  color:var(--inline-ink); padding:1px 5px; border-radius:4px;
+}
+footer{text-align:center; font-size:12px; color:var(--subtle); margin-top:20px}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-in">
+    <nav class="nav" aria-label="섹션 이동">
+      <a href="../">← 목록</a>
+      <a href="#tldr">핵심 결론</a>
+      <a href="#perf">1. 성능 비교</a>
+      <a href="#deltasr">2. Anchored Δ-SR</a>
+      <a href="#workload">3. KV 3× · 적용 기준</a>
+      <a href="#ptq">4. PTQ 직행 · BF16 보호</a>
+      <a href="#next">5. 잔여 검증</a>
+    </nav>
+    <button class="theme-btn" type="button" onclick="toggleTheme()">🌙 테마 전환</button>
+  </div>
+</div>
+
+<div class="wrap">
+  <!-- HERO + TL;DR -->
+  <header class="hero" id="tldr">
+    <div class="eyebrow">
+      <span class="pill p-purple">팀 공유용 요약 · 2026-12-30</span>
+      <span class="pill p-green">30B 50-Step 동일 조건 검증 완료</span>
+      <span class="pill p-blue">EXAONE K3 · NVFP4 + SealKV RL</span>
+    </div>
+    <h1>NVFP4 + SealKV RL 검증 핵심 요약</h1>
+    <p class="lead">
+      <code>MXFP8 + FP8 KV</code> 기준선 대비 <strong><code>NVFP4 + Anchored Delta-SR + SealKV</code></strong>의
+      학습 성능·효율·PTQ 직행 가능성을 핵심 수치만 추려 정리했습니다.
+    </p>
+
+    <div class="verdict-grid">
+      <div class="vcard" style="--vc:var(--purple)">
+        <div class="vtag">결론 1 · 학습 성능 동등 이상</div>
+        <h3>Anchored Δ-SR 적용 시 유의미한 성능 저하 없음</h3>
+        <p><code>MXFP8 + FP8 KV</code>와 동일 50스텝 대조 결과, held-out 수학(<code>82.45%</code> vs <code>81.26%</code>)과 외부 HLE-D Math(<code>50.54%</code> vs <code>49.23%</code>, <code>+1.31%p</code>) 모두 동등 이상.</p>
+      </div>
+      <div class="vcard" style="--vc:var(--green)">
+        <div class="vtag">결론 2 · 워크로드별 선택 적용</div>
+        <h3>KV 병목 RL은 KV Pool 3.0× 이득 확실 · Reasoning/Chat RL은 불필요</h3>
+        <p>750B 1노드 기준 KV 풀이 <strong><code>8.52M → 25.45M</code>(3.0×)</strong> 확대되어 에이전트·장문 KV 병목 RL에 유리. KV 병목이 없는 Reasoning·Chat RL은 기존 MXFP8 유지 권장.</p>
+      </div>
+      <div class="vcard" style="--vc:var(--amber)">
+        <div class="vtag">결론 3 · QAD 없이 PTQ 직행 OK</div>
+        <h3>PTQ 출발도 최종 성능 양호 · 초기 degen은 소수 층 BF16 보존으로 해결</h3>
+        <p>예상과 달리 <strong>QAD 없이 PTQ에서 바로 출발</strong>해도 최종 성능(<code>82.34% / 49.54%</code>)이 MXFP8과 동등. 초반 quant error에 따른 degen·보상 저하는 <strong>소수 레이어 BF16 보존</strong>으로 완화 확인.</p>
+      </div>
+      <div class="vcard" style="--vc:var(--blue)">
+        <div class="vtag">결론 4 · 마무리 일정 (목–금 예정)</div>
+        <h3>TB RL 세팅 &amp; 750B 간단 검증 후 FP4 RL 검증 종료</h3>
+        <p>공유받은 <strong>Terminal-Bench(TB) 512K RL</strong> 대조 실험과 <strong>750B 스케일 간단 검증</strong>만 완료하면 이번 FP4 RL 검증 캠페인 마무리 예정.</p>
+      </div>
+    </div>
+  </header>
+
+  <!-- SECTION 1: ACCURACY COMPARISON -->
+  <section class="card" id="perf">
+    <div class="sec-head">
+      <h2><span class="num-badge">01</span> MXFP8 + FP8 KV vs NVFP4 + SealKV 정확도 비교</h2>
+      <span class="pill p-blue">동일 4,627문항 [1/8..6/8] · bs=128 · n=8 · 50 steps</span>
+    </div>
+    <p class="sec-sub">
+      EXAONE 30B(LoopRes, 160K gen)에서 출발 체크포인트(<strong>원본 BF16/PTQ</strong> vs <strong>QAD</strong>)까지 맞춘 2×2 대칭 비교 결과입니다.
+      학습된 마스터 가중치를 동일 조건(<code>BF16 + FP8 KV</code>)으로 평가해 <strong>RL 학습 자체의 품질</strong>을 직접 비교했습니다.
+    </p>
+
+    <!-- SVG 1: Side-by-side Accuracy Chart -->
+    <div class="fig-box">
+      <svg viewBox="0 0 990 325" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="math_sprint3 및 HLE-D Math 정확도 비교 막대 차트">
+        <!-- Left Panel: math_sprint3 (78%..84%) -->
+        <text x="16" y="22" class="t" font-size="13.5" font-weight="800">math_sprint3 held-out (292문항 · n=32)</text>
+        <text x="16" y="38" class="sub" font-size="11">BF16 + FP8 KV 마스터 평가 · 괄호는 동일 출발점(s0) 대비 상승폭</text>
+
+        <!-- Left plot area: x=175..435 (width=260), range 78..84 (43.33px per 1%p) -->
+        <!-- Grid lines: 78, 80, 82, 84 -->
+        <g stroke="var(--rule)" stroke-width="1">
+          <line x1="175" y1="50" x2="175" y2="292"/>
+          <line x1="261.7" y1="50" x2="261.7" y2="292" stroke-dasharray="3,3"/>
+          <line x1="348.3" y1="50" x2="348.3" y2="292" stroke-dasharray="3,3"/>
+          <line x1="435" y1="50" x2="435" y2="292" stroke-dasharray="3,3"/>
+        </g>
+        <text x="175" y="308" text-anchor="middle" class="m" font-size="10" fill="var(--subtle)">78%</text>
+        <text x="261.7" y="308" text-anchor="middle" class="m" font-size="10" fill="var(--subtle)">80%</text>
+        <text x="348.3" y="308" text-anchor="middle" class="m" font-size="10" fill="var(--subtle)">82%</text>
+        <text x="435" y="308" text-anchor="middle" class="m" font-size="10" fill="var(--subtle)">84%</text>
+
+        <!-- Group A: 원본 BF16 (PTQ 직행) -->
+        <text x="16" y="65" class="t" font-size="11" font-weight="800" fill="var(--green)">▸ 원본 BF16 출발 (QAD 없음 · s0 = 79.49%)</text>
+        <!-- s0 dashed reference for orig (79.49 -> x=239.6) -->
+        <line x1="239.6" y1="72" x2="239.6" y2="124" stroke="#94A3B8" stroke-width="1.4" stroke-dasharray="3,2"/>
+
+        <text x="167" y="88" text-anchor="end" class="t" font-size="11.5">MXFP8 + FP8 KV</text>
+        <rect x="175" y="75" width="167.3" height="17" rx="4" fill="#3B82F6" fill-opacity="0.88"/>
+        <text x="348" y="88" class="m" font-size="11" font-weight="700">81.86% (+2.37)</text>
+
+        <text x="167" y="114" text-anchor="end" class="t" font-size="11.5" font-weight="800">NVFP4+Δ-SR (PTQ)</text>
+        <rect x="175" y="101" width="188.1" height="17" rx="4" fill="#059669"/>
+        <text x="369" y="114" class="m" font-size="11" font-weight="800" fill="var(--green)">82.34% (+2.85)</text>
+
+        <!-- Group B: QAD 출발 -->
+        <text x="16" y="148" class="t" font-size="11" font-weight="800" fill="var(--purple)">▸ QAD 출발 (동일 QAD ckpt · s0 = 80.46%)</text>
+        <!-- s0 dashed reference for QAD (80.46 -> x=281.6) -->
+        <line x1="281.6" y1="156" x2="281.6" y2="288" stroke="#94A3B8" stroke-width="1.4" stroke-dasharray="3,2"/>
+
+        <text x="167" y="172" text-anchor="end" class="t" font-size="11.5">MXFP8 + FP8 KV</text>
+        <rect x="175" y="159" width="141.3" height="17" rx="4" fill="#3B82F6" fill-opacity="0.88"/>
+        <text x="322" y="172" class="m" font-size="11" font-weight="700">81.26% (+0.80)</text>
+
+        <text x="167" y="198" text-anchor="end" class="t" font-size="11.5" font-weight="800">NVFP4 + Δ-SR ★</text>
+        <rect x="175" y="185" width="192.8" height="17" rx="4" fill="#7C3AED"/>
+        <text x="373" y="198" class="m" font-size="11" font-weight="800" fill="var(--purple)">82.45% (+1.99)</text>
+
+        <text x="167" y="224" text-anchor="end" class="t" font-size="11.5">NVFP4 + RTN</text>
+        <rect x="175" y="211" width="188.9" height="17" rx="4" fill="#D97706" fill-opacity="0.82"/>
+        <text x="369" y="224" class="m" font-size="11">82.36% (+1.91)</text>
+
+        <text x="167" y="250" text-anchor="end" class="t" font-size="11.5">Config A (FP8/FP4)</text>
+        <rect x="175" y="237" width="188.9" height="17" rx="4" fill="#0D9488" fill-opacity="0.80"/>
+        <text x="369" y="250" class="m" font-size="11">82.36% (+1.91)</text>
+
+        <text x="167" y="276" text-anchor="end" class="t" font-size="11.5">Frozen NV4 + LoRA</text>
+        <rect x="175" y="263" width="151.7" height="17" rx="4" fill="#64748B" fill-opacity="0.82"/>
+        <text x="332" y="276" class="m" font-size="11">81.50% (+1.04)</text>
+
+        <!-- Vertical divider -->
+        <line x1="486" y1="14" x2="486" y2="312" stroke="var(--rule)" stroke-width="1.2"/>
+
+        <!-- Right Panel: HLE-D Math (47.5%..51.5%) -->
+        <text x="506" y="22" class="t" font-size="13.5" font-weight="800">HLE-D Math 외부 OOD (976문항 · n=4)</text>
+        <text x="506" y="38" class="sub" font-size="11">BF16 + FP8 KV 마스터 평가 · 학습 분포 밖 고난도 수학 벤치마크</text>
+
+        <!-- Right plot area: x=660..910 (width=250), range 47.5..51.5 (62.5px per 1%p) -->
+        <g stroke="var(--rule)" stroke-width="1">
+          <line x1="660" y1="50" x2="660" y2="292"/>
+          <line x1="722.5" y1="50" x2="722.5" y2="292" stroke-dasharray="3,3"/>
+          <line x1="785" y1="50" x2="785" y2="292" stroke-dasharray="3,3"/>
+          <line x1="847.5" y1="50" x2="847.5" y2="292" stroke-dasharray="3,3"/>
+          <line x1="910" y1="50" x2="910" y2="292" stroke-dasharray="3,3"/>
+        </g>
+        <text x="660" y="308" text-anchor="middle" class="m" font-size="10" fill="var(--subtle)">47.5%</text>
+        <text x="722.5" y="308" text-anchor="middle" class="m" font-size="10" fill="var(--subtle)">48.5%</text>
+        <text x="785" y="308" text-anchor="middle" class="m" font-size="10" fill="var(--subtle)">49.5%</text>
+        <text x="847.5" y="308" text-anchor="middle" class="m" font-size="10" fill="var(--subtle)">50.5%</text>
+        <text x="910" y="308" text-anchor="middle" class="m" font-size="10" fill="var(--subtle)">51.5%</text>
+
+        <!-- Group A: 원본 BF16 (s0 = 48.44% -> x=718.8) -->
+        <text x="506" y="65" class="t" font-size="11" font-weight="800" fill="var(--green)">▸ 원본 BF16 출발 (QAD 없음 · s0 = 48.44%)</text>
+        <line x1="718.8" y1="72" x2="718.8" y2="124" stroke="#94A3B8" stroke-width="1.4" stroke-dasharray="3,2"/>
+
+        <text x="652" y="88" text-anchor="end" class="t" font-size="11.5">MXFP8 + FP8 KV</text>
+        <rect x="660" y="75" width="116.3" height="17" rx="4" fill="#3B82F6" fill-opacity="0.88"/>
+        <text x="782" y="88" class="m" font-size="11" font-weight="700">49.36% (+0.92)</text>
+
+        <text x="652" y="114" text-anchor="end" class="t" font-size="11.5" font-weight="800">NVFP4+Δ-SR (PTQ)</text>
+        <rect x="660" y="101" width="127.5" height="17" rx="4" fill="#059669"/>
+        <text x="793" y="114" class="m" font-size="11" font-weight="800" fill="var(--green)">49.54% (+1.10)</text>
+
+        <!-- Group B: QAD 출발 (s0 = 48.80% -> x=741.3) -->
+        <text x="506" y="148" class="t" font-size="11" font-weight="800" fill="var(--purple)">▸ QAD 출발 (동일 QAD ckpt · s0 = 48.80%)</text>
+        <line x1="741.3" y1="156" x2="741.3" y2="288" stroke="#94A3B8" stroke-width="1.4" stroke-dasharray="3,2"/>
+
+        <text x="652" y="172" text-anchor="end" class="t" font-size="11.5">MXFP8 + FP8 KV</text>
+        <rect x="660" y="159" width="108.1" height="17" rx="4" fill="#3B82F6" fill-opacity="0.88"/>
+        <text x="774" y="172" class="m" font-size="11" font-weight="700">49.23% (+0.44)</text>
+
+        <text x="652" y="198" text-anchor="end" class="t" font-size="11.5" font-weight="800">NVFP4 + Δ-SR ★</text>
+        <rect x="660" y="185" width="190.0" height="17" rx="4" fill="#7C3AED"/>
+        <text x="855" y="198" class="m" font-size="11" font-weight="800" fill="var(--purple)">50.54% (+1.74)</text>
+
+        <text x="652" y="224" text-anchor="end" class="t" font-size="11.5">NVFP4 + RTN</text>
+        <rect x="660" y="211" width="116.3" height="17" rx="4" fill="#D97706" fill-opacity="0.82"/>
+        <text x="782" y="224" class="m" font-size="11">49.36% (+0.56)</text>
+
+        <text x="652" y="250" text-anchor="end" class="t" font-size="11.5">Config A (FP8/FP4)</text>
+        <rect x="660" y="237" width="159.4" height="17" rx="4" fill="#0D9488" fill-opacity="0.80"/>
+        <text x="825" y="250" class="m" font-size="11">50.05% (+1.26)</text>
+
+        <text x="652" y="276" text-anchor="end" class="t" font-size="11.5">Frozen NV4 + LoRA</text>
+        <rect x="660" y="263" width="96.9" height="17" rx="4" fill="#64748B" fill-opacity="0.82"/>
+        <text x="763" y="276" class="m" font-size="11">49.05% (+0.26)</text>
+      </svg>
+      <div class="fig-cap">세로 점선 = 각 출발점(s0) 정확도 · 차이를 직관적으로 보기 위해 X축을 확대 표시(math 78–84%, HLE-D 47.5–51.5%)</div>
+    </div>
+
+    <!-- Compact Comparison Table -->
+    <div class="tbl-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>학습 방식 (50 steps 완주)</th>
+            <th class="num">math_sprint3<br/>(BF16 마스터, n=32)</th>
+            <th class="num">math_sprint3<br/>(NV4+SealKV, n=32)</th>
+            <th class="num">HLE-D Math<br/>(BF16 마스터, n=4)</th>
+            <th class="num">k3_kl / ESS</th>
+            <th class="num">스텝 시간<br/>(s2+ 평균)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr class="sep"><td colspan="6">A. 원본 BF16 출발 — QAD 없음 (s0: math BF16 79.49% · NV4 PTQ 75.96% · HLE-D 48.44%)</td></tr>
+          <tr>
+            <td><strong>MXFP8 + FP8 KV</strong> <span class="tag-mini tm-base">기준선</span></td>
+            <td class="num">81.86% <span class="pos">(+2.37)</span></td>
+            <td class="num">79.03% <span class="pos">(+3.07)</span></td>
+            <td class="num">49.36% <span class="pos">(+0.92)</span></td>
+            <td class="num">0.0028 / 0.994</td>
+            <td class="num">9.66분</td>
+          </tr>
+          <tr class="hl-green">
+            <td><strong>NVFP4 + Anchored Δ-SR + SealKV</strong> <span class="tag-mini tm-ptq">PTQ 직행</span></td>
+            <td class="num"><strong>82.34%</strong> <span class="pos">(+2.85)</span></td>
+            <td class="num">78.55% <span class="pos">(+2.59)</span></td>
+            <td class="num"><strong>49.54%</strong> <span class="pos">(+1.10)</span></td>
+            <td class="num">0.0092 / 0.975</td>
+            <td class="num">11.04분</td>
+          </tr>
+          <tr class="sep"><td colspan="6">B. QAD 출발 — 동일 QAD 체크포인트 (s0: math BF16 80.46% · NV4 78.45% · HLE-D 48.80%)</td></tr>
+          <tr>
+            <td><strong>MXFP8 + FP8 KV</strong> <span class="tag-mini tm-base">기준선</span></td>
+            <td class="num">81.26% <span class="pos">(+0.80)</span></td>
+            <td class="num">79.62% <span class="pos">(+1.18)</span></td>
+            <td class="num">49.23% <span class="pos">(+0.44)</span></td>
+            <td class="num">0.0028 / 0.994</td>
+            <td class="num">10.22분</td>
+          </tr>
+          <tr class="hl">
+            <td><strong>NVFP4 + Anchored Δ-SR + SealKV</strong> <span class="tag-mini tm-best">최고</span></td>
+            <td class="num"><strong>82.45%</strong> <span class="pos">(+1.99)</span></td>
+            <td class="num"><strong>80.28%</strong> <span class="pos">(+1.83)</span></td>
+            <td class="num"><strong>50.54%</strong> <span class="pos">(+1.74)</span></td>
+            <td class="num">0.0078 / 0.984</td>
+            <td class="num">11.46분</td>
+          </tr>
+          <tr>
+            <td>NVFP4 + RTN + SealKV (결정론적 반올림)</td>
+            <td class="num">82.36% <span class="pos">(+1.91)</span></td>
+            <td class="num">80.23% <span class="pos">(+1.79)</span></td>
+            <td class="num">49.36% <span class="pos">(+0.56)</span></td>
+            <td class="num">0.0078 / 0.984</td>
+            <td class="num">10.16분</td>
+          </tr>
+          <tr>
+            <td>Config A (MXFP8 Actor / NVFP4+SealKV Rollout)</td>
+            <td class="num">82.36% <span class="pos">(+1.91)</span></td>
+            <td class="num">79.64% <span class="pos">(+1.20)</span></td>
+            <td class="num">50.05% <span class="pos">(+1.26)</span></td>
+            <td class="num">0.0137 / 0.972</td>
+            <td class="num">10.30분</td>
+          </tr>
+          <tr>
+            <td>Frozen NVFP4 + BF16 LoRA (r=32)</td>
+            <td class="num">81.50% <span class="pos">(+1.04)</span></td>
+            <td class="num">79.83% <span class="pos">(+1.38)</span></td>
+            <td class="num">49.05% <span class="pos">(+0.26)</span></td>
+            <td class="num">0.0069 / 0.986</td>
+            <td class="num">10.92분</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="note">
+      <strong>핵심 통계 (HLE-D Math 976문항 짝지은 비교, BF16 마스터):</strong>
+      QAD 출발 기준 <code>NVFP4 + Anchored Δ-SR</code>(<strong>50.54%</strong>)은 <code>MXFP8</code> 대비 <strong><code>+1.31%p ±0.65 (z=+2.01σ)</code></strong>,
+      <code>RTN</code> 대비 <strong><code>+1.18%p (z=+1.91σ)</code></strong>, <code>LoRA</code> 대비 <strong><code>+1.49%p (z=+2.33σ)</code></strong> 우세.
+      PTQ 직행(<strong>49.54%</strong>)도 <code>MXFP8</code>(49.36%)과 동등(<code>+0.18%p ±0.64, z=+0.28σ</code>).
+      <br/>※ <code>NVFP4+SealKV</code> 서빙 경로의 HLE-D 평가에서는 Δ-SR <code>47.67%</code> vs MXFP8 <code>48.36%</code>(<code>-0.69%p, z=-1.12σ</code> 비유의)이며, BF16 대비 배포 갭 원인은 NVFP4 가중치 vs SealKV 단독 분해 확인 중입니다.
+    </div>
+  </section>
+
+  <!-- SECTION 2: ANCHORED DELTA-SR -->
+  <section class="card" id="deltasr">
+    <div class="sec-head">
+      <h2><span class="num-badge">02</span> 핵심 기법: 왜 <code>Anchored Delta-SR</code>인가?</h2>
+      <span class="pill p-purple">t=0 뒤집힘 0.000% · Dead-Zone 제거</span>
+    </div>
+    <p class="sec-sub">
+      한 줄 요약: <strong>“출발 시점(<code>t=0</code>)의 4-bit 눈금 <code>q₀</code>는 1비트도 건드리지 않고, RL이 바꾼 변화량(<code>δ = w_t − w₀</code>)에만 확률적 반올림(SR)을 적용한다.”</strong>
+    </p>
+
+    <div class="grid-3">
+      <div class="mini-card warn">
+        <h3>① 기존 RTN <span class="pill p-amber">Dead-Zone</span></h3>
+        <p>가장 가까운 눈금으로 반올림. 출발은 안정적이나, RL 업데이트가 눈금 절반보다 작으면 <strong>매 스텝 원위치로 사라짐</strong>(OOD 상승 제한).</p>
+      </div>
+      <div class="mini-card bad">
+        <h3>② 표준 SR <span class="pill" style="background:var(--red-soft);color:var(--red);border:1px solid var(--red-bd)">s12 중단</span></h3>
+        <p>가중치 <code>w_t</code> 자체에 동전을 던짐. 학습 전(<code>t=0</code>)부터 가중치 <strong>37.8%가 뒤집혀</strong> 출발점이 붕괴(<code>s10 val 72.60%</code> → 중단).</p>
+      </div>
+      <div class="mini-card good">
+        <h3>③ Anchored Δ-SR <span class="pill p-purple">채택</span></h3>
+        <p><code>w_eff = q₀ + (w_t − w₀)</code>에 <strong>고정 시드(Philox) SR + sticky 블록 스케일(<code>sf₀</code>)</strong> 적용 → <strong>출발 충격 0%</strong> + 무편향 업데이트 + 엔진 일치(<code>k3=0.0078</code>).</p>
+      </div>
+    </div>
+
+    <!-- Compact Number Line SVG -->
+    <div class="fig-box" style="margin-bottom:0">
+      <svg viewBox="0 0 920 184" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="RTN vs 표준 SR vs Anchored Delta-SR 수직선 원리 비교">
+        <text x="14" y="20" class="t" font-size="12" font-weight="800">숫자 예시 (NVFP4 눈금 1.0 ↔ 1.5 · 원본 w₀ = 1.20, 출발 눈금 q₀ = 1.0, RL 변화량 δ = +0.02)</text>
+
+        <!-- Row 1: RTN -->
+        <text x="14" y="57" class="t" font-size="12" font-weight="700" fill="var(--amber)">① RTN</text>
+        <line x1="150" y1="53" x2="520" y2="53" stroke="var(--rule)" stroke-width="2.5"/>
+        <circle cx="195" cy="53" r="5.5" fill="var(--surface)" stroke="var(--muted)" stroke-width="2.2"/>
+        <circle cx="475" cy="53" r="5.5" fill="var(--surface)" stroke="var(--muted)" stroke-width="2.2"/>
+        <circle cx="208" cy="53" r="4.5" fill="#D97706"/>
+        <path d="M208 43 Q201 34 195 43" fill="none" stroke="#D97706" stroke-width="1.8"/>
+        <text x="195" y="71" text-anchor="middle" class="m" font-size="10.2" fill="var(--muted)">1.0 (100%)</text>
+        <text x="475" y="71" text-anchor="middle" class="m" font-size="10.2" fill="var(--muted)">1.5 (0%)</text>
+        <text x="335" y="45" text-anchor="middle" class="sub" font-size="10.8">1.02 → 항상 1.0 (δ = +0.02 증발)</text>
+        <text x="546" y="57" class="t" font-size="11.5">t=0 뒤집힘 0% · <tspan fill="var(--amber)" font-weight="700">미세 업데이트 손실</tspan></text>
+
+        <!-- Row 2: Std SR -->
+        <text x="14" y="106" class="t" font-size="12" font-weight="700" fill="var(--red)">② 표준 SR</text>
+        <line x1="150" y1="102" x2="520" y2="102" stroke="var(--rule)" stroke-width="2.5"/>
+        <circle cx="195" cy="102" r="5.5" fill="var(--surface)" stroke="var(--muted)" stroke-width="2.2"/>
+        <circle cx="475" cy="102" r="5.5" fill="var(--surface)" stroke="var(--muted)" stroke-width="2.2"/>
+        <circle cx="307" cy="102" r="4.8" fill="#DC2626"/>
+        <path d="M307 92 Q391 74 473 92" fill="none" stroke="#DC2626" stroke-width="1.8" stroke-dasharray="4,3"/>
+        <text x="195" y="120" text-anchor="middle" class="m" font-size="10.2" fill="var(--muted)">1.0 (60%)</text>
+        <text x="475" y="120" text-anchor="middle" class="m" font-size="10.2" fill="var(--red)" font-weight="700">1.5 (40%!)</text>
+        <text x="335" y="92" text-anchor="middle" class="t" font-size="10.8" fill="var(--red)" font-weight="700">학습 전(t=0) w₀=1.20인데 40% 점프!</text>
+        <text x="546" y="106" class="t" font-size="11.5"><tspan fill="var(--red)" font-weight="700">t=0 뒤집힘 37.8%</tspan> · 출발점 붕괴</text>
+
+        <!-- Row 3: Anchored Delta-SR -->
+        <text x="14" y="154" class="t" font-size="12" font-weight="800" fill="var(--purple)">③ Anchored Δ-SR</text>
+        <line x1="150" y1="150" x2="520" y2="150" stroke="var(--rule)" stroke-width="2.5"/>
+        <circle cx="195" cy="150" r="5.5" fill="#7C3AED" stroke="#5B21B6" stroke-width="1.8"/>
+        <circle cx="475" cy="150" r="5.5" fill="var(--surface)" stroke="#7C3AED" stroke-width="2.2"/>
+        <circle cx="208" cy="150" r="4.8" fill="#7C3AED"/>
+        <path d="M208 140 Q341 122 473 140" fill="none" stroke="#7C3AED" stroke-width="1.8" stroke-dasharray="4,3"/>
+        <text x="195" y="168" text-anchor="middle" class="m" font-size="10.2" fill="var(--purple)" font-weight="700">1.0 (96%)</text>
+        <text x="475" y="168" text-anchor="middle" class="m" font-size="10.2" fill="var(--purple)" font-weight="700">1.5 (4%)</text>
+        <text x="335" y="140" text-anchor="middle" class="t" font-size="10.8" fill="var(--purple)" font-weight="700">q₀+δ = 1.02 → p = 0.02/0.5 = 4%</text>
+        <text x="546" y="154" class="t" font-size="11.5"><tspan fill="var(--green)" font-weight="800">t=0 뒤집힘 0%</tspan> · <tspan fill="var(--purple)" font-weight="800">기댓값 1.02 정확</tspan></text>
+      </svg>
+    </div>
+  </section>
+
+  <!-- SECTION 3: KV POOL 3x & WORKLOAD GUIDE -->
+  <section class="card" id="workload">
+    <div class="sec-head">
+      <h2><span class="num-badge green">03</span> KV Pool 3.0× 효과 &amp; 워크로드별 적용 가이드</h2>
+      <span class="pill p-green">750B B200 1노드 실측 2.99×</span>
+    </div>
+    <p class="sec-sub">
+      성능 손실이 없다면 <strong>“어디에 써야 실익이 큰가”</strong>가 핵심입니다.
+      NVFP4 가중치 경량화와 SealKV 4-bit 압축이 곱해져 <strong>SGLang KV Pool이 정확히 3배</strong>로 늘어납니다.
+    </p>
+
+    <!-- Compact KV Pool 3.0x Formula SVG -->
+    <div class="fig-box">
+      <svg viewBox="0 0 920 156" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Weight NVFP4 1.64배 HBM 공간 확대 곱하기 SealKV 1.82배 압축으로 총 KV Pool 3.0배 확대">
+        <!-- Box 1: HBM 1.64x -->
+        <rect x="8" y="10" width="272" height="134" rx="12" fill="var(--surface)" stroke="var(--rule)" stroke-width="1.2"/>
+        <text x="24" y="33" class="t" font-size="12.5" font-weight="800">① KV 가용 HBM 확대</text>
+        <text x="24" y="50" class="sub" font-size="11">Weight NVFP4 (96.2 → 56.6 GiB/GPU)</text>
+        <!-- Mini stacked bars -->
+        <rect x="24" y="64" width="130" height="15" rx="3" fill="#64748B"/>
+        <rect x="156" y="64" width="74" height="15" rx="3" fill="#3B82F6"/>
+        <rect x="232" y="64" width="32" height="15" rx="3" fill="var(--rule)"/>
+        <rect x="24" y="84" width="77" height="15" rx="3" fill="#475569"/>
+        <rect x="103" y="84" width="121" height="15" rx="3" fill="#10B981"/>
+        <rect x="226" y="84" width="38" height="15" rx="3" fill="var(--rule)"/>
+        <text x="24" y="124" class="m" font-size="12.5" font-weight="800">54.4 → 89.4 GiB</text>
+        <rect x="206" y="108" width="58" height="24" rx="7" fill="var(--green-soft)" stroke="var(--green-bd)"/>
+        <text x="235" y="124.5" text-anchor="middle" class="m" font-size="13.5" font-weight="800" fill="var(--green)">1.64×</text>
+
+        <!-- x sign -->
+        <circle cx="300" cy="77" r="13" fill="var(--ink)"/>
+        <text x="300" y="82" text-anchor="middle" class="m" font-size="16" font-weight="800" fill="var(--surface)">×</text>
+
+        <!-- Box 2: SealKV 1.82x -->
+        <rect x="320" y="10" width="272" height="134" rx="12" fill="var(--surface)" stroke="var(--rule)" stroke-width="1.2"/>
+        <text x="336" y="33" class="t" font-size="12.5" font-weight="800">② 토큰당 KV 압축 (SealKV)</text>
+        <text x="336" y="50" class="sub" font-size="11">FP8 KV → 4-bit SealKV (-45.0%)</text>
+        <rect x="336" y="64" width="240" height="15" rx="3" fill="#3B82F6"/>
+        <text x="570" y="75.5" text-anchor="end" class="m" font-size="10" font-weight="700" fill="#fff">6,854 B/tok</text>
+        <rect x="336" y="84" width="240" height="15" rx="3" fill="var(--green-soft)" stroke="var(--green-bd)" stroke-dasharray="4,2"/>
+        <rect x="336" y="84" width="132" height="15" rx="3" fill="#10B981"/>
+        <text x="462" y="95.5" text-anchor="end" class="m" font-size="10" font-weight="700" fill="#fff">3,772 B</text>
+        <text x="522" y="95.5" text-anchor="middle" class="m" font-size="10" font-weight="800" fill="var(--green)">-45%</text>
+        <text x="336" y="124" class="m" font-size="12.5" font-weight="800">6,854 → 3,772 B</text>
+        <rect x="518" y="108" width="58" height="24" rx="7" fill="var(--green-soft)" stroke="var(--green-bd)"/>
+        <text x="547" y="124.5" text-anchor="middle" class="m" font-size="13.5" font-weight="800" fill="var(--green)">1.82×</text>
+
+        <!-- = sign -->
+        <circle cx="612" cy="77" r="13" fill="var(--ink)"/>
+        <text x="612" y="82" text-anchor="middle" class="m" font-size="16" font-weight="800" fill="var(--surface)">=</text>
+
+        <!-- Box 3: Total 3.0x -->
+        <rect x="632" y="10" width="280" height="134" rx="12" fill="var(--green-soft)" stroke="var(--green)" stroke-width="1.6"/>
+        <text x="648" y="33" class="t" font-size="12.5" font-weight="800" fill="var(--green)">③ 1노드 SGLang KV Pool</text>
+        <rect x="844" y="18" width="56" height="24" rx="7" fill="var(--green)"/>
+        <text x="872" y="34.5" text-anchor="middle" class="m" font-size="13.5" font-weight="800" fill="#fff">3.0×</text>
+        <text x="648" y="52" class="sub" font-size="11">750B · 8×B200 (TP=8, 26 Full-MSA)</text>
+        <rect x="648" y="66" width="76" height="15" rx="3" fill="#3B82F6"/>
+        <text x="730" y="77.5" class="m" font-size="10.8" font-weight="700" fill="var(--blue)">8.52M (1.0×)</text>
+        <rect x="648" y="86" width="248" height="16" rx="3" fill="#059669"/>
+        <text x="656" y="98" class="m" font-size="10.8" font-weight="800" fill="#fff">25.45M tokens (2.99×)</text>
+        <text x="648" y="126" class="t" font-size="11.8" font-weight="700">160K 동시 롤아웃: <tspan class="m" fill="var(--green)">~52 → ~155개</tspan></text>
+      </svg>
+    </div>
+
+    <div class="grid-2">
+      <div class="decision yes">
+        <h3>✅ 도입 권장 — KV 캐시 병목 RL</h3>
+        <ul>
+          <li><strong>대상:</strong> 장문 멀티턴·에이전트·Terminal-Bench(512K) 등 <strong>KV 캐시 용량이 동시 롤아웃 수를 제한하는 RL</strong>.</li>
+          <li><strong>이득:</strong> KV Pool <strong>3.0배 확대</strong>(21L KV 공유 동시 적용 시 31.3M)로 프리엠션(recompute) 감소 및 동시성·처리량 개선이 확실.</li>
+          <li><strong>권장 레시피:</strong> <code>NVFP4 + Anchored Δ-SR + SealKV</code> (별도 QAD 생략 가능).</li>
+        </ul>
+      </div>
+      <div class="decision no">
+        <h3>➖ 기존 유지 권장 — Reasoning / Chat RL</h3>
+        <ul>
+          <li><strong>대상:</strong> 일반 추론(Reasoning)·대화(Chat) RL처럼 <strong>KV 캐시가 주 병목이 아닌 워크로드</strong>.</li>
+          <li><strong>이유:</strong> 30B 수학 RL 실측에서도 스텝 시간이 MXFP8(<code>9.7~10.2분</code>) 대비 NVFP4+Δ-SR(<code>11.0~11.5분</code>)로 QDQ·동기화 오버헤드가 소폭 존재.</li>
+          <li><strong>결론:</strong> 굳이 FP4 전환 없이 기존 <code>MXFP8 + FP8 KV</code>를 유지하는 편이 단순하고 효율적.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 4: PTQ DIRECT & BF16 LAYER PRESERVATION -->
+  <section class="card" id="ptq">
+    <div class="sec-head">
+      <h2><span class="num-badge amber">04</span> QAD 없이 PTQ 직행 &amp; 초기 Degen 대응</h2>
+      <span class="pill p-amber">PTQ 직행 OK · 소수 레이어 BF16 보존</span>
+    </div>
+    <p class="sec-sub">
+      당초 QAD 선행 학습이 필수일 것으로 예상했으나, <strong>원본 BF16 → PTQ 직행</strong>으로도 50스텝 후 마스터 성능이
+      <code>math_sprint3 82.34%</code>(endless <code>0.00%</code>) · <code>HLE-D Math 49.54%</code>로 MXFP8과 동등 이상이었습니다.
+    </p>
+
+    <!-- SVG 3: 50-Step Train Reward Trajectory -->
+    <div class="fig-box">
+      <svg viewBox="0 0 785 230" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="50스텝 학습 보상 추이 비교 (5-step 이동평균)">
+        <text x="52" y="15" class="t" font-size="11.8" font-weight="800">50스텝 학습 보상(Train Reward) 추이 — 5-step 이동평균 (실선) &amp; 원시 스텝 (연한 선)</text>
+        <!-- Horizontal grid lines -->
+        <g stroke="var(--rule)" stroke-width="1">
+          <line x1="52" y1="31.2" x2="585" y2="31.2" stroke-dasharray="3,3"/>
+          <line x1="52" y1="76.9" x2="585" y2="76.9" stroke-dasharray="3,3"/>
+          <line x1="52" y1="122.7" x2="585" y2="122.7" stroke-dasharray="3,3"/>
+          <line x1="52" y1="168.5" x2="585" y2="168.5" stroke-dasharray="3,3"/>
+          <line x1="52" y1="196" x2="585" y2="196"/>
+        </g>
+        <text x="45" y="34.7" text-anchor="end" class="m" font-size="10" fill="var(--subtle)">0.70</text>
+        <text x="45" y="80.4" text-anchor="end" class="m" font-size="10" fill="var(--subtle)">0.65</text>
+        <text x="45" y="126.2" text-anchor="end" class="m" font-size="10" fill="var(--subtle)">0.60</text>
+        <text x="45" y="172.0" text-anchor="end" class="m" font-size="10" fill="var(--subtle)">0.55</text>
+        <!-- X ticks -->
+        <text x="52.0" y="213" text-anchor="middle" class="m" font-size="10" fill="var(--subtle)">s1</text>
+        <text x="149.9" y="213" text-anchor="middle" class="m" font-size="10" fill="var(--subtle)">s10</text>
+        <text x="258.7" y="213" text-anchor="middle" class="m" font-size="10" fill="var(--subtle)">s20</text>
+        <text x="367.4" y="213" text-anchor="middle" class="m" font-size="10" fill="var(--subtle)">s30</text>
+        <text x="476.2" y="213" text-anchor="middle" class="m" font-size="10" fill="var(--subtle)">s40</text>
+        <text x="585.0" y="213" text-anchor="middle" class="m" font-size="10" fill="var(--subtle)">s50</text>
+
+        <!-- Faint raw paths -->
+        <path d="M52.0,60.5 L62.9,90.9 L73.8,87.3 L84.6,77.5 L95.5,77.5 L106.4,100.7 L117.3,119.5 L128.1,56.0 L139.0,58.7 L149.9,92.7 L160.8,154.4 L171.7,53.3 L182.5,85.5 L193.4,115.9 L204.3,100.7 L215.2,63.2 L226.0,65.0 L236.9,108.8 L247.8,61.4 L258.7,76.6 L269.6,80.2 L280.4,117.7 L291.3,83.7 L302.2,76.6 L313.1,87.3 L323.9,103.4 L334.8,101.6 L345.7,65.9 L356.6,51.5 L367.4,95.4 L378.3,59.6 L389.2,64.1 L400.1,153.5 L411.0,66.8 L421.8,91.8 L432.7,30.1 L443.6,34.6 L454.5,115.0 L465.3,67.6 L476.2,65.0 L487.1,45.3 L498.0,48.9 L508.9,27.4 L519.7,67.6 L530.6,79.3 L541.5,82.0 L552.4,30.1 L563.2,48.9 L574.1,67.6 L585.0,61.4" fill="none" stroke="#2563EB" stroke-opacity="0.16" stroke-width="1.1"/>
+        <path d="M52.0,109.7 L62.9,121.3 L73.8,112.4 L84.6,74.8 L95.5,104.3 L106.4,124.9 L117.3,126.7 L128.1,117.7 L139.0,84.6 L149.9,118.6 L160.8,173.2 L171.7,85.5 L182.5,102.5 L193.4,135.6 L204.3,104.3 L215.2,112.4 L226.0,80.2 L236.9,144.6 L247.8,86.4 L258.7,103.4 L269.6,102.5 L280.4,134.7 L291.3,110.6 L302.2,109.7 L313.1,97.2 L323.9,114.2 L334.8,128.5 L345.7,90.0 L356.6,91.8 L367.4,87.3 L378.3,78.4 L389.2,73.9 L400.1,123.1 L411.0,62.3 L421.8,112.4 L432.7,78.4 L443.6,65.9 L454.5,125.8 L465.3,80.2 L476.2,80.2 L487.1,88.2 L498.0,94.5 L508.9,57.8 L519.7,119.5 L530.6,93.6 L541.5,82.8 L552.4,52.4 L563.2,73.0 L574.1,99.8 L585.0,86.4" fill="none" stroke="#7C3AED" stroke-opacity="0.16" stroke-width="1.1"/>
+        <path d="M52.0,99.8 L62.9,158.9 L73.8,132.9 L84.6,114.2 L95.5,177.6 L106.4,137.4 L117.3,160.7 L128.1,102.5 L139.0,114.2 L149.9,141.0 L160.8,196.4 L171.7,112.4 L182.5,125.8 L193.4,158.9 L204.3,134.7 L215.2,141.9 L226.0,120.4 L236.9,146.3 L247.8,116.8 L258.7,127.6 L269.6,122.2 L280.4,160.7 L291.3,128.5 L302.2,125.8 L313.1,129.4 L323.9,151.7 L334.8,166.9 L345.7,113.3 L356.6,67.6 L367.4,114.2 L378.3,97.2 L389.2,107.0 L400.1,140.1 L411.0,107.9 L421.8,111.5 L432.7,80.2 L443.6,98.9 L454.5,149.0 L465.3,120.4 L476.2,114.2 L487.1,88.2 L498.0,107.0 L508.9,77.5 L519.7,126.7 L530.6,122.2 L541.5,114.2 L552.4,62.3 L563.2,73.9 L574.1,116.8 L585.0,121.3" fill="none" stroke="#059669" stroke-opacity="0.16" stroke-width="1.1"/>
+
+        <!-- Smoothed 5-step MA paths -->
+        <!-- MXFP8 (orig) -->
+        <path d="M52.0,79.6 L62.9,79.0 L73.8,78.7 L84.6,86.8 L95.5,92.5 L106.4,86.2 L117.3,82.5 L128.1,85.5 L139.0,96.3 L149.9,83.0 L160.8,88.9 L171.7,100.4 L182.5,102.0 L193.4,83.7 L204.3,86.1 L215.2,90.7 L226.0,79.8 L236.9,75.0 L247.8,78.4 L258.7,88.9 L269.6,83.9 L280.4,87.0 L291.3,89.1 L302.2,93.8 L313.1,90.5 L323.9,87.0 L334.8,82.0 L345.7,83.6 L356.6,74.8 L367.4,67.3 L378.3,84.8 L389.2,87.9 L400.1,87.1 L411.0,81.2 L421.8,75.3 L432.7,67.6 L443.6,67.8 L454.5,62.5 L465.3,65.5 L476.2,68.4 L487.1,50.8 L498.0,50.8 L508.9,53.7 L519.7,61.0 L530.6,57.3 L541.5,61.6 L552.4,61.6 L563.2,58.0 L574.1,52.0 L585.0,59.3" fill="none" stroke="#2563EB" stroke-width="2.4" stroke-linejoin="round"/>
+        <!-- NVFP4 + Delta-SR (QAD) -->
+        <path d="M52.0,114.4 L62.9,104.5 L73.8,104.5 L84.6,107.5 L95.5,108.6 L106.4,109.7 L117.3,111.6 L128.1,114.5 L139.0,124.2 L149.9,115.9 L160.8,112.9 L171.7,123.1 L182.5,120.2 L193.4,108.1 L204.3,107.0 L215.2,115.4 L226.0,105.6 L236.9,105.4 L247.8,103.4 L258.7,114.3 L269.6,107.5 L280.4,112.2 L291.3,110.9 L302.2,113.3 L313.1,112.0 L323.9,107.9 L334.8,104.3 L345.7,102.3 L356.6,95.2 L367.4,84.3 L378.3,90.9 L389.2,85.0 L400.1,90.0 L411.0,90.0 L421.8,88.4 L432.7,88.9 L443.6,92.5 L454.5,86.1 L465.3,88.0 L476.2,93.8 L487.1,80.2 L498.0,88.0 L508.9,90.7 L519.7,89.6 L530.6,81.2 L541.5,84.3 L552.4,80.3 L563.2,78.9 L574.1,77.9 L585.0,86.4" fill="none" stroke="#7C3AED" stroke-width="2.5" stroke-linejoin="round"/>
+        <!-- NVFP4 + Delta-SR (PTQ 직행) -->
+        <path d="M52.0,130.5 L62.9,126.4 L73.8,136.7 L84.6,144.2 L95.5,144.6 L106.4,138.5 L117.3,138.5 L128.1,131.1 L139.0,142.9 L149.9,133.3 L160.8,137.9 L171.7,146.9 L182.5,145.6 L193.4,134.7 L204.3,136.3 L215.2,140.4 L226.0,132.0 L236.9,130.6 L247.8,126.7 L258.7,134.7 L269.6,131.1 L280.4,132.9 L291.3,133.3 L302.2,139.2 L313.1,140.4 L323.9,137.4 L334.8,125.8 L345.7,122.7 L356.6,111.8 L367.4,99.8 L378.3,105.2 L389.2,113.3 L400.1,112.7 L411.0,109.3 L421.8,107.7 L432.7,109.5 L443.6,112.0 L454.5,112.5 L465.3,114.2 L476.2,115.8 L487.1,101.5 L498.0,102.7 L508.9,104.3 L519.7,109.5 L530.6,100.6 L541.5,99.8 L552.4,97.9 L563.2,97.7 L574.1,93.6 L585.0,104.0" fill="none" stroke="#059669" stroke-width="2.5" stroke-linejoin="round"/>
+        <!-- Std SR (stopped s12) -->
+        <path d="M52.0,133.2 L62.9,125.1 L73.8,132.8 L84.6,139.0 L95.5,148.1 L106.4,139.6 L117.3,139.2 L128.1,134.9 L139.0,142.1 L149.9,122.9 L160.8,128.0 L171.7,137.7" fill="none" stroke="#DC2626" stroke-width="2.1" stroke-dasharray="5,3"/>
+        <circle cx="171.7" cy="137.7" r="3.6" fill="#DC2626"/>
+        <text x="178" y="154" class="t" font-size="10.3" font-weight="700" fill="var(--red)">표준 SR (s12 중단)</text>
+
+        <!-- Right-side Legend / End Labels -->
+        <circle cx="585.0" cy="59.3" r="3.5" fill="#2563EB"/>
+        <text x="595" y="57" class="t" font-size="11" font-weight="700" fill="var(--blue)">MXFP8 + FP8 KV</text>
+        <text x="595" y="70" class="m" font-size="10" fill="var(--muted)">기울기 +0.037 / 50st</text>
+
+        <circle cx="585.0" cy="86.4" r="3.5" fill="#7C3AED"/>
+        <text x="595" y="88" class="t" font-size="11" font-weight="700" fill="var(--purple)">NVFP4 + Δ-SR (QAD)</text>
+        <text x="595" y="101" class="m" font-size="10" fill="var(--muted)">기울기 +0.042 / 50st</text>
+
+        <circle cx="585.0" cy="104.0" r="3.5" fill="#059669"/>
+        <line x1="588" y1="106" x2="594" y2="115" stroke="#059669" stroke-width="1.2"/>
+        <text x="597" y="120" class="t" font-size="11" font-weight="800" fill="var(--green)">NVFP4 + Δ-SR (PTQ 직행)</text>
+        <text x="597" y="133" class="m" font-size="10" font-weight="700" fill="var(--green)">기울기 +0.050 / 50st (최고)</text>
+      </svg>
+    </div>
+
+    <div class="grid-2">
+      <div class="mini-card warn">
+        <h3>관측된 초기 이슈 (PTQ 직행 시)</h3>
+        <p>
+          초기 양자화 오차(PTQ <code>s0</code> endless <code>0.41%</code> vs BF16 <code>0.07%</code>) 때문에
+          초반에 출력 퇴화(degeneration)가 소폭 늘어나 <strong>초기 train reward가 낮게 찍힘</strong>
+          (<code>s1..10</code> 평균 <code>0.588</code> vs MXFP8 <code>0.644</code>).
+        </p>
+      </div>
+      <div class="mini-card" style="background:var(--green-soft);border-color:var(--green-bd)">
+        <h3>확인된 대응책 (소수 레이어 BF16 보존)</h3>
+        <p>
+          RL 진행 중 가파른 기울기(<code>+0.050/50st</code>)로 자체 회복될 뿐 아니라,
+          <strong>소수 민감 레이어만 BF16으로 보존</strong>(기본 <code>shared expert · attention · 앞 2 / 뒤 1층</code> 포함)해도
+          초기 quant error·degen 이슈를 충분히 억제할 수 있음을 확인.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 5: NEXT STEPS & GLOSSARY -->
+  <section class="card" id="next">
+    <div class="sec-head">
+      <h2><span class="num-badge blue">05</span> 남은 검증 계획 &amp; 핵심 용어표</h2>
+      <span class="pill p-blue">이번 주 목–금 완료 → FP4 RL 검증 마무리</span>
+    </div>
+
+    <div class="next-grid">
+      <div class="next-item">
+        <div class="step-dot">1</div>
+        <div>
+          <h3>Terminal-Bench (TB) 512K RL 세팅 검증</h3>
+          <p>공유받은 실제 KV 병목 워크로드(TB 512K RL)에서 <code>MXFP8 + FP8 KV</code> vs <code>NVFP4 + Anchored Δ-SR + SealKV</code> 학습 궤적·처리량 대조 (진행 중).</p>
+        </div>
+      </div>
+      <div class="next-item">
+        <div class="step-dot">2</div>
+        <div>
+          <h3>750B 스케일 간단 검증</h3>
+          <p>30B에서 확정한 레시피(<code>NVFP4 + Anchored Δ-SR + SealKV</code> + 소수 층 BF16 보존)가 750B에서도 안정적으로 동작하는지 간단히 검증 후 <strong>FP4 RL 검증 마무리</strong>.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="gloss">
+      <div class="g-box"><b>NVFP4 (W4A4)</b><span>1×16 블록 스케일 기반 4-bit 부동소수점 포맷. B200 Tensor Core에서 네이티브 가속.</span></div>
+      <div class="g-box"><b>SealKV (k4v4 + idx K4)</b><span>장문 KV 캐시와 MSA 인덱서 키를 4-bit로 압축해 토큰당 메모리 사용량을 45% 절감.</span></div>
+      <div class="g-box"><b>Anchored Delta-SR</b><span>t=0 눈금 q₀를 고정하고 RL 변화량(w_t−w₀)에만 고정 시드 확률적 반올림을 적용하는 기법.</span></div>
+      <div class="g-box"><b>PTQ vs QAD</b><span>PTQ는 별도 학습 없이 바로 양자화 출발, QAD는 양자화 오차를 미리 보정(증류)한 뒤 출발.</span></div>
+      <div class="g-box"><b>Config A vs Config C</b><span>Config A는 MXFP8 학습 + NVFP4 생성, Config C는 학습(QDQ STE)·생성 모두 NVFP4 일치.</span></div>
+      <div class="g-box"><b>k3_kl / ESS</b><span>Actor–Rollout 간 확률 분포 불일치 지표. k3_kl은 낮을수록, ESS는 1에 가까울수록 안정.</span></div>
+    </div>
+  </section>
+
+  <footer>EXAONE K3 · NVFP4 + SealKV RL 팀 공유 요약서 · 2026-12-30</footer>
+</div>
+
+<script>
+function toggleTheme(){
+  const r = document.documentElement;
+  const cur = r.getAttribute("data-theme");
+  const isDark = cur ? cur === "dark" : window.matchMedia("(prefers-color-scheme:dark)").matches;
+  r.setAttribute("data-theme", isDark ? "light" : "dark");
+}
+</script>
+</body>
+</html>

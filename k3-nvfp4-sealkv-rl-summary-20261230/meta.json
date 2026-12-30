@@ -1,0 +1,10 @@
+{
+  "slug": "k3-nvfp4-sealkv-rl-summary-20261230",
+  "title": "NVFP4 + SealKV RL 검증 핵심 요약 (팀 공유용)",
+  "summary": "MXFP8+FP8 KV 대비 NVFP4+Anchored Delta-SR+SealKV 30B 50-step 대조 검증 요약: 유의미한 성능 저하 없음(math_sprint3 82.45% / HLE-D Math 50.54%), KV 병목 RL은 KV Pool 3.0× 이득(Reasoning·Chat RL은 MXFP8 유지 권장), QAD 없이 PTQ 직행 OK + 소수 레이어 BF16 보존으로 초기 degen 완화 확인, 잔여 검증(TB 512K RL · 750B 간단 검증) 목–금 마무리 예정.",
+  "source": "local",
+  "category": "RL / NVFP4 + SealKV",
+  "date": "2026-12-30",
+  "updated_at": "2026-12-30T11:45:00+09:00",
+  "icon": "🧪"
+}
