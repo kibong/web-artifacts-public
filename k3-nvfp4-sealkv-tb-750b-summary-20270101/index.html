@@ -256,8 +256,8 @@ footer{text-align:center; font-size:12px; color:var(--subtle); margin-top:20px}
     <div class="verdict-grid">
       <div class="vcard" style="--vc:var(--purple)">
         <div class="vtag">결론 1 · 30B TB 512K RL 40-Step 완주</div>
-        <h3>NVFP4 (QAD) — TB 4.1 s30 <code>27.45%</code> · TB-Sci s30 <code>14.16%</code></h3>
-        <p><code>MXFP8 + FP8 KV</code> · <code>R012 공식 기준선</code> 대비 동등 이상. <strong>TB 4.1 Target-51 <code>s30 27.45%</code>(28/102 완주)</strong>로 R012 s30(<code>25.49%</code>) 상회, <strong>TB-Science s30 <code>14.16%</code></strong>로 R012 s30(<code>9.40%</code>) 상회. <code>s40</code> 평가 진행 중(T51 <code>26.92%</code> vs MXFP8 <code>21.43%</code>).</p>
+        <h3>NVFP4 (QAD) — TB 4.1 s30 <code>27.45%</code> · s40 <code>23.91%</code> (MXFP8 동등)</h3>
+        <p><code>MXFP8 + FP8 KV</code> · <code>R012 공식 기준선</code> 대비 동등 이상. <strong>TB 4.1 Target-51 <code>s30 27.45%</code>(28/102 완주)</strong>로 R012 s30(<code>25.49%</code>) 상회, <strong>TB-Science s30 <code>13.79%</code></strong>로 R012 s30(<code>9.40%</code>) 상회. <code>s40</code>(92~95/102 채점)에서도 <strong>T51 <code>23.91%</code> vs MXFP8 <code>24.21%</code></strong> · <strong>TBS <code>10.14%</code> vs <code>10.53%</code></strong>로 완전 동률.</p>
       </div>
       <div class="vcard" style="--vc:var(--green)">
         <div class="vtag">결론 2 · 750B 장문 KV-Wall 실측 속도 이득</div>
@@ -334,29 +334,29 @@ footer{text-align:center; font-size:12px; color:var(--subtle); margin-top:20px}
         <text x="432" y="65" text-anchor="end" class="m" font-size="10.2" font-weight="700" fill="var(--subtle)">31.4%</text>
 
         <!-- MXFP8 T51 -->
-        <path d="M56.0,200.5 L151.0,196.7 L246.0,175.5 L341.0,210.2 L436.0,154.6" fill="none" stroke="#2563EB" stroke-width="2.6" stroke-linejoin="round"/>
+        <path d="M56.0,200.5 L151.0,196.7 L246.0,175.5 L341.0,216.6 L436.0,132.3" fill="none" stroke="#2563EB" stroke-width="2.6" stroke-linejoin="round"/>
         <circle cx="56.0" cy="200.5" r="4" fill="#2563EB"/>
         <circle cx="151.0" cy="196.7" r="4" fill="#2563EB"/>
         <circle cx="246.0" cy="175.5" r="4" fill="#2563EB"/>
-        <circle cx="341.0" cy="210.2" r="4.5" fill="var(--surface)" stroke="#2563EB" stroke-width="2.4"/>
-        <circle cx="436.0" cy="154.6" r="4.5" fill="var(--surface)" stroke="#2563EB" stroke-width="2.4"/>
+        <circle cx="341.0" cy="216.6" r="4.5" fill="var(--surface)" stroke="#2563EB" stroke-width="2.4"/>
+        <circle cx="436.0" cy="132.3" r="4.5" fill="var(--surface)" stroke="#2563EB" stroke-width="2.4"/>
         <text x="151" y="186" text-anchor="middle" class="m" font-size="10" font-weight="700" fill="var(--blue)">16.2%</text>
         <text x="246" y="192" text-anchor="middle" class="m" font-size="10" font-weight="700" fill="var(--blue)">18.8%</text>
-        <text x="341" y="227" text-anchor="middle" class="m" font-size="10" font-weight="700" fill="var(--blue)">14.5%*</text>
-        <text x="434" y="172" text-anchor="end" class="m" font-size="10.2" font-weight="700" fill="var(--blue)">21.4%*</text>
+        <text x="341" y="233" text-anchor="middle" class="m" font-size="10" font-weight="700" fill="var(--blue)">13.7%*</text>
+        <text x="434" y="122" text-anchor="end" class="m" font-size="10.2" font-weight="700" fill="var(--blue)">24.2%*</text>
 
         <!-- NVFP4 QAD T51 -->
-        <path d="M56.0,199.3 L151.0,214.0 L246.0,172.5 L341.0,106.4 L436.0,110.6" fill="none" stroke="#7C3AED" stroke-width="3.0" stroke-linejoin="round"/>
+        <path d="M56.0,199.3 L151.0,214.0 L246.0,172.5 L341.0,106.4 L436.0,134.7" fill="none" stroke="#7C3AED" stroke-width="3.0" stroke-linejoin="round"/>
         <circle cx="56.0" cy="199.3" r="4.4" fill="#7C3AED"/>
         <circle cx="151.0" cy="214.0" r="4.4" fill="#7C3AED"/>
         <circle cx="246.0" cy="172.5" r="4.4" fill="#7C3AED"/>
         <circle cx="341.0" cy="106.4" r="5.0" fill="#7C3AED"/>
-        <circle cx="436.0" cy="110.6" r="4.8" fill="var(--surface)" stroke="#7C3AED" stroke-width="2.6"/>
+        <circle cx="436.0" cy="134.7" r="4.8" fill="var(--surface)" stroke="#7C3AED" stroke-width="2.6"/>
         <text x="64" y="191" class="m" font-size="9.8" font-weight="700" fill="var(--purple)">15.8%</text>
         <text x="151" y="232" text-anchor="middle" class="m" font-size="10" font-weight="700" fill="var(--purple)">14.0%</text>
         <text x="253" y="166" class="m" font-size="10" font-weight="800" fill="var(--purple)">19.2%</text>
         <text x="341" y="95" text-anchor="middle" class="m" font-size="11" font-weight="800" fill="var(--purple)">27.5% ★</text>
-        <text x="434" y="128" text-anchor="end" class="m" font-size="10.5" font-weight="800" fill="var(--purple)">26.9%*</text>
+        <text x="434" y="152" text-anchor="end" class="m" font-size="10.5" font-weight="800" fill="var(--purple)">23.9%*</text>
 
         <!-- Vertical divider -->
         <line x1="484" y1="14" x2="484" y2="270" stroke="var(--rule)" stroke-width="1.2"/>
@@ -398,25 +398,25 @@ footer{text-align:center; font-size:12px; color:var(--subtle); margin-top:20px}
 
         <!-- MXFP8 TBS -->
         <path d="M536.0,194.7 L726.0,100.7" fill="none" stroke="#2563EB" stroke-width="2.0" stroke-dasharray="3,3" stroke-opacity="0.65"/>
-        <path d="M726.0,100.7 L821.0,113.9 L916.0,138.9" fill="none" stroke="#2563EB" stroke-width="2.6" stroke-linejoin="round"/>
+        <path d="M726.0,100.7 L821.0,143.4 L916.0,140.7" fill="none" stroke="#2563EB" stroke-width="2.6" stroke-linejoin="round"/>
         <circle cx="536.0" cy="194.7" r="4" fill="#2563EB"/>
         <circle cx="726.0" cy="100.7" r="4.2" fill="#2563EB"/>
-        <circle cx="821.0" cy="113.9" r="4.5" fill="var(--surface)" stroke="#2563EB" stroke-width="2.4"/>
-        <circle cx="916.0" cy="138.9" r="4.5" fill="var(--surface)" stroke="#2563EB" stroke-width="2.4"/>
+        <circle cx="821.0" cy="143.4" r="4.5" fill="var(--surface)" stroke="#2563EB" stroke-width="2.4"/>
+        <circle cx="916.0" cy="140.7" r="4.5" fill="var(--surface)" stroke="#2563EB" stroke-width="2.4"/>
         <text x="726" y="117" text-anchor="middle" class="m" font-size="10" font-weight="700" fill="var(--blue)">14.5%</text>
-        <text x="821" y="131" text-anchor="middle" class="m" font-size="10" font-weight="700" fill="var(--blue)">13.2%*</text>
-        <text x="914" y="129" text-anchor="end" class="m" font-size="10.2" font-weight="700" fill="var(--blue)">10.7%*</text>
+        <text x="821" y="134" text-anchor="middle" class="m" font-size="10" font-weight="700" fill="var(--blue)">10.3%*</text>
+        <text x="914" y="130" text-anchor="end" class="m" font-size="10.2" font-weight="700" fill="var(--blue)">10.5%*</text>
 
         <!-- NVFP4 QAD TBS -->
-        <path d="M726.0,140.7 L821.0,104.4 L916.0,160.9" fill="none" stroke="#7C3AED" stroke-width="3.0" stroke-linejoin="round"/>
+        <path d="M726.0,140.7 L821.0,108.1 L916.0,144.6" fill="none" stroke="#7C3AED" stroke-width="3.0" stroke-linejoin="round"/>
         <circle cx="726.0" cy="140.7" r="4.4" fill="#7C3AED"/>
-        <circle cx="821.0" cy="104.4" r="5.0" fill="#7C3AED"/>
-        <circle cx="916.0" cy="160.9" r="4.8" fill="var(--surface)" stroke="#7C3AED" stroke-width="2.6"/>
+        <circle cx="821.0" cy="108.1" r="5.0" fill="#7C3AED"/>
+        <circle cx="916.0" cy="144.6" r="4.8" fill="var(--surface)" stroke="#7C3AED" stroke-width="2.6"/>
         <text x="726" y="157" text-anchor="middle" class="m" font-size="10" font-weight="800" fill="var(--purple)">10.5%</text>
-        <text x="821" y="93" text-anchor="middle" class="m" font-size="10.6" font-weight="800" fill="var(--purple)">14.2% ★</text>
-        <text x="914" y="177" text-anchor="end" class="m" font-size="10.2" font-weight="800" fill="var(--purple)">8.5%*</text>
+        <text x="821" y="97" text-anchor="middle" class="m" font-size="10.6" font-weight="800" fill="var(--purple)">13.8% ★</text>
+        <text x="914" y="162" text-anchor="end" class="m" font-size="10.2" font-weight="800" fill="var(--purple)">10.1%*</text>
       </svg>
-      <div class="fig-cap">2027-01-01 09:40 KST 스냅샷 · 실선 채운 점(●) = 완주, 속빈 점(○, *) = 평가 진행 중(<code>pend=0</code>, MXFP8 s30 130/219 · s40 142/219, NVFP4 s40 125/219).</div>
+      <div class="fig-cap">2027-01-01 10:40 KST 스냅샷 · 실선 채운 점(●) = 완주, 속빈 점(○, *) = 마무리 진행 중(<code>pend=0</code>, MXFP8 s30 174/219 · s40 173/219, NVFP4 s40 162/219; T51 90%+ 채점 완료).</div>
     </div>
 
     <!-- SVG 2: 40-step Training Reward & CJK Glitch (MXFP8 vs NVFP4 QAD only) -->
@@ -495,15 +495,15 @@ footer{text-align:center; font-size:12px; color:var(--subtle); margin-top:20px}
           </tr>
           <tr>
             <td><strong>MXFP8 + FP8 KV</strong> <span class="tag-mini tm-base">4N · s40 완주</span></td>
-            <td class="num">15.69 / 16.16 / 18.81 / 14.47* / 21.43*%</td>
-            <td class="num">5.13 / <strong>14.53</strong> / 13.21* / 10.71*%</td>
+            <td class="num">15.69 / 16.16 / 18.81 / 13.68* / 24.21*%</td>
+            <td class="num">5.13 / <strong>14.53</strong> / 10.26* / 10.53*%</td>
             <td class="num">44.15%</td>
             <td class="num">42.1분</td>
           </tr>
           <tr class="hl">
             <td><strong>NVFP4 + Δ-SR + SealKV (QAD)</strong> <span class="tag-mini tm-best">6N · s40 완주</span></td>
-            <td class="num">15.84 / 14.00 / 19.19 / <strong class="pos">27.45</strong> / <strong class="pos">26.92*%</strong></td>
-            <td class="num">— / 10.53 / <strong class="pos">14.16</strong> / 8.51*%</td>
+            <td class="num">15.84 / 14.00 / 19.19 / <strong class="pos">27.45</strong> / <strong>23.91*%</strong></td>
+            <td class="num">— / 10.53 / <strong class="pos">13.79</strong> / 10.14*%</td>
             <td class="num"><strong class="pos">44.78%</strong></td>
             <td class="num"><strong>38.7분</strong></td>
           </tr>
@@ -745,10 +745,10 @@ footer{text-align:center; font-size:12px; color:var(--subtle); margin-top:20px}
         </p>
       </div>
       <div class="mini-card ok">
-        <h3>750B <code>256K</code> Terminal-Bench RL 동작 검증 (진행 중)</h3>
+        <h3>750B <code>256K</code> Terminal-Bench RL 동작 실증 완료</h3>
         <p>
           동일 10N(<code>6T+4R</code>) Separated에 <code>WORKLOAD=tb</code>(<code>CTX=256K</code>, <code>BS=32 × N=8</code>, 멀티턴 session radix cache 활성화) 투입 결과,
-          레플리카당 <strong><code>23.90M</code> KV (합계 <code>95.61M</code>)</strong> · Step-0 NCCL sync <code>51.8s</code> 후 256개 에이전트 롤아웃 정상 동작 확인(<code>Traceback=0 · 401=0</code>).
+          레플리카당 <strong><code>23.90M</code> KV (합계 <code>95.61M</code>)</strong> · Step-0 NCCL sync <code>51.8s</code> 후 <strong><code>199</code>개 멀티턴 trial 완료 (<code>41</code>개 태스크 · <code>119/199</code> 통과 <code>mean_rew=0.598</code> · <code>Traceback=0 · 401=0 · OOM=0</code>)</strong> 확인.
         </p>
       </div>
     </div>
