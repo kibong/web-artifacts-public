@@ -1,0 +1,820 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="robots" content="noindex,nofollow" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>NVFP4 + SealKV RL 2차 검증 요약: 30B TB 512K &amp; 750B 스케일 (팀 공유용)</title>
+<style>
+:root{
+  --ground:#F5F7FB; --surface:#FFFFFF; --surface-2:#F8FAFC;
+  --ink:#111827; --muted:#4B5563; --subtle:#6B7280; --rule:#E2E8F0;
+  --blue:#2563EB; --blue-soft:#EFF6FF; --blue-bd:#BFDBFE;
+  --purple:#7C3AED; --purple-soft:#F5F3FF; --purple-bd:#DDD6FE;
+  --green:#059669; --green-soft:#ECFDF5; --green-bd:#A7F3D0;
+  --amber:#D97706; --amber-soft:#FFFBEB; --amber-bd:#FDE68A;
+  --red:#DC2626; --red-soft:#FEF2F2; --red-bd:#FECACA;
+  --inline-bg:#EEF2F7; --inline-ink:#0F172A;
+  --sans:"Pretendard","Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",system-ui,-apple-system,sans-serif;
+  --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --ground:#0B101B; --surface:#121927; --surface-2:#172033;
+    --ink:#E5ECF6; --muted:#9CA8BC; --subtle:#7D8AA0; --rule:#263247;
+    --blue:#60A5FA; --blue-soft:#172554; --blue-bd:#1E3A8A;
+    --purple:#A78BFA; --purple-soft:#261A47; --purple-bd:#4C1D95;
+    --green:#34D399; --green-soft:#0F2E23; --green-bd:#065F46;
+    --amber:#FBBF24; --amber-soft:#32240E; --amber-bd:#78350F;
+    --red:#F87171; --red-soft:#36151B; --red-bd:#7F1D1D;
+    --inline-bg:#1E293B; --inline-ink:#F1F5F9;
+  }
+}
+:root[data-theme="dark"]{
+  --ground:#0B101B; --surface:#121927; --surface-2:#172033;
+  --ink:#E5ECF6; --muted:#9CA8BC; --subtle:#7D8AA0; --rule:#263247;
+  --blue:#60A5FA; --blue-soft:#172554; --blue-bd:#1E3A8A;
+  --purple:#A78BFA; --purple-soft:#261A47; --purple-bd:#4C1D95;
+  --green:#34D399; --green-soft:#0F2E23; --green-bd:#065F46;
+  --amber:#FBBF24; --amber-soft:#32240E; --amber-bd:#78350F;
+  --red:#F87171; --red-soft:#36151B; --red-bd:#7F1D1D;
+  --inline-bg:#1E293B; --inline-ink:#F1F5F9;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0; background:var(--ground); color:var(--ink);
+  font-family:var(--sans); font-size:14.5px; line-height:1.65;
+  -webkit-font-smoothing:antialiased; padding:0 16px;
+}
+.wrap{max-width:1020px; margin:0 auto; padding:16px 0 72px}
+
+/* Sticky Topbar */
+.topbar{
+  position:sticky; top:0; z-index:40;
+  background:color-mix(in srgb,var(--ground) 90%,transparent);
+  backdrop-filter:blur(10px); border-bottom:1px solid var(--rule);
+  margin:0 -16px 20px; padding:9px 16px;
+}
+.topbar-in{
+  max-width:1020px; margin:0 auto;
+  display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;
+}
+.nav{display:flex; gap:4px; flex-wrap:wrap}
+.nav a{
+  text-decoration:none; color:var(--muted); font-size:12.5px; font-weight:600;
+  padding:4px 9px; border-radius:8px;
+}
+.nav a:hover{color:var(--blue); background:var(--blue-soft)}
+.theme-btn{
+  background:var(--surface); border:1px solid var(--rule); color:var(--ink);
+  font:inherit; font-size:12px; font-weight:600; padding:4px 10px; border-radius:8px; cursor:pointer;
+}
+.theme-btn:hover{border-color:var(--blue); color:var(--blue)}
+
+/* Hero */
+.hero{
+  background:var(--surface); border:1px solid var(--rule); border-radius:18px;
+  padding:26px 28px 24px; margin-bottom:18px;
+  box-shadow:0 6px 24px rgba(15,23,42,.05);
+}
+.eyebrow{display:flex; gap:7px; flex-wrap:wrap; margin-bottom:10px}
+.pill{
+  display:inline-flex; align-items:center; gap:5px;
+  padding:2.5px 9px; border-radius:999px; font-size:11.5px; font-weight:700;
+}
+.p-purple{background:var(--purple-soft); color:var(--purple); border:1px solid var(--purple-bd)}
+.p-green{background:var(--green-soft); color:var(--green); border:1px solid var(--green-bd)}
+.p-blue{background:var(--blue-soft); color:var(--blue); border:1px solid var(--blue-bd)}
+.p-amber{background:var(--amber-soft); color:var(--amber); border:1px solid var(--amber-bd)}
+.p-red{background:var(--red-soft); color:var(--red); border:1px solid var(--red-bd)}
+.hero h1{margin:0 0 8px; font-size:clamp(22px,3vw,28px); line-height:1.28; letter-spacing:-.02em}
+.hero .lead{margin:0; color:var(--muted); font-size:14.5px; max-width:880px}
+.hero .lead a{color:var(--blue); text-decoration:none; font-weight:600}
+.hero .lead a:hover{text-decoration:underline}
+
+/* 4-point Executive Verdict Grid */
+.verdict-grid{
+  display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:11px; margin-top:18px;
+}
+@media(max-width:720px){.verdict-grid{grid-template-columns:1fr}}
+.vcard{
+  background:var(--surface-2); border:1px solid var(--rule); border-left:4px solid var(--vc,var(--purple));
+  border-radius:12px; padding:13px 15px;
+}
+.vcard .vtag{
+  font-size:11px; font-weight:800; letter-spacing:.02em; color:var(--vc,var(--purple));
+  text-transform:uppercase; margin-bottom:3px;
+}
+.vcard h3{margin:0 0 4px; font-size:15px; line-height:1.35}
+.vcard p{margin:0; font-size:13px; color:var(--muted); line-height:1.52}
+.vcard strong{color:var(--ink)}
+
+/* Sections */
+section.card{
+  background:var(--surface); border:1px solid var(--rule); border-radius:16px;
+  padding:22px 24px; margin-bottom:16px; scroll-margin-top:58px;
+}
+.sec-head{
+  display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;
+  padding-bottom:10px; margin-bottom:14px; border-bottom:1px solid var(--rule);
+}
+.sec-head h2{margin:0; font-size:18px; display:flex; align-items:center; gap:8px; letter-spacing:-.01em}
+.num-badge{
+  font-family:var(--mono); font-size:11.5px; font-weight:800;
+  padding:2px 8px; border-radius:7px; background:var(--purple-soft); color:var(--purple);
+}
+.num-badge.green{background:var(--green-soft); color:var(--green)}
+.num-badge.blue{background:var(--blue-soft); color:var(--blue)}
+.num-badge.amber{background:var(--amber-soft); color:var(--amber)}
+.num-badge.red{background:var(--red-soft); color:var(--red)}
+.sec-sub{margin:0 0 14px; font-size:13.4px; color:var(--muted)}
+
+/* Charts & Figures */
+.fig-box{
+  background:var(--surface-2); border:1px solid var(--rule); border-radius:12px;
+  padding:14px; margin-bottom:14px; overflow-x:auto;
+}
+.fig-box svg{width:100%; height:auto; display:block; fill:var(--ink)}
+.fig-box svg .t{font-family:var(--sans)}
+.fig-box svg .m{font-family:var(--mono)}
+.fig-box svg .sub{font-family:var(--sans); fill:var(--muted)}
+.fig-cap{font-size:11.8px; color:var(--subtle); margin-top:6px; text-align:center}
+
+/* Tables */
+.tbl-wrap{overflow-x:auto; border:1px solid var(--rule); border-radius:11px; margin:10px 0 8px}
+table{width:100%; border-collapse:collapse; font-size:12.8px}
+th,td{padding:8px 10px; border-bottom:1px solid var(--rule); text-align:left; vertical-align:middle}
+th{background:var(--surface-2); font-size:11.8px; font-weight:700; color:var(--muted); white-space:nowrap}
+tr:last-child td{border-bottom:none}
+td.num,th.num{text-align:right; font-family:var(--mono); font-variant-numeric:tabular-nums; white-space:nowrap}
+tr.hl{background:color-mix(in srgb,var(--purple-soft) 68%,var(--surface))}
+tr.hl-green{background:color-mix(in srgb,var(--green-soft) 68%,var(--surface))}
+tr.hl-red{background:color-mix(in srgb,var(--red-soft) 62%,var(--surface))}
+tr.sep td{background:var(--surface-2); font-size:11.6px; font-weight:800; color:var(--muted); padding:6px 10px}
+.pos{color:var(--green); font-weight:700}
+.neg{color:var(--red); font-weight:700}
+.tag-mini{
+  display:inline-block; padding:1px 6px; border-radius:999px;
+  font-size:10.5px; font-weight:700; margin-left:4px; vertical-align:middle;
+}
+.tm-best{background:var(--purple-soft); color:var(--purple)}
+.tm-green{background:var(--green-soft); color:var(--green)}
+.tm-base{background:var(--blue-soft); color:var(--blue)}
+.tm-warn{background:var(--amber-soft); color:var(--amber)}
+.tm-bad{background:var(--red-soft); color:var(--red)}
+
+/* Grids & Cards */
+.grid-3{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:11px; margin-bottom:14px}
+@media(max-width:780px){.grid-3{grid-template-columns:1fr}}
+.grid-2{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin-bottom:12px}
+@media(max-width:720px){.grid-2{grid-template-columns:1fr}}
+.mini-card{
+  background:var(--surface-2); border:1px solid var(--rule); border-radius:11px;
+  padding:12px 14px; font-size:12.8px;
+}
+.mini-card.warn{background:var(--amber-soft); border-color:var(--amber-bd)}
+.mini-card.bad{background:var(--red-soft); border-color:var(--red-bd)}
+.mini-card.good{background:var(--purple-soft); border-color:var(--purple-bd)}
+.mini-card.ok{background:var(--green-soft); border-color:var(--green-bd)}
+.mini-card h3{margin:0 0 5px; font-size:13.8px; display:flex; justify-content:space-between; align-items:center; gap:6px}
+.mini-card p{margin:0; color:var(--muted); line-height:1.52}
+.mini-card strong{color:var(--ink)}
+
+.decision{
+  border-radius:12px; padding:15px 17px; border:1.5px solid var(--rule); background:var(--surface-2);
+}
+.decision.yes{background:var(--green-soft); border-color:var(--green-bd)}
+.decision.mid{background:var(--purple-soft); border-color:var(--purple-bd)}
+.decision.no{background:var(--surface-2); border-color:var(--rule)}
+.decision h3{margin:0 0 7px; font-size:14.6px}
+.decision ul{margin:0; padding-left:18px; font-size:13px; color:var(--muted)}
+.decision li{margin-bottom:5px}
+.decision li:last-child{margin-bottom:0}
+.decision strong{color:var(--ink)}
+
+.note{
+  font-size:12.5px; color:var(--muted); background:var(--surface-2);
+  border:1px dashed var(--rule); border-radius:10px; padding:10px 13px; margin-top:10px;
+}
+.note strong{color:var(--ink)}
+.note.amber{background:var(--amber-soft); border-color:var(--amber-bd)}
+
+.cmd-box{
+  background:var(--inline-bg); border:1px solid var(--rule); border-radius:10px;
+  padding:11px 13px; font-family:var(--mono); font-size:11.6px; line-height:1.55;
+  overflow-x:auto; color:var(--inline-ink); margin:8px 0 10px; white-space:pre;
+}
+
+/* Glossary */
+.gloss{display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:9px}
+.g-box{background:var(--surface-2); border:1px solid var(--rule); border-radius:10px; padding:9px 11px; font-size:12.2px}
+.g-box b{display:block; color:var(--ink); margin-bottom:2px; font-size:12.6px}
+.g-box span{color:var(--muted)}
+
+code{
+  font-family:var(--mono); font-size:11.8px; background:var(--inline-bg);
+  color:var(--inline-ink); padding:1px 5px; border-radius:4px;
+}
+footer{text-align:center; font-size:12px; color:var(--subtle); margin-top:20px}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-in">
+    <nav class="nav" aria-label="섹션 이동">
+      <a href="../">← 목록</a>
+      <a href="#tldr">핵심 결론</a>
+      <a href="#tb30b">1. 30B TB 512K RL</a>
+      <a href="#qad-vs-ptq">2. QAD vs PTQ (보완)</a>
+      <a href="#kvwall">3. 750B KV-Wall 가속</a>
+      <a href="#sep10n">4. 750B 10N Separated A/B</a>
+      <a href="#handoff">5. 가이드 · 브랜치</a>
+    </nav>
+    <button class="theme-btn" type="button" onclick="toggleTheme()">🌙 테마 전환</button>
+  </div>
+</div>
+
+<div class="wrap">
+  <!-- HERO + TL;DR -->
+  <header class="hero" id="tldr">
+    <div class="eyebrow">
+      <span class="pill p-purple">팀 공유용 2차 요약 · 2027-01-01</span>
+      <span class="pill p-green">30B TB 512K 40-Step 완주</span>
+      <span class="pill p-blue">750B KV-Wall · 10N Separated 검증 완료</span>
+    </div>
+    <h1>NVFP4 + SealKV RL 2차 검증 요약: 30B TB 512K &amp; 750B 스케일</h1>
+    <p class="lead">
+      <a href="../k3-nvfp4-sealkv-rl-summary-20261230/">1차 공유(Reasoning RL 50-step 검증)</a>에서 예고했던
+      <strong>① Terminal-Bench(TB) 512K 멀티턴 에이전트 RL (30B 40-step)</strong>과
+      <strong>② 750B 스케일 실측 검증 (1N KV-Wall · 6N Colocated · 10N Separated Async)</strong> 결과를 정리했습니다.
+    </p>
+
+    <div class="verdict-grid">
+      <div class="vcard" style="--vc:var(--purple)">
+        <div class="vtag">결론 1 · 30B TB 512K RL 완주</div>
+        <h3>NVFP4 + Δ-SR + SealKV (QAD) — TB 4.1 s30 27.45% 달성</h3>
+        <p>동일 512K TB RL 40-step 완주 결과, <code>s31~40 raw_acc</code>가 <strong><code>44.78%</code> vs MXFP8 <code>44.15%</code></strong>로 동등 이상이며 <strong>TB 4.1 Target-51 <code>s30 27.45%</code>(28/102 완주)</strong>로 R012 공식 s30(<code>25.49%</code>)을 상회(<code>s40</code> 평가 진행 중 <code>27.27%</code> vs MXFP8 <code>21.95%</code>).</p>
+      </div>
+      <div class="vcard" style="--vc:var(--amber)">
+        <div class="vtag">결론 2 · 1차 공유 보완 (PTQ vs QAD)</div>
+        <h3>장문 멀티턴 에이전트(TB) RL에서는 QAD 출발 강력 권장</h3>
+        <p>Reasoning RL에서는 PTQ 직행이 통했으나, <strong>512K 멀티턴 TB RL에서는 PTQ(+L36,L41 BF16) 시 <code>U+FFFD</code> 깨짐 <code>15~20%</code> · 길이초과 <code>10.7%</code></strong>가 잔존. 반면 <strong>QAD 출발(전체 47층 NVFP4)</strong>은 <code>cjk_glitch 1.1~1.4%</code> · <code>trunc 3.3~3.9%</code>로 MXFP8과 완전히 동등.</p>
+      </div>
+      <div class="vcard" style="--vc:var(--green)">
+        <div class="vtag">결론 3 · 750B 장문 KV-Wall 실측 속도 이득</div>
+        <h3>256K <code>+70.8%</code> · 480K <code>+78.3%</code> 디코드 가속 &amp; 10N 동일동시성 완주</h3>
+        <p>750B 1노드 <code>TP=8</code> KV 풀이 <strong>3.01×</strong> 확대되어 장문 동시성 <strong>2.2~2.4×</strong> · 순수 디코드 <strong><code>+70.8%</code>(256K) / <code>+78.3%</code>(480K)</strong> 가속. 10N(<code>6T+4R</code>) Separated 131K 동일 동시성(<code>192</code>) A/B에서는 <strong>NVFP4 완주(KV ≤ 33.4%) vs MXFP8 3/4R KV-Wall OOM 붕괴</strong>.</p>
+      </div>
+      <div class="vcard" style="--vc:var(--blue)">
+        <div class="vtag">결론 4 · 750B 실전 토폴로지 &amp; 코드 정리</div>
+        <h3>750B는 Separated Async 권장 · <code>verl-exaone</code> 핸드오프 완료</h3>
+        <p><code>6T+4R</code> Separated에서 NVFP4는 KV 67% 여유(<code>gen=0.09s</code>)로 <strong>롤아웃 노드를 절반(<code>6T+2R</code>)까지 절감 가능</strong>. 30B·750B Colocated/Separated 런처와 패치·가이드를 <code>bong/nvfp4-sealkv-rl-handoff</code> 브랜치에 통합 완료(750B 256K TB RL 동작 확인).</p>
+      </div>
+    </div>
+  </header>
+
+  <!-- SECTION 1: 30B TERMINAL-BENCH 512K RL -->
+  <section class="card" id="tb30b">
+    <div class="sec-head">
+      <h2><span class="num-badge">01</span> 30B Terminal-Bench 512K RL (40-Step 완주 &amp; 공식 평가)</h2>
+      <span class="pill p-purple">R012 동일 세팅 · ctx=512K · bs=32 · n=8 · 40 steps</span>
+    </div>
+    <p class="sec-sub">
+      공유받은 R012 Terminal-Bench 512K 세팅(AdaptThink Turn-0, CPAS, FireFlash, 5-Ch Penalty, Muon <code>lr=2e-6</code>)에서
+      <strong><code>MXFP8 + FP8 KV</code> (4N)</strong>, <strong><code>NVFP4 + Δ-SR + SealKV (QAD)</code> (6N)</strong>, <strong><code>NVFP4 + Δ-SR + SealKV (PTQ + L36,L41 BF16)</code> (6N)</strong> 3종을 동일 조건으로 대조했습니다.
+    </p>
+
+    <!-- SVG 1: TB 4.1 Target-51 Score Progression (s0 -> s40) -->
+    <div class="fig-box">
+      <svg viewBox="0 0 960 336" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="TB 4.1 Target-51 평가 점수 비교 (s0에서 s40까지)">
+        <text x="16" y="21" class="t" font-size="13.5" font-weight="800">Terminal-Bench 4.1 Target-51 공식 평가 추이 (FP8-block 서빙 · zero prefill)</text>
+        <text x="16" y="37" class="sub" font-size="11">Observed pass rate (%) · * 표시 항목은 Wave 2 평가 진행 중 중간 수치 (2027-01-01 09:30 KST 기준)</text>
+
+        <!-- Plot area: x=190..880 (width=690), range 0..35% (19.71px per 1%) -->
+        <g stroke="var(--rule)" stroke-width="1">
+          <line x1="190" y1="50" x2="190" y2="306"/>
+          <line x1="387.1" y1="50" x2="387.1" y2="306" stroke-dasharray="3,3"/>
+          <line x1="485.7" y1="50" x2="485.7" y2="306" stroke-dasharray="3,3"/>
+          <line x1="584.3" y1="50" x2="584.3" y2="306" stroke-dasharray="3,3"/>
+          <line x1="682.9" y1="50" x2="682.9" y2="306" stroke-dasharray="3,3"/>
+          <line x1="781.4" y1="50" x2="781.4" y2="306" stroke-dasharray="3,3"/>
+        </g>
+        <text x="190" y="323" text-anchor="middle" class="m" font-size="10" fill="var(--subtle)">0%</text>
+        <text x="387.1" y="323" text-anchor="middle" class="m" font-size="10" fill="var(--subtle)">10%</text>
+        <text x="485.7" y="323" text-anchor="middle" class="m" font-size="10" fill="var(--subtle)">15%</text>
+        <text x="584.3" y="323" text-anchor="middle" class="m" font-size="10" fill="var(--subtle)">20%</text>
+        <text x="682.9" y="323" text-anchor="middle" class="m" font-size="10" fill="var(--subtle)">25%</text>
+        <text x="781.4" y="323" text-anchor="middle" class="m" font-size="10" fill="var(--subtle)">30%</text>
+
+        <!-- s0 baseline guide line: 15.69% -> 190 + 15.69*19.714 = 499.3 -->
+        <line x1="499.3" y1="50" x2="499.3" y2="306" stroke="#64748B" stroke-width="1.3" stroke-dasharray="4,3"/>
+
+        <!-- Step 0 -->
+        <text x="16" y="64" class="t" font-size="11" font-weight="800" fill="var(--subtle)">Step 0 (출발 기준선)</text>
+        <text x="182" y="83" text-anchor="end" class="t" font-size="11.5" fill="var(--muted)">R012 Base / QAD s0</text>
+        <rect x="190" y="71" width="312.3" height="15" rx="4" fill="#94A3B8" fill-opacity="0.8"/>
+        <text x="509" y="83" class="m" font-size="11" fill="var(--muted)">15.84% (QAD 16/101 · R012 Base 15.69% 동률)</text>
+
+        <!-- Step 20 -->
+        <text x="16" y="109" class="t" font-size="11" font-weight="800" fill="var(--blue)">Step 20</text>
+        <text x="182" y="128" text-anchor="end" class="t" font-size="11.5">MXFP8 + FP8 KV (완주)</text>
+        <rect x="190" y="116" width="370.8" height="15" rx="4" fill="#3B82F6" fill-opacity="0.88"/>
+        <text x="567" y="128" class="m" font-size="11" font-weight="700">18.81% (19/101 · TB-Sci 14.53%)</text>
+
+        <text x="182" y="149" text-anchor="end" class="t" font-size="11.5" font-weight="800">NVFP4 + Δ-SR (QAD · 완주)</text>
+        <rect x="190" y="137" width="378.3" height="15" rx="4" fill="#7C3AED"/>
+        <text x="575" y="149" class="m" font-size="11" font-weight="800" fill="var(--purple)">19.19% (19/99 · TB-Sci 10.53%)</text>
+
+        <text x="182" y="170" text-anchor="end" class="t" font-size="11.5" fill="var(--amber)">NVFP4 (PTQ+b36,41)*</text>
+        <rect x="190" y="158" width="328.6" height="15" rx="4" fill="#D97706" fill-opacity="0.82"/>
+        <text x="525" y="170" class="m" font-size="11" fill="var(--amber)">16.67% (14/84 진행중 · U+FFFD 영향)</text>
+
+        <!-- Step 30 -->
+        <text x="16" y="196" class="t" font-size="11" font-weight="800" fill="var(--purple)">Step 30 (핵심 분기점)</text>
+        <text x="182" y="215" text-anchor="end" class="t" font-size="11.5" fill="var(--muted)">R012 공식 기준 (H200)</text>
+        <rect x="190" y="203" width="502.5" height="15" rx="4" fill="#64748B" fill-opacity="0.58"/>
+        <text x="699" y="215" class="m" font-size="11" fill="var(--muted)">25.49% (26/102)</text>
+
+        <text x="182" y="236" text-anchor="end" class="t" font-size="11.5" font-weight="800" fill="var(--purple)">NVFP4 + Δ-SR (QAD) ★</text>
+        <rect x="190" y="224" width="541.2" height="15" rx="4" fill="#7C3AED"/>
+        <text x="738" y="236" class="m" font-size="11.2" font-weight="800" fill="var(--purple)">27.45% (28/102 완주 · +1.96%p vs R012)</text>
+
+        <!-- Step 40 -->
+        <text x="16" y="262" class="t" font-size="11" font-weight="800" fill="var(--green)">Step 40 (평가 진행 중 · pend=0)</text>
+        <text x="182" y="281" text-anchor="end" class="t" font-size="11.5">MXFP8 + FP8 KV s40*</text>
+        <rect x="190" y="269" width="432.7" height="15" rx="4" fill="#3B82F6" fill-opacity="0.72"/>
+        <text x="629" y="281" class="m" font-size="11">21.95% (18/82 채점 · 진행중)</text>
+
+        <text x="182" y="302" text-anchor="end" class="t" font-size="11.5" font-weight="800">NVFP4 + Δ-SR (QAD) s40*</text>
+        <rect x="190" y="290" width="537.6" height="15" rx="4" fill="#059669" fill-opacity="0.88"/>
+        <text x="734" y="302" class="m" font-size="11" font-weight="800" fill="var(--green)">27.27% (21/77 채점 · 진행중)</text>
+      </svg>
+      <div class="fig-cap">세로 점선 = Step 0 기준선(15.69%). <code>s10</code>은 3종 모두 13.7~16.2%로 R012 s10(13.73%)과 동등. <code>MXFP8 s30*</code>은 현재 14.47%(11/76) 진행 중.</div>
+    </div>
+
+    <!-- Compact 30B TB RL Table -->
+    <div class="tbl-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>30B TB 512K RL 런</th>
+            <th class="num">학습 진행</th>
+            <th class="num">후반부 Reward / Raw Acc<br/>(s31~40 평균)</th>
+            <th class="num">CJK·U+FFFD /<br/>길이초과</th>
+            <th class="num">k3_kl / ESS<br/>(s2+ 평균)</th>
+            <th class="num">TB 4.1 T51<br/>(s20 / s30 / s40*)</th>
+            <th class="num">평균 스텝<br/>(s31~40)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>MXFP8 + FP8 KV</strong> <span class="tag-mini tm-base">4N 기준선</span></td>
+            <td class="num">s40/40 완주</td>
+            <td class="num">0.5399 / 44.15%</td>
+            <td class="num">0.79% / 4.05%</td>
+            <td class="num">0.0040 / 0.991</td>
+            <td class="num">18.81 / 14.47* / 21.95*</td>
+            <td class="num">42.1분</td>
+          </tr>
+          <tr class="hl">
+            <td><strong>NVFP4 + Δ-SR + SealKV (QAD)</strong> <span class="tag-mini tm-best">6N 권장</span></td>
+            <td class="num">s40/40 완주</td>
+            <td class="num">0.5322 / <strong class="pos">44.78%</strong></td>
+            <td class="num"><strong>1.43% / 3.29%</strong></td>
+            <td class="num">0.0073 / 0.985</td>
+            <td class="num">19.19 / <strong class="pos">27.45</strong> / <strong class="pos">27.27*</strong></td>
+            <td class="num"><strong>38.7분</strong></td>
+          </tr>
+          <tr class="hl-red">
+            <td><strong>NVFP4 + Δ-SR + SealKV (PTQ+b36,41)</strong> <span class="tag-mini tm-warn">6N 대조</span></td>
+            <td class="num">s25 중단</td>
+            <td class="num">0.4760 / 38.93% <span style="font-size:10.5px">(s16~25)</span></td>
+            <td class="num"><span class="neg">15.22% / 10.67%</span></td>
+            <td class="num">0.0078 / 0.983</td>
+            <td class="num">16.67* / — / —</td>
+            <td class="num">44.2분 <span style="font-size:10.5px">(s16~25)</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note">
+      <strong>30B TB RL에서 스텝 시간이 비슷한 이유:</strong> 30B 6N 환경에서는 SGLang KV 사용률이 <code>~15%</code>(프리엠션 0%)에 불과해 GPU/KV가 아닌 <strong>외부 샌드박스 장꼬리(straggler)</strong>가 스텝 시간을 지배했습니다. NVFP4 + SealKV의 진짜 속도 이득은 아래 <strong>§3~§4의 750B 장문 KV 병목 구간</strong>에서 뚜렷하게 나타납니다.
+    </div>
+  </section>
+
+  <!-- SECTION 2: PTQ vs QAD UPDATE -->
+  <section class="card" id="qad-vs-ptq">
+    <div class="sec-head">
+      <h2><span class="num-badge amber">02</span> 1차 공유 대비 중요 보완: 멀티턴 TB RL에서는 QAD 출발 권장</h2>
+      <span class="pill p-amber">PTQ+L36,L41 BF16 시 U+FFFD 15~20% 잔존</span>
+    </div>
+    <p class="sec-sub">
+      수요일 1차 공유(단문·Reasoning RL)에서는 <em>"QAD 없이 PTQ 직행 + 소수 층 BF16 보존으로 초기 degen 완화 가능"</em>으로 관찰되었으나,
+      <strong>512K 멀티턴 에이전트(TB) RL 40-step 대조</strong>에서는 결정적인 차이가 확인되었습니다.
+    </p>
+
+    <!-- SVG 2: Side-by-side 40-step Reward & CJK/U+FFFD Trajectory -->
+    <div class="fig-box">
+      <svg viewBox="0 0 960 226" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="30B TB RL 40스텝 학습 보상 및 CJK/U+FFFD 깨짐 비율 추이">
+        <!-- Left Panel: Reward (s1..40, x=52..445, y=30..192, range 0.35..0.65) -->
+        <text x="16" y="18" class="t" font-size="12.5" font-weight="800">학습 보상(Train Reward) — 5-step 이동평균 (s1 → s40)</text>
+        <g stroke="var(--rule)" stroke-width="1">
+          <line x1="52" y1="30" x2="445" y2="30" stroke-dasharray="3,3"/>
+          <line x1="52" y1="84" x2="445" y2="84" stroke-dasharray="3,3"/>
+          <line x1="52" y1="138" x2="445" y2="138" stroke-dasharray="3,3"/>
+          <line x1="52" y1="192" x2="445" y2="192"/>
+        </g>
+        <text x="45" y="34" text-anchor="end" class="m" font-size="9.8" fill="var(--subtle)">0.65</text>
+        <text x="45" y="88" text-anchor="end" class="m" font-size="9.8" fill="var(--subtle)">0.55</text>
+        <text x="45" y="142" text-anchor="end" class="m" font-size="9.8" fill="var(--subtle)">0.45</text>
+        <text x="45" y="195" text-anchor="end" class="m" font-size="9.8" fill="var(--subtle)">0.35</text>
+        <text x="52" y="209" text-anchor="middle" class="m" font-size="9.8" fill="var(--subtle)">s1</text>
+        <text x="142.7" y="209" text-anchor="middle" class="m" font-size="9.8" fill="var(--subtle)">s10</text>
+        <text x="243.5" y="209" text-anchor="middle" class="m" font-size="9.8" fill="var(--subtle)">s20</text>
+        <text x="344.2" y="209" text-anchor="middle" class="m" font-size="9.8" fill="var(--subtle)">s30</text>
+        <text x="445" y="209" text-anchor="middle" class="m" font-size="9.8" fill="var(--subtle)">s40</text>
+
+        <!-- Scaled left plot via transform from [52..575] -> [52..445] (scaleX=0.7514, tx=12.9) and [28..194] -> [30..192] -->
+        <g transform="translate(12.93, 2.3) scale(0.7514, 0.9759)">
+          <path d="M52.0,86.6 L65.4,80.2 L78.8,91.6 L92.2,80.3 L105.6,74.5 L119.1,85.5 L132.5,85.7 L145.9,72.3 L159.3,76.7 L172.7,82.5 L186.1,85.6 L199.5,96.3 L212.9,98.0 L226.3,103.5 L239.7,113.2 L253.2,91.7 L266.6,91.0 L280.0,97.7 L293.4,99.2 L306.8,82.2 L320.2,110.0 L333.6,106.7 L347.0,98.4 L360.4,102.7 L373.8,111.5 L387.3,89.1 L400.7,80.8 L414.1,86.8 L427.5,81.4 L440.9,82.0 L454.3,94.9 L467.7,97.5 L481.1,104.7 L494.5,101.4 L507.9,91.0 L521.4,80.8 L534.8,80.9 L548.2,73.2 L561.6,69.0 L575.0,78.9" fill="none" stroke="#2563EB" stroke-width="2.9" stroke-linejoin="round"/>
+          <path d="M52.0,110.2 L65.4,97.1 L78.8,98.4 L92.2,98.1 L105.6,93.0 L119.1,93.1 L132.5,105.7 L145.9,114.6 L159.3,98.7 L172.7,98.1 L186.1,111.2 L199.5,112.7 L212.9,104.5 L226.3,126.5 L239.7,139.8 L253.2,131.2 L266.6,124.4 L280.0,132.7 L293.4,135.1 L306.8,126.0 L320.2,123.7 L333.6,135.8 L347.0,135.5 L360.4,125.2 L373.8,132.1 L387.3,117.3 L400.7,110.4 L414.1,112.1 L427.5,111.4 L440.9,106.2 L454.3,114.4 L467.7,116.4 L481.1,94.9 L494.5,85.4 L507.9,82.2 L521.4,89.4 L534.8,85.9 L548.2,91.5 L561.6,100.0 L575.0,96.4" fill="none" stroke="#7C3AED" stroke-width="3.0" stroke-linejoin="round"/>
+          <path d="M52.0,101.1 L65.4,101.4 L78.8,102.9 L92.2,85.6 L105.6,97.0 L119.1,107.2 L132.5,111.6 L145.9,108.8 L159.3,103.5 L172.7,102.8 L186.1,112.5 L199.5,111.8 L212.9,117.2 L226.3,131.7 L239.7,140.4 L253.2,132.2 L266.6,125.3 L280.0,121.4 L293.4,120.3 L306.8,121.5 L320.2,118.0 L333.6,128.2 L347.0,127.1 L360.4,129.5 L373.8,114.3" fill="none" stroke="#D97706" stroke-width="2.6" stroke-dasharray="6,4" stroke-linejoin="round"/>
+        </g>
+        <text x="64" y="45" class="t" font-size="10.4" font-weight="700" fill="var(--blue)">━ MXFP8 (s31~40: 0.540)</text>
+        <text x="210" y="45" class="t" font-size="10.4" font-weight="700" fill="var(--purple)">━ NVFP4 QAD (0.532)</text>
+        <text x="342" y="45" class="t" font-size="10.4" font-weight="700" fill="var(--amber)">┅ PTQ (s25 중단)</text>
+
+        <!-- Vertical divider -->
+        <line x1="478" y1="12" x2="478" y2="216" stroke="var(--rule)" stroke-width="1.2"/>
+
+        <!-- Right Panel: CJK / U+FFFD Glitch (%) (s1..40, x=532..925, y=30..192, range 0..25%) -->
+        <text x="496" y="18" class="t" font-size="12.5" font-weight="800">CJK / U+FFFD 출력 깨짐 비율 (%) — 5-step 이동평균</text>
+        <g stroke="var(--rule)" stroke-width="1">
+          <line x1="532" y1="30" x2="925" y2="30" stroke-dasharray="3,3"/>
+          <line x1="532" y1="94.8" x2="925" y2="94.8" stroke-dasharray="3,3"/>
+          <line x1="532" y1="159.6" x2="925" y2="159.6" stroke-dasharray="3,3"/>
+          <line x1="532" y1="192" x2="925" y2="192"/>
+        </g>
+        <text x="525" y="34" text-anchor="end" class="m" font-size="9.8" fill="var(--subtle)">25%</text>
+        <text x="525" y="98.8" text-anchor="end" class="m" font-size="9.8" fill="var(--subtle)">15%</text>
+        <text x="525" y="163.6" text-anchor="end" class="m" font-size="9.8" fill="var(--subtle)">5%</text>
+        <text x="525" y="195" text-anchor="end" class="m" font-size="9.8" fill="var(--subtle)">0%</text>
+        <text x="532" y="209" text-anchor="middle" class="m" font-size="9.8" fill="var(--subtle)">s1</text>
+        <text x="622.7" y="209" text-anchor="middle" class="m" font-size="9.8" fill="var(--subtle)">s10</text>
+        <text x="723.5" y="209" text-anchor="middle" class="m" font-size="9.8" fill="var(--subtle)">s20</text>
+        <text x="824.2" y="209" text-anchor="middle" class="m" font-size="9.8" fill="var(--subtle)">s30</text>
+        <text x="925" y="209" text-anchor="middle" class="m" font-size="9.8" fill="var(--subtle)">s40</text>
+
+        <!-- Transform from [52..575] -> [532..925] (scaleX=0.7514, tx=492.93) and [28..184] -> [30..192] (scaleY=1.0385, ty=0.92) -->
+        <g transform="translate(492.93, 0.92) scale(0.7514, 1.0385)">
+          <path d="M52.0,64.8 L65.4,62.5 L78.8,56.8 L92.2,58.2 L105.6,60.1 L119.1,55.2 L132.5,55.5 L145.9,54.7 L159.3,57.6 L172.7,54.6 L186.1,60.8 L199.5,61.0 L212.9,64.5 L226.3,60.8 L239.7,63.3 L253.2,64.6 L266.6,70.6 L280.0,77.7 L293.4,89.4 L306.8,97.6 L320.2,96.4 L333.6,96.3 L347.0,100.3 L360.4,97.9 L373.8,93.8" fill="none" stroke="#DC2626" stroke-width="3.0" stroke-linejoin="round"/>
+          <path d="M52.0,178.2 L65.4,179.6 L78.8,177.9 L92.2,178.5 L105.6,177.5 L119.1,176.7 L132.5,175.9 L145.9,177.1 L159.3,177.7 L172.7,174.5 L186.1,176.0 L199.5,176.8 L212.9,177.3 L226.3,176.9 L239.7,180.6 L253.2,180.1 L266.6,180.1 L280.0,179.4 L293.4,179.2 L306.8,178.6 L320.2,175.1 L333.6,174.4 L347.0,175.0 L360.4,176.1 L373.8,174.5 L387.3,170.1 L400.7,165.4 L414.1,163.9 L427.5,163.2 L440.9,164.0 L454.3,171.1 L467.7,175.8 L481.1,176.8 L494.5,173.4 L507.9,173.5 L521.4,174.1 L534.8,173.0 L548.2,173.4 L561.6,176.3 L575.0,177.6" fill="none" stroke="#7C3AED" stroke-width="3.0" stroke-linejoin="round"/>
+          <path d="M52.0,178.6 L65.4,179.4 L78.8,179.7 L92.2,178.5 L105.6,178.9 L119.1,178.0 L132.5,177.1 L145.9,177.7 L159.3,180.4 L172.7,179.2 L186.1,178.4 L199.5,179.7 L212.9,179.7 L226.3,179.7 L239.7,181.4 L253.2,183.2 L266.6,182.8 L280.0,182.8 L293.4,183.6 L306.8,183.6 L320.2,181.9 L333.6,178.0 L347.0,176.2 L360.4,175.9 L373.8,175.9 L387.3,172.8 L400.7,177.1 L414.1,171.6 L427.5,171.6 L440.9,169.1 L454.3,173.2 L467.7,172.7 L481.1,179.6 L494.5,179.1 L507.9,178.7 L521.4,178.9 L534.8,179.0 L548.2,178.6 L561.6,178.3 L575.0,181.2" fill="none" stroke="#2563EB" stroke-width="2.5" stroke-linejoin="round"/>
+        </g>
+        <text x="778" y="88" class="t" font-size="10.8" font-weight="800" fill="var(--red)">PTQ+b36,41: 평균 18.1%</text>
+        <text x="778" y="102" class="sub" font-size="10">(U+FFFD 잔존 · s25 중단)</text>
+        <text x="690" y="160" class="t" font-size="10.6" font-weight="800" fill="var(--purple)">NVFP4 QAD: 평균 1.43%</text>
+        <text x="690" y="173" class="t" font-size="10.4" font-weight="700" fill="var(--blue)">MXFP8 기준선: 평균 0.92%</text>
+      </svg>
+    </div>
+
+    <div class="grid-2">
+      <div class="mini-card bad">
+        <h3>PTQ (+L36,L41 BF16)의 한계 (TB 멀티턴)</h3>
+        <p>
+          민감층 2개(<code>L36, L41</code>)를 BF16으로 보존해 순수 CJK 혼입은 줄였으나, <strong>UTF-8 치환 깨짐(<code>U+FFFD</code>)이 <code>13~22%</code></strong>,
+          <strong>길이 초과가 <code>10.7%</code></strong> 남아 코드·툴콜 멀티턴에서 누적 오류로 이어짐(<code>s20</code> TB 4.1 <code>16.67%</code>).
+        </p>
+      </div>
+      <div class="mini-card ok">
+        <h3>QAD 출발 (예외층 없는 전체 NVFP4)의 깔끔한 해결</h3>
+        <p>
+          소량의 Joint QAD를 거친 체크포인트에서 출발하면 <strong>민감층 예외 없이 전체 NVFP4</strong>로도
+          <code>cjk_glitch 1.1~1.4%</code> · <code>trunc 3.3~3.9%</code>로 MXFP8과 동등하고, <code>s30</code>에서 <strong><code>27.45%</code> 최고점</strong> 달성.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 3: 750B 1N TP=8 KV-WALL SCALING -->
+  <section class="card" id="kvwall">
+    <div class="sec-head">
+      <h2><span class="num-badge green">03</span> 750B 1노드 <code>TP=8</code> KV-Wall 컨텍스트 스케일링 실측</h2>
+      <span class="pill p-green">8×B200 · DFlash2 K=16 · 로컬 NVMe</span>
+    </div>
+    <p class="sec-sub">
+      750B (<code>LoopRes k=2</code>, 78 물리층 / 98 가상층) 단일 8×B200 노드에서 컨텍스트 길이를 <code>0.16K → 65.8K → 256K → 480K</code>로 늘려가며
+      <strong>동일 DFlash2 (K=16) · 동일 서버 조건</strong>으로 순수 디코드 처리량과 동시성을 실측했습니다.
+    </p>
+
+    <!-- SVG 3: Context Length vs Pure Decode Throughput (MXFP8 vs NVFP4+SealKV) -->
+    <div class="fig-box">
+      <svg viewBox="0 0 960 284" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="750B 1노드 TP=8 컨텍스트 길이별 NVFP4+SealKV vs MXFP8 순수 디코드 처리량 및 가속률">
+        <text x="16" y="21" class="t" font-size="13.5" font-weight="800">750B 1노드 TP=8 순수 디코드 처리량 (tok/s) &amp; 동시 실행 수 — 컨텍스트 길이에 따른 가속 폭 확대</text>
+        <text x="16" y="37" class="sub" font-size="11">NVFP4+SealKV KV 풀 20.24M vs MXFP8+FP8KV 6.73M (3.01×) · DFlash2 accept length 양쪽 ~3.1 동등</text>
+
+        <!-- Grid lines (y=60..226, max 5000 tok/s -> 0.0332 px per tok/s) -->
+        <g stroke="var(--rule)" stroke-width="1">
+          <line x1="64" y1="60" x2="650" y2="60" stroke-dasharray="3,3"/>
+          <line x1="64" y1="93.2" x2="650" y2="93.2" stroke-dasharray="3,3"/>
+          <line x1="64" y1="126.4" x2="650" y2="126.4" stroke-dasharray="3,3"/>
+          <line x1="64" y1="159.6" x2="650" y2="159.6" stroke-dasharray="3,3"/>
+          <line x1="64" y1="192.8" x2="650" y2="192.8" stroke-dasharray="3,3"/>
+          <line x1="64" y1="226" x2="650" y2="226"/>
+        </g>
+        <text x="56" y="64" text-anchor="end" class="m" font-size="10" fill="var(--subtle)">5,000</text>
+        <text x="56" y="97" text-anchor="end" class="m" font-size="10" fill="var(--subtle)">4,000</text>
+        <text x="56" y="130" text-anchor="end" class="m" font-size="10" fill="var(--subtle)">3,000</text>
+        <text x="56" y="163" text-anchor="end" class="m" font-size="10" fill="var(--subtle)">2,000</text>
+        <text x="56" y="196" text-anchor="end" class="m" font-size="10" fill="var(--subtle)">1,000</text>
+        <text x="56" y="229" text-anchor="end" class="m" font-size="10" fill="var(--subtle)">0</text>
+
+        <!-- Group 1: 65.8K (MXFP8 3305 -> h=109.7, y=116.3; NVFP4 4378 -> h=145.3, y=80.7) -->
+        <rect x="115" y="116.3" width="54" height="109.7" rx="5" fill="#3B82F6" fill-opacity="0.86"/>
+        <text x="142" y="110" text-anchor="middle" class="m" font-size="10.8" font-weight="700" fill="var(--blue)">3,305</text>
+        <text x="142" y="134" text-anchor="middle" class="m" font-size="9.6" fill="#fff">c=97</text>
+
+        <rect x="176" y="80.7" width="54" height="145.3" rx="5" fill="#7C3AED"/>
+        <text x="203" y="74" text-anchor="middle" class="m" font-size="11" font-weight="800" fill="var(--purple)">4,378</text>
+        <text x="203" y="99" text-anchor="middle" class="m" font-size="9.6" font-weight="700" fill="#fff">c=254</text>
+        <rect x="142" y="248" width="62" height="20" rx="6" fill="var(--green-soft)" stroke="var(--green-bd)"/>
+        <text x="173" y="261.5" text-anchor="middle" class="m" font-size="11" font-weight="800" fill="var(--green)">+32.5%</text>
+        <text x="173" y="242" text-anchor="middle" class="t" font-size="11.8" font-weight="800">65.8K</text>
+
+        <!-- Group 2: 256K (MXFP8 1981 -> h=65.8, y=160.2; NVFP4 3383 -> h=112.3, y=113.7) -->
+        <rect x="310" y="160.2" width="54" height="65.8" rx="5" fill="#3B82F6" fill-opacity="0.86"/>
+        <text x="337" y="154" text-anchor="middle" class="m" font-size="10.8" font-weight="700" fill="var(--blue)">1,981</text>
+        <text x="337" y="178" text-anchor="middle" class="m" font-size="9.6" fill="#fff">c=29</text>
+
+        <rect x="371" y="113.7" width="54" height="112.3" rx="5" fill="#7C3AED"/>
+        <text x="398" y="107" text-anchor="middle" class="m" font-size="11" font-weight="800" fill="var(--purple)">3,383</text>
+        <text x="398" y="132" text-anchor="middle" class="m" font-size="9.6" font-weight="700" fill="#fff">c=64</text>
+        <rect x="337" y="248" width="62" height="20" rx="6" fill="var(--green-soft)" stroke="var(--green-bd)"/>
+        <text x="368" y="261.5" text-anchor="middle" class="m" font-size="11" font-weight="800" fill="var(--green)">+70.8%</text>
+        <text x="368" y="242" text-anchor="middle" class="t" font-size="11.8" font-weight="800">256K</text>
+
+        <!-- Group 3: 480K (~512K) (MXFP8 1288 -> h=42.8, y=183.2; NVFP4 2297 -> h=76.3, y=149.7) -->
+        <rect x="505" y="183.2" width="54" height="42.8" rx="5" fill="#3B82F6" fill-opacity="0.86"/>
+        <text x="532" y="177" text-anchor="middle" class="m" font-size="10.8" font-weight="700" fill="var(--blue)">1,288</text>
+        <text x="532" y="201" text-anchor="middle" class="m" font-size="9.6" fill="#fff">c=15</text>
+
+        <rect x="566" y="149.7" width="54" height="76.3" rx="5" fill="#059669"/>
+        <text x="593" y="143" text-anchor="middle" class="m" font-size="11" font-weight="800" fill="var(--green)">2,297</text>
+        <text x="593" y="168" text-anchor="middle" class="m" font-size="9.6" font-weight="700" fill="#fff">c=36</text>
+        <rect x="532" y="248" width="62" height="20" rx="6" fill="var(--green)"/>
+        <text x="563" y="261.5" text-anchor="middle" class="m" font-size="11" font-weight="800" fill="#fff">+78.3%</text>
+        <text x="563" y="242" text-anchor="middle" class="t" font-size="11.8" font-weight="800">480K (~512K)</text>
+
+        <!-- Right Summary Box -->
+        <rect x="678" y="54" width="268" height="214" rx="12" fill="var(--surface)" stroke="var(--rule)" stroke-width="1.2"/>
+        <text x="694" y="78" class="t" font-size="12.5" font-weight="800">750B 1노드 추가 이득 (실측)</text>
+        <rect x="694" y="92" width="10" height="10" rx="2" fill="#7C3AED"/>
+        <text x="710" y="101" class="t" font-size="11.2" font-weight="700">NVFP4 + SealKV (4-bit)</text>
+        <rect x="694" y="110" width="10" height="10" rx="2" fill="#3B82F6"/>
+        <text x="710" y="119" class="t" font-size="11.2">MXFP8 + FP8 KV (8-bit)</text>
+        <line x1="694" y1="132" x2="930" y2="132" stroke="var(--rule)"/>
+        <text x="694" y="152" class="t" font-size="11.5">• NVMe 콜드 로드: <tspan class="m" font-weight="800" fill="var(--green)">109.2s</tspan> vs 250.5s (<tspan font-weight="800">2.30×</tspan>)</text>
+        <text x="694" y="174" class="t" font-size="11.5">• 512K 서버 부팅: <tspan class="m" font-weight="800" fill="var(--green)">3m07s</tspan> vs 6m37s (<tspan font-weight="800">2.12×</tspan>)</text>
+        <text x="694" y="196" class="t" font-size="11.5">• Weight HBM: <tspan class="m" font-weight="800" fill="var(--green)">55.2</tspan> vs 94.8 GB/GPU</text>
+        <text x="694" y="218" class="t" font-size="11.5">• Full-MSA KV 풀: <tspan class="m" font-weight="800" fill="var(--purple)">20.24M</tspan> vs 6.73M (<tspan font-weight="800">3.01×</tspan>)</text>
+        <text x="694" y="242" class="sub" font-size="10.8">※ 0.16K 단문(KV &lt;12%)은 0.99× 동률 →</text>
+        <text x="694" y="256" class="sub" font-size="10.8">길어질수록 KV-Wall 가속이 기하급수 확대</text>
+      </svg>
+    </div>
+
+    <div class="tbl-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>컨텍스트 길이</th>
+            <th class="num">MXFP8 + FP8 KV<br/>(동시성 · KV% · 대기열)</th>
+            <th class="num">NVFP4 + SealKV<br/>(동시성 · KV% · 대기열)</th>
+            <th class="num">순수 디코드 중앙값<br/>(NVFP4 vs MXFP8)</th>
+            <th class="num">속도 이득</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>0.16K</code> 단문 (KV 비병목)</td>
+            <td class="num">256 · KV &lt;12% · q=0</td>
+            <td class="num">256 · KV &lt;12% · q=0</td>
+            <td class="num">동률</td>
+            <td class="num">0.99×</td>
+          </tr>
+          <tr>
+            <td><strong><code>65.8K</code></strong></td>
+            <td class="num">97 · KV 98% · q=159</td>
+            <td class="num"><strong>254</strong> · KV 85% · q=3</td>
+            <td class="num"><strong>4,378</strong> vs 3,305 tok/s</td>
+            <td class="num"><span class="pos">+32.5% (1.32×)</span></td>
+          </tr>
+          <tr class="hl">
+            <td><strong><code>256K</code></strong></td>
+            <td class="num">29 · KV 97% · q=35</td>
+            <td class="num"><strong>64</strong> · KV 69% · q=0</td>
+            <td class="num"><strong>3,383</strong> vs 1,981 tok/s</td>
+            <td class="num"><span class="pos">+70.8% (1.71×)</span></td>
+          </tr>
+          <tr class="hl-green">
+            <td><strong><code>480K</code> (~512K)</strong></td>
+            <td class="num">15 · KV 94% · q=21</td>
+            <td class="num"><strong>36</strong> · KV 73% · q=0</td>
+            <td class="num"><strong>2,297</strong> vs 1,288 tok/s</td>
+            <td class="num"><span class="pos">+78.3% (피크 1.85×)</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- SECTION 4: 750B 10N SEPARATED ASYNC 3-WAY A/B & 256K TB -->
+  <section class="card" id="sep10n">
+    <div class="sec-head">
+      <h2><span class="num-badge blue">04</span> 750B 10노드 (<code>6T+4R</code>) Separated Async RL 실전 A/B 검증</h2>
+      <span class="pill p-blue">6T (PP6×CP8×EP8) + 4R (4× TP8) · 131K 3-Way A/B + 256K TB</span>
+    </div>
+    <p class="sec-sub">
+      750B는 Colocated(6N 64K 3-step 스모크 <code>rc=0</code> 통과)보다 Rollout sleep/wake·Host RAM 압박이 전혀 없는
+      <strong>Separated Async</strong>가 실전에 훨씬 유리합니다. 동일 10N(<code>6T+4R</code>) <code>131K</code>(<code>BS=64 × N=8 = 512 traj/st</code>)에서 3-Way A/B를 직접 돌렸습니다.
+    </p>
+
+    <!-- SVG 4: 3-Way KV Saturation & Outcome Comparison -->
+    <div class="fig-box">
+      <svg viewBox="0 0 960 206" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="750B 10N Separated 3-Way A/B KV 풀 포화도 및 생존 비교">
+        <text x="16" y="20" class="t" font-size="13" font-weight="800">동일 10N (6T+4R) 131K RL 3-Way A/B — 레플리카당 최대 KV 점유율(%) 및 결과</text>
+        <text x="16" y="36" class="sub" font-size="11">TRAJ = 레플리카당 동시 인플라이트 trajectory 상한 (4R 합계 = ×4)</text>
+
+        <!-- X scale: x=265..665 (width=400 = 100%) -->
+        <g stroke="var(--rule)" stroke-width="1">
+          <line x1="265" y1="50" x2="265" y2="178"/>
+          <line x1="465" y1="50" x2="465" y2="178" stroke-dasharray="3,3"/>
+          <line x1="665" y1="50" x2="665" y2="178" stroke="#DC2626" stroke-dasharray="4,3"/>
+        </g>
+        <text x="265" y="194" text-anchor="middle" class="m" font-size="10" fill="var(--subtle)">0%</text>
+        <text x="465" y="194" text-anchor="middle" class="m" font-size="10" fill="var(--subtle)">50%</text>
+        <text x="665" y="194" text-anchor="middle" class="m" font-size="10" font-weight="700" fill="var(--red)">100% (KV-Wall OOM)</text>
+
+        <!-- Arm B: NVFP4+SealKV @192 -> 33.4% (w=133.6) -->
+        <text x="255" y="76" text-anchor="end" class="t" font-size="12" font-weight="800" fill="var(--purple)">NVFP4 + SealKV (@192)</text>
+        <rect x="265" y="60" width="400" height="24" rx="5" fill="var(--purple-soft)" stroke="var(--purple-bd)"/>
+        <rect x="265" y="60" width="133.6" height="24" rx="5" fill="#7C3AED"/>
+        <text x="331" y="76" text-anchor="middle" class="m" font-size="11" font-weight="800" fill="#fff">33.4% (6.75M / 20.23M)</text>
+        <text x="530" y="76" text-anchor="middle" class="t" font-size="10.8" font-weight="700" fill="var(--purple)">67% 여유 · wait=0</text>
+        <text x="680" y="76" class="t" font-size="11.5" font-weight="800" fill="var(--green)">✓ 3/3 완주 (gen=0.09~0.72s)</text>
+
+        <!-- Arm A1: MXFP8 @192 -> 100.6% (w=400) -->
+        <text x="255" y="118" text-anchor="end" class="t" font-size="12" font-weight="800" fill="var(--red)">MXFP8 + FP8KV (@192 동일)</text>
+        <rect x="265" y="102" width="400" height="24" rx="5" fill="#DC2626"/>
+        <text x="465" y="118" text-anchor="middle" class="m" font-size="11" font-weight="800" fill="#fff">98.7 ~ 100.6% 포화 (6.73M/6.73M) → retraction OOM!</text>
+        <text x="680" y="118" class="t" font-size="11.5" font-weight="800" fill="var(--red)">✗ 3/4R 연쇄 붕괴 (1.17GiB OOM)</text>
+
+        <!-- Arm A2: MXFP8 @64 -> 36.0% (w=144) -->
+        <text x="255" y="160" text-anchor="end" class="t" font-size="12" font-weight="700" fill="var(--blue)">MXFP8 + FP8KV (@64, 1/3 감속)</text>
+        <rect x="265" y="144" width="400" height="24" rx="5" fill="var(--blue-soft)" stroke="var(--blue-bd)"/>
+        <rect x="265" y="144" width="144" height="24" rx="5" fill="#2563EB"/>
+        <text x="337" y="160" text-anchor="middle" class="m" font-size="10.8" font-weight="700" fill="#fff">36.0% (2.48M / 6.88M)</text>
+        <text x="680" y="160" class="t" font-size="11.5" font-weight="700" fill="var(--amber)">△ 2/2 생존 (s2 gen=78.2s 대기)</text>
+      </svg>
+    </div>
+
+    <div class="tbl-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>750B 10N (6T+4R) Arm</th>
+            <th class="num">KV 풀 / 피크</th>
+            <th class="num">오버랩 스텝<br/>(gen / act / uw)</th>
+            <th class="num">Reward (s1→s2→s3)</th>
+            <th class="num">k3_kl / ESS /<br/>logprob_r</th>
+            <th class="num">CJK Glitch</th>
+            <th>결과</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr class="hl">
+            <td><strong>NVFP4 + SealKV</strong> <span class="tag-mini tm-best">@192</span></td>
+            <td class="num"><strong>20.23M</strong> / 33.4%</td>
+            <td class="num">s2 1,726s (<strong>0.09</strong>/1596/127)<br/>s3 1,327s (<strong>0.72</strong>/1180/143)</td>
+            <td class="num">0.566 → 0.449 → 0.543</td>
+            <td class="num">0.0131~0.0138<br/>0.972 / 0.983</td>
+            <td class="num"><strong class="pos">0.000%</strong></td>
+            <td><span class="pos">3/3 완주 (70.1M tok)</span></td>
+          </tr>
+          <tr class="hl-red">
+            <td><strong>MXFP8 + FP8KV</strong> <span class="tag-mini tm-bad">@192</span></td>
+            <td class="num">6.73M / <span class="neg">100.6%</span></td>
+            <td class="num">— (Step 1 중단)</td>
+            <td class="num">—</td>
+            <td class="num">—</td>
+            <td class="num">—</td>
+            <td><span class="neg">3/4R KV-Wall OOM</span></td>
+          </tr>
+          <tr>
+            <td><strong>MXFP8 + FP8KV</strong> <span class="tag-mini tm-base">@64 (1/3)</span></td>
+            <td class="num">6.88M / 36.0%</td>
+            <td class="num">s2 1,225s (<span class="neg">78.2</span>/1069/75)</td>
+            <td class="num">0.570 → 0.559</td>
+            <td class="num">0.0023~0.0030<br/>0.994 / 0.996</td>
+            <td class="num">0.0 → 0.20%</td>
+            <td>2/2 생존 (감속 필요)</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="grid-2" style="margin-top:12px">
+      <div class="mini-card good">
+        <h3>왜 <code>6T+4R</code> 131K에서는 스텝 총시간이 비슷했는가?</h3>
+        <p>
+          <code>6T+4R</code> 131K는 <strong><code>update_actor</code>(1,069~1,595s, 전체의 90%+)가 병목(Trainer-bound)</strong>이라 롤아웃이 액터만 따라잡으면 총시간이 수렴합니다(<code>240~254 tok/s/GPU</code>).
+          대신 NVFP4는 4R에서 <strong>KV 67%가 남아 롤아웃 노드를 절반(<code>6T+2R = 8N</code>)으로 줄여도 무대기</strong>인 반면, MXFP8은 4R에서 이미 <code>gen=78.2s</code> 대기가 시작됩니다.
+        </p>
+      </div>
+      <div class="mini-card ok">
+        <h3>750B <code>256K</code> Terminal-Bench RL 동작 검증 (진행 중)</h3>
+        <p>
+          동일 10N(<code>6T+4R</code>) Separated에 <code>WORKLOAD=tb</code>(<code>CTX=256K</code>, <code>BS=32 × N=8</code>, 멀티턴 session radix cache 활성화) 투입 결과,
+          레플리카당 <strong><code>23.90M</code> KV (합계 <code>95.61M</code>)</strong> · Step-0 NCCL sync <code>51.8s</code> 후 256개 에이전트 롤아웃 정상 동작 확인(<code>Traceback=0 · 401=0</code>).
+        </p>
+      </div>
+    </div>
+
+    <div class="note">
+      <strong>Step 2 Reward 일시 하락(<code>0.566 → 0.449 → 0.543</code>) 원인:</strong> <code>ready_pool</code> 스케줄러에 <code>TRAJ=192</code> lookahead가 걸려 Step 1에 짧고 쉬운 64그룹(평균 21K, clip 0.6%)이 먼저 소비되고 Step 2에 길고 어려운 64그룹(평균 65.1K, clip 11.7%)이 몰린 길이 정렬 효과이며, Step 3(50.4K)에서 즉시 <code>0.543</code>으로 회복. <code>k3_kl(0.013)</code> · <code>ESS(0.972)</code> · <code>IS 기각률(0.05%)</code> · <code>CJK(0.0%)</code> 전 스텝 완전 평탄.
+    </div>
+  </section>
+
+  <!-- SECTION 5: DECISION GUIDE, HANDOFF BRANCH & GLOSSARY -->
+  <section class="card" id="handoff">
+    <div class="sec-head">
+      <h2><span class="num-badge">05</span> 최종 권장 의사결정 가이드 · 재현 브랜치 · 용어표</h2>
+      <span class="pill p-purple">verl-exaone · bong/nvfp4-sealkv-rl-handoff</span>
+    </div>
+
+    <div class="grid-3">
+      <div class="decision yes">
+        <h3>✅ 750B 장문 · 에이전트 RL</h3>
+        <ul>
+          <li><strong>권장:</strong> <strong><code>NVFP4 + SealKV</code> + Separated Async</strong> (<code>QAD</code> 출발)</li>
+          <li><strong>근거:</strong> 256K~480K 순수 디코드 <strong>+71~78%</strong>, KV 풀 <strong>3×</strong>, 동일 동시성 OOM 회피 및 <strong>롤아웃 노드 절반 절감</strong>.</li>
+        </ul>
+      </div>
+      <div class="decision mid">
+        <h3>✅ 30B KV 병목 에이전트(TB) RL</h3>
+        <ul>
+          <li><strong>권장:</strong> <strong><code>NVFP4 + Anchored Δ-SR + SealKV</code> + QAD 출발</strong></li>
+          <li><strong>근거:</strong> MXFP8과 동등 이상 성능(TB 4.1 <code>s30 27.45%</code>), <code>U+FFFD</code> 깨짐 방지 위해 <strong>멀티턴은 QAD 출발 필수</strong>.</li>
+        </ul>
+      </div>
+      <div class="decision no">
+        <h3>➖ 단문 · 비-KV 병목 Reasoning/Chat RL</h3>
+        <ul>
+          <li><strong>권장:</strong> 기존 <strong><code>MXFP8 + FP8 KV</code> 유지</strong></li>
+          <li><strong>근거:</strong> KV 비병목 구간(<code>KV &lt; 12%</code>)은 처리량 동률이며 Actor QDQ 오버헤드가 없어 운영이 가장 단순.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="mini-card" style="margin-bottom:14px">
+      <h3>재현 코드 &amp; 인수인계 문서 (<code>LG-AI-EXAONE-Lab/verl-exaone</code>)</h3>
+      <p style="margin-bottom:6px">
+        브랜치 <code>bong/nvfp4-sealkv-rl-handoff</code>에 30B·750B 실행 런처, SGLang/Harbor 오버레이 패치, 750B 메모리 패치 3종, 상세 인수인계 문서가 모두 정리되어 있습니다.
+      </p>
+      <div class="cmd-box"># 문서 정본
+examples/rl/sprint3/coding/k3-nano-tb-a3/HANDOVER-NVFP4-SEALKV.md
+
+# 1) 30B TB 512K RL (NVFP4 + Anchored Δ-SR + Fused SealKV)
+scripts/tb_opt/launch_2n_tb_opt_smoke.sh
+
+# 2) 750B Separated Async RL (권장: WORKLOAD=reasoning | tb, 6T+2R/4R/6R · 8T+8R · 12T+4R)
+scripts/tb_opt/launch_750b_separated_nvfp4_sealkv.sh
+
+# 3) 750B Colocated Async RL (6N / 8N / 12N / 16N, SWB + Muon Preinit + Param Release 포함)
+scripts/tb_opt/launch_750b_colocated_nvfp4_sealkv.sh</div>
+    </div>
+
+    <div class="gloss">
+      <div class="g-box"><b>Separated Async (6T+4R)</b><span>학습(Train) 노드와 추론(Rollout) 노드를 분리해 sleep/wake 없이 비동기 파이프라인으로 돌리는 750B 권장 구조.</span></div>
+      <div class="g-box"><b>KV-Wall (KV 포화 벽)</b><span>컨텍스트가 길어져 KV 풀이 95~100%에 닿으면 동시성이 급감하고 retraction 재프리필 중 OOM까지 유발하는 병목.</span></div>
+      <div class="g-box"><b>TRAJ (trajectories_per_replica)</b><span>롤아웃 레플리카 1대가 동시에 들고 있는 최대 trajectory(롤아웃 요청) 수. 학습 배치 크기(BS×N)와 별개.</span></div>
+      <div class="g-box"><b>U+FFFD 깨짐</b><span>UTF-8 바이트 시퀀스가 깨져 치환 문자()가 출력되는 현상. 멀티턴 TB RL에서 PTQ 출발 시 15~20% 발생, QAD로 해소.</span></div>
+      <div class="g-box"><b>Anchored Delta-SR</b><span>t=0 4-bit 눈금 q₀를 고정하고 RL 변화량(w_t−w₀)에만 고정 시드 확률적 반올림을 적용해 Dead-Zone을 제거하는 기법.</span></div>
+      <div class="g-box"><b>k3_kl / ESS</b><span>Actor–Rollout 확률 분포 불일치(낮을수록 정합) 및 유효 표본 비율(1에 가까울수록 정합).</span></div>
+    </div>
+  </section>
+
+  <footer>EXAONE K3 · NVFP4 + SealKV RL 2차 팀 공유 요약서 (30B TB 512K &amp; 750B) · 2027-01-01</footer>
+</div>
+
+<script>
+function toggleTheme(){
+  const r = document.documentElement;
+  const cur = r.getAttribute("data-theme");
+  const isDark = cur ? cur === "dark" : window.matchMedia("(prefers-color-scheme:dark)").matches;
+  r.setAttribute("data-theme", isDark ? "light" : "dark");
+}
+</script>
+</body>
+</html>
