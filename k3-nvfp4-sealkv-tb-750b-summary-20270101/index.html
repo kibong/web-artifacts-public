@@ -220,6 +220,43 @@ code{
   color:var(--inline-ink); padding:1px 5px; border-radius:4px;
 }
 footer{text-align:center; font-size:12px; color:var(--subtle); margin-top:20px}
+
+/* Interactive Toggle & Chart Grid */
+.ctrl-bar{
+  display:flex; flex-wrap:wrap; gap:7px; align-items:center; justify-content:space-between;
+  margin-bottom:12px;
+}
+.ctrl-group{display:flex; flex-wrap:wrap; gap:6px; align-items:center}
+.tbtn{
+  display:inline-flex; align-items:center; gap:6px;
+  background:var(--surface-2); border:1.5px solid var(--rule); color:var(--ink);
+  font:inherit; font-size:12px; font-weight:700; padding:4.5px 10px; border-radius:999px;
+  cursor:pointer; transition:all .15s;
+}
+.tbtn:hover{border-color:var(--blue)}
+.tbtn.off{opacity:.42; text-decoration:line-through; background:var(--surface)}
+.tbtn.cat{border-radius:8px; font-weight:600; color:var(--muted)}
+.tbtn.cat.active{background:var(--purple-soft); color:var(--purple); border-color:var(--purple-bd); font-weight:800}
+.tbtn.opt{border-radius:8px; font-size:11.5px; font-weight:600; color:var(--muted); padding:3.5px 9px}
+.tbtn.opt.active{background:var(--blue-soft); color:var(--blue); border-color:var(--blue-bd); font-weight:700}
+.tbtn .dot{width:8px; height:8px; border-radius:50%; display:inline-block}
+.chart-grid-2{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:11px; margin-bottom:12px}
+@media(max-width:760px){.chart-grid-2{grid-template-columns:1fr}}
+.icard{
+  background:var(--surface-2); border:1px solid var(--rule); border-radius:12px;
+  padding:11px 12px 9px;
+}
+.icard-title{font-size:12.6px; font-weight:800; color:var(--ink); display:flex; justify-content:space-between; align-items:center; gap:6px}
+.icard-sub{font-size:11px; color:var(--subtle); margin:1px 0 6px}
+.icard svg{width:100%; height:auto; display:block}
+.icard-leg{display:flex; gap:12px; flex-wrap:wrap; margin-top:4px; font-size:11px; color:var(--muted)}
+.icard-leg span{display:inline-flex; align-items:center; gap:5px; font-weight:600}
+.icard-leg i{width:8px; height:8px; border-radius:50%; display:inline-block}
+.sub-divider{
+  margin:18px 0 12px; padding-top:16px; border-top:1px solid var(--rule);
+  display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;
+}
+.sub-divider h3{margin:0; font-size:15.2px; display:flex; align-items:center; gap:7px}
 </style>
 </head>
 <body>
@@ -229,7 +266,7 @@ footer{text-align:center; font-size:12px; color:var(--subtle); margin-top:20px}
     <nav class="nav" aria-label="섹션 이동">
       <a href="../">← 목록</a>
       <a href="#tldr">핵심 결론</a>
-      <a href="#tb30b">1. 30B TB 4.1 · TBS</a>
+      <a href="#tb30b">1. 30B TB 평가·학습커브</a>
       <a href="#kvwall">2. 750B KV-Wall 가속</a>
       <a href="#sep10n">3. 750B 10N Separated A/B</a>
       <a href="#handoff">4. 가이드 · 브랜치</a>
@@ -256,8 +293,8 @@ footer{text-align:center; font-size:12px; color:var(--subtle); margin-top:20px}
     <div class="verdict-grid">
       <div class="vcard" style="--vc:var(--purple)">
         <div class="vtag">결론 1 · 30B TB 512K RL 40-Step 완주</div>
-        <h3>NVFP4 (QAD) — TB 4.1 s30 <code>27.45%</code> · s40 <code>23.91%</code> (MXFP8 동등)</h3>
-        <p><code>MXFP8 + FP8 KV</code> · <code>R012 공식 기준선</code> 대비 동등 이상. <strong>TB 4.1 Target-51 <code>s30 27.45%</code>(28/102 완주)</strong>로 R012 s30(<code>25.49%</code>) 상회, <strong>TB-Science s30 <code>13.79%</code></strong>로 R012 s30(<code>9.40%</code>) 상회. <code>s40</code>(92~95/102 채점)에서도 <strong>T51 <code>23.91%</code> vs MXFP8 <code>24.21%</code></strong> · <strong>TBS <code>10.14%</code> vs <code>10.53%</code></strong>로 완전 동률.</p>
+        <h3>NVFP4 (QAD) — TB 4.1 s30 <code>27.45%</code> · s40 <code>23.66%</code> (MXFP8 동등)</h3>
+        <p><code>MXFP8 + FP8 KV</code> · <code>R012 공식 기준선</code> 대비 동등 이상. <strong>TB 4.1 Target-51 <code>s30 27.45%</code>(28/102 완주)</strong>로 R012 s30(<code>25.49%</code>) 상회, <strong>TB-Science s30 <code>13.79%</code></strong>로 R012 s30(<code>9.40%</code>) 상회. <code>s40</code>(93~96/102 채점)에서도 <strong>T51 <code>23.66%</code> vs MXFP8 <code>23.96%</code></strong> · <strong>TBS <code>9.59%</code> vs <code>10.00%</code></strong>로 완전 동률.</p>
       </div>
       <div class="vcard" style="--vc:var(--green)">
         <div class="vtag">결론 2 · 750B 장문 KV-Wall 실측 속도 이득</div>
@@ -289,189 +326,12 @@ footer{text-align:center; font-size:12px; color:var(--subtle); margin-top:20px}
       <strong><code>R012 공식 기준선</code></strong>과 동일 평가 프로토콜(<code>FP8-block + FP8 KV</code> 서빙 · zero prefill)로 1:1 비교했습니다.
     </p>
 
-    <!-- SVG 1: Side-by-Side Line Graphs — TB 4.1 (Target-51) & TB-Science (Target-39) -->
-    <div class="fig-box">
-      <div class="legend-bar">
-        <span class="legend-item" style="color:var(--purple)"><span class="swatch" style="background:#7C3AED"></span> NVFP4 + Δ-SR + SealKV (QAD, 6N)</span>
-        <span class="legend-item" style="color:var(--blue)"><span class="swatch" style="background:#2563EB"></span> MXFP8 + FP8 KV (4N)</span>
-        <span class="legend-item" style="color:var(--subtle)"><span class="swatch dash"></span> R012 공식 기준선 (R012 Base)</span>
-        <span class="legend-item" style="font-weight:500;font-size:11.5px">(● 완료 · ○ 진행 중 Observed%)</span>
-      </div>
-      <svg viewBox="0 0 960 282" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="TB 4.1 Target-51 및 TB-Science Target-39 스텝별 추이 비교 그래프 (MXFP8, NVFP4 QAD, R012 Base)">
-        <!-- LEFT PANEL: TB 4.1 Target-51 (x: 56..436, y: 46..246, range 10..35%) -->
-        <text x="56" y="20" class="t" font-size="13.5" font-weight="800">TB 4.1 — Target-51 (51 tasks × n=2 = 102 trials)</text>
-        <text x="56" y="35" class="sub" font-size="10.8">Observed pass rate (%) · s0 → s40</text>
-        <g stroke="var(--rule)" stroke-width="1">
-          <line x1="56" y1="46" x2="436" y2="46" stroke-dasharray="3,3"/>
-          <line x1="56" y1="86" x2="436" y2="86" stroke-dasharray="3,3"/>
-          <line x1="56" y1="126" x2="436" y2="126" stroke-dasharray="3,3"/>
-          <line x1="56" y1="166" x2="436" y2="166" stroke-dasharray="3,3"/>
-          <line x1="56" y1="206" x2="436" y2="206" stroke-dasharray="3,3"/>
-          <line x1="56" y1="246" x2="436" y2="246"/>
-          <line x1="56" y1="46" x2="56" y2="246"/>
-        </g>
-        <text x="48" y="50" text-anchor="end" class="m" font-size="10" fill="var(--subtle)">35%</text>
-        <text x="48" y="90" text-anchor="end" class="m" font-size="10" fill="var(--subtle)">30%</text>
-        <text x="48" y="130" text-anchor="end" class="m" font-size="10" fill="var(--subtle)">25%</text>
-        <text x="48" y="170" text-anchor="end" class="m" font-size="10" fill="var(--subtle)">20%</text>
-        <text x="48" y="210" text-anchor="end" class="m" font-size="10" fill="var(--subtle)">15%</text>
-        <text x="48" y="249" text-anchor="end" class="m" font-size="10" fill="var(--subtle)">10%</text>
-        <text x="56" y="264" text-anchor="middle" class="m" font-size="10.5" fill="var(--subtle)">s0</text>
-        <text x="151" y="264" text-anchor="middle" class="m" font-size="10.5" fill="var(--subtle)">s10</text>
-        <text x="246" y="264" text-anchor="middle" class="m" font-size="10.5" fill="var(--subtle)">s20</text>
-        <text x="341" y="264" text-anchor="middle" class="m" font-size="10.5" fill="var(--subtle)">s30</text>
-        <text x="436" y="264" text-anchor="middle" class="m" font-size="10.5" fill="var(--subtle)">s40</text>
-
-        <!-- R012 Base T51 -->
-        <path d="M56.0,200.5 L151.0,216.2 L246.0,145.6 L341.0,122.1 L436.0,75.0" fill="none" stroke="#64748B" stroke-width="2.2" stroke-dasharray="6,4" stroke-linejoin="round"/>
-        <circle cx="56.0" cy="200.5" r="3.8" fill="#64748B"/>
-        <circle cx="151.0" cy="216.2" r="3.8" fill="#64748B"/>
-        <circle cx="246.0" cy="145.6" r="3.8" fill="#64748B"/>
-        <circle cx="341.0" cy="122.1" r="3.8" fill="#64748B"/>
-        <circle cx="436.0" cy="75.0" r="3.8" fill="#64748B"/>
-        <text x="246" y="136" text-anchor="middle" class="m" font-size="10" fill="var(--subtle)">22.6%</text>
-        <text x="341" y="138" text-anchor="middle" class="m" font-size="10" fill="var(--subtle)">25.5%</text>
-        <text x="432" y="65" text-anchor="end" class="m" font-size="10.2" font-weight="700" fill="var(--subtle)">31.4%</text>
-
-        <!-- MXFP8 T51 -->
-        <path d="M56.0,200.5 L151.0,196.7 L246.0,175.5 L341.0,216.6 L436.0,132.3" fill="none" stroke="#2563EB" stroke-width="2.6" stroke-linejoin="round"/>
-        <circle cx="56.0" cy="200.5" r="4" fill="#2563EB"/>
-        <circle cx="151.0" cy="196.7" r="4" fill="#2563EB"/>
-        <circle cx="246.0" cy="175.5" r="4" fill="#2563EB"/>
-        <circle cx="341.0" cy="216.6" r="4.5" fill="var(--surface)" stroke="#2563EB" stroke-width="2.4"/>
-        <circle cx="436.0" cy="132.3" r="4.5" fill="var(--surface)" stroke="#2563EB" stroke-width="2.4"/>
-        <text x="151" y="186" text-anchor="middle" class="m" font-size="10" font-weight="700" fill="var(--blue)">16.2%</text>
-        <text x="246" y="192" text-anchor="middle" class="m" font-size="10" font-weight="700" fill="var(--blue)">18.8%</text>
-        <text x="341" y="233" text-anchor="middle" class="m" font-size="10" font-weight="700" fill="var(--blue)">13.7%*</text>
-        <text x="434" y="122" text-anchor="end" class="m" font-size="10.2" font-weight="700" fill="var(--blue)">24.2%*</text>
-
-        <!-- NVFP4 QAD T51 -->
-        <path d="M56.0,199.3 L151.0,214.0 L246.0,172.5 L341.0,106.4 L436.0,134.7" fill="none" stroke="#7C3AED" stroke-width="3.0" stroke-linejoin="round"/>
-        <circle cx="56.0" cy="199.3" r="4.4" fill="#7C3AED"/>
-        <circle cx="151.0" cy="214.0" r="4.4" fill="#7C3AED"/>
-        <circle cx="246.0" cy="172.5" r="4.4" fill="#7C3AED"/>
-        <circle cx="341.0" cy="106.4" r="5.0" fill="#7C3AED"/>
-        <circle cx="436.0" cy="134.7" r="4.8" fill="var(--surface)" stroke="#7C3AED" stroke-width="2.6"/>
-        <text x="64" y="191" class="m" font-size="9.8" font-weight="700" fill="var(--purple)">15.8%</text>
-        <text x="151" y="232" text-anchor="middle" class="m" font-size="10" font-weight="700" fill="var(--purple)">14.0%</text>
-        <text x="253" y="166" class="m" font-size="10" font-weight="800" fill="var(--purple)">19.2%</text>
-        <text x="341" y="95" text-anchor="middle" class="m" font-size="11" font-weight="800" fill="var(--purple)">27.5% ★</text>
-        <text x="434" y="152" text-anchor="end" class="m" font-size="10.5" font-weight="800" fill="var(--purple)">23.9%*</text>
-
-        <!-- Vertical divider -->
-        <line x1="484" y1="14" x2="484" y2="270" stroke="var(--rule)" stroke-width="1.2"/>
-
-        <!-- RIGHT PANEL: TB-Science v0.1 Target-39 (x: 536..916, y: 46..246, range 0..20%) -->
-        <text x="536" y="20" class="t" font-size="13.5" font-weight="800">TB-Science v0.1 — Target-39 (39 tasks × n=3 = 117 trials)</text>
-        <text x="536" y="35" class="sub" font-size="10.8">Observed pass rate (%) · s0 → s40 (s10 TB-Sci는 R012만 측정)</text>
-        <g stroke="var(--rule)" stroke-width="1">
-          <line x1="536" y1="46" x2="916" y2="46" stroke-dasharray="3,3"/>
-          <line x1="536" y1="96" x2="916" y2="96" stroke-dasharray="3,3"/>
-          <line x1="536" y1="146" x2="916" y2="146" stroke-dasharray="3,3"/>
-          <line x1="536" y1="196" x2="916" y2="196" stroke-dasharray="3,3"/>
-          <line x1="536" y1="246" x2="916" y2="246"/>
-          <line x1="536" y1="46" x2="536" y2="246"/>
-        </g>
-        <text x="528" y="50" text-anchor="end" class="m" font-size="10" fill="var(--subtle)">20%</text>
-        <text x="528" y="100" text-anchor="end" class="m" font-size="10" fill="var(--subtle)">15%</text>
-        <text x="528" y="150" text-anchor="end" class="m" font-size="10" fill="var(--subtle)">10%</text>
-        <text x="528" y="200" text-anchor="end" class="m" font-size="10" fill="var(--subtle)">5%</text>
-        <text x="528" y="249" text-anchor="end" class="m" font-size="10" fill="var(--subtle)">0%</text>
-        <text x="536" y="264" text-anchor="middle" class="m" font-size="10.5" fill="var(--subtle)">s0</text>
-        <text x="631" y="264" text-anchor="middle" class="m" font-size="10.5" fill="var(--subtle)">s10</text>
-        <text x="726" y="264" text-anchor="middle" class="m" font-size="10.5" fill="var(--subtle)">s20</text>
-        <text x="821" y="264" text-anchor="middle" class="m" font-size="10.5" fill="var(--subtle)">s30</text>
-        <text x="916" y="264" text-anchor="middle" class="m" font-size="10.5" fill="var(--subtle)">s40</text>
-
-        <!-- R012 Base TBS -->
-        <path d="M536.0,194.7 L631.0,203.3 L726.0,75.1 L821.0,152.0 L916.0,92.2" fill="none" stroke="#64748B" stroke-width="2.2" stroke-dasharray="6,4" stroke-linejoin="round"/>
-        <circle cx="536.0" cy="194.7" r="3.8" fill="#64748B"/>
-        <circle cx="631.0" cy="203.3" r="3.8" fill="#64748B"/>
-        <circle cx="726.0" cy="75.1" r="3.8" fill="#64748B"/>
-        <circle cx="821.0" cy="152.0" r="3.8" fill="#64748B"/>
-        <circle cx="916.0" cy="92.2" r="3.8" fill="#64748B"/>
-        <text x="546" y="185" class="m" font-size="9.8" fill="var(--subtle)">5.1%</text>
-        <text x="631" y="219" text-anchor="middle" class="m" font-size="9.8" fill="var(--subtle)">4.3%</text>
-        <text x="726" y="65" text-anchor="middle" class="m" font-size="10" font-weight="700" fill="var(--subtle)">17.1%</text>
-        <text x="821" y="168" text-anchor="middle" class="m" font-size="10" fill="var(--subtle)">9.4%</text>
-        <text x="914" y="82" text-anchor="end" class="m" font-size="10.2" font-weight="700" fill="var(--subtle)">15.4%</text>
-
-        <!-- MXFP8 TBS -->
-        <path d="M536.0,194.7 L726.0,100.7" fill="none" stroke="#2563EB" stroke-width="2.0" stroke-dasharray="3,3" stroke-opacity="0.65"/>
-        <path d="M726.0,100.7 L821.0,143.4 L916.0,140.7" fill="none" stroke="#2563EB" stroke-width="2.6" stroke-linejoin="round"/>
-        <circle cx="536.0" cy="194.7" r="4" fill="#2563EB"/>
-        <circle cx="726.0" cy="100.7" r="4.2" fill="#2563EB"/>
-        <circle cx="821.0" cy="143.4" r="4.5" fill="var(--surface)" stroke="#2563EB" stroke-width="2.4"/>
-        <circle cx="916.0" cy="140.7" r="4.5" fill="var(--surface)" stroke="#2563EB" stroke-width="2.4"/>
-        <text x="726" y="117" text-anchor="middle" class="m" font-size="10" font-weight="700" fill="var(--blue)">14.5%</text>
-        <text x="821" y="134" text-anchor="middle" class="m" font-size="10" font-weight="700" fill="var(--blue)">10.3%*</text>
-        <text x="914" y="130" text-anchor="end" class="m" font-size="10.2" font-weight="700" fill="var(--blue)">10.5%*</text>
-
-        <!-- NVFP4 QAD TBS -->
-        <path d="M726.0,140.7 L821.0,108.1 L916.0,144.6" fill="none" stroke="#7C3AED" stroke-width="3.0" stroke-linejoin="round"/>
-        <circle cx="726.0" cy="140.7" r="4.4" fill="#7C3AED"/>
-        <circle cx="821.0" cy="108.1" r="5.0" fill="#7C3AED"/>
-        <circle cx="916.0" cy="144.6" r="4.8" fill="var(--surface)" stroke="#7C3AED" stroke-width="2.6"/>
-        <text x="726" y="157" text-anchor="middle" class="m" font-size="10" font-weight="800" fill="var(--purple)">10.5%</text>
-        <text x="821" y="97" text-anchor="middle" class="m" font-size="10.6" font-weight="800" fill="var(--purple)">13.8% ★</text>
-        <text x="914" y="162" text-anchor="end" class="m" font-size="10.2" font-weight="800" fill="var(--purple)">10.1%*</text>
-      </svg>
-      <div class="fig-cap">2027-01-01 10:40 KST 스냅샷 · 실선 채운 점(●) = 완주, 속빈 점(○, *) = 마무리 진행 중(<code>pend=0</code>, MXFP8 s30 174/219 · s40 173/219, NVFP4 s40 162/219; T51 90%+ 채점 완료).</div>
+    <!-- Interactive 3-Way Eval Charts (TB 4.1 Target-51 & TB-Science Target-39) -->
+    <div class="ctrl-bar" style="margin-bottom:8px">
+      <div class="ctrl-group" id="eval-toggles"></div>
+      <span style="font-size:11.5px;color:var(--subtle)">● 완료 · ○ 진행 중(Observed%) · 버튼 클릭으로 3종 개별 토글</span>
     </div>
-
-    <!-- SVG 2: 40-step Training Reward & CJK Glitch (MXFP8 vs NVFP4 QAD only) -->
-    <div class="fig-box">
-      <svg viewBox="0 0 960 218" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="30B TB RL 40스텝 학습 보상 및 CJK 깨짐 추이 (MXFP8 vs NVFP4 QAD)">
-        <!-- Left Panel: Reward -->
-        <text x="16" y="18" class="t" font-size="12.5" font-weight="800">40-Step 학습 보상(Train Reward) — 5-step 이동평균</text>
-        <g stroke="var(--rule)" stroke-width="1">
-          <line x1="52" y1="30" x2="445" y2="30" stroke-dasharray="3,3"/>
-          <line x1="52" y1="84" x2="445" y2="84" stroke-dasharray="3,3"/>
-          <line x1="52" y1="138" x2="445" y2="138" stroke-dasharray="3,3"/>
-          <line x1="52" y1="192" x2="445" y2="192"/>
-        </g>
-        <text x="45" y="34" text-anchor="end" class="m" font-size="9.8" fill="var(--subtle)">0.65</text>
-        <text x="45" y="88" text-anchor="end" class="m" font-size="9.8" fill="var(--subtle)">0.55</text>
-        <text x="45" y="142" text-anchor="end" class="m" font-size="9.8" fill="var(--subtle)">0.45</text>
-        <text x="45" y="195" text-anchor="end" class="m" font-size="9.8" fill="var(--subtle)">0.35</text>
-        <text x="52" y="209" text-anchor="middle" class="m" font-size="9.8" fill="var(--subtle)">s1</text>
-        <text x="142.7" y="209" text-anchor="middle" class="m" font-size="9.8" fill="var(--subtle)">s10</text>
-        <text x="243.5" y="209" text-anchor="middle" class="m" font-size="9.8" fill="var(--subtle)">s20</text>
-        <text x="344.2" y="209" text-anchor="middle" class="m" font-size="9.8" fill="var(--subtle)">s30</text>
-        <text x="445" y="209" text-anchor="middle" class="m" font-size="9.8" fill="var(--subtle)">s40</text>
-
-        <g transform="translate(12.93, 2.3) scale(0.7514, 0.9759)">
-          <path d="M52.0,111.0 L65.4,80.8 L78.8,68.0 L92.2,60.9 L105.6,137.1 L119.1,54.8 L132.5,51.7 L145.9,123.1 L159.3,61.6 L172.7,70.5 L186.1,76.8 L199.5,80.3 L212.9,138.6 L226.3,115.4 L239.7,78.8 L253.2,104.4 L266.6,128.8 L280.0,31.0 L293.4,112.1 L306.8,112.1 L320.2,111.7 L333.6,44.1 L347.0,169.8 L360.4,95.6 L373.8,70.5 L387.3,133.5 L400.7,88.0 L414.1,57.8 L427.5,54.3 L440.9,100.1 L454.3,106.6 L467.7,91.4 L481.1,122.2 L494.5,67.1 L507.9,136.2 L521.4,90.1 L534.8,39.4 L548.2,71.3 L561.6,67.5 L575.0,97.8" fill="none" stroke="#2563EB" stroke-opacity="0.16" stroke-width="1.3"/>
-          <path d="M52.0,118.0 L65.4,126.5 L78.8,86.3 L92.2,57.8 L105.6,103.2 L119.1,116.5 L132.5,101.2 L145.9,87.0 L159.3,120.8 L172.7,147.5 L186.1,36.9 L199.5,97.9 L212.9,152.7 L226.3,128.4 L239.7,106.6 L253.2,146.8 L266.6,164.2 L280.0,109.9 L293.4,94.6 L306.8,148.0 L320.2,158.9 L333.6,118.7 L347.0,98.0 L360.4,155.5 L373.8,146.1 L387.3,107.7 L400.7,153.3 L414.1,24.0 L427.5,120.9 L440.9,154.6 L454.3,104.5 L467.7,127.4 L481.1,64.9 L494.5,130.5 L507.9,47.3 L521.4,57.1 L534.8,111.0 L548.2,101.2 L561.6,112.8 L575.0,75.2" fill="none" stroke="#7C3AED" stroke-opacity="0.16" stroke-width="1.3"/>
-          <path d="M52.0,86.6 L65.4,80.2 L78.8,91.6 L92.2,80.3 L105.6,74.5 L119.1,85.5 L132.5,85.7 L145.9,72.3 L159.3,76.7 L172.7,82.5 L186.1,85.6 L199.5,96.3 L212.9,98.0 L226.3,103.5 L239.7,113.2 L253.2,91.7 L266.6,91.0 L280.0,97.7 L293.4,99.2 L306.8,82.2 L320.2,110.0 L333.6,106.7 L347.0,98.4 L360.4,102.7 L373.8,111.5 L387.3,89.1 L400.7,80.8 L414.1,86.8 L427.5,81.4 L440.9,82.0 L454.3,94.9 L467.7,97.5 L481.1,104.7 L494.5,101.4 L507.9,91.0 L521.4,80.8 L534.8,80.9 L548.2,73.2 L561.6,69.0 L575.0,78.9" fill="none" stroke="#2563EB" stroke-width="2.9" stroke-linejoin="round"/>
-          <path d="M52.0,110.2 L65.4,97.1 L78.8,98.4 L92.2,98.1 L105.6,93.0 L119.1,93.1 L132.5,105.7 L145.9,114.6 L159.3,98.7 L172.7,98.1 L186.1,111.2 L199.5,112.7 L212.9,104.5 L226.3,126.5 L239.7,139.8 L253.2,131.2 L266.6,124.4 L280.0,132.7 L293.4,135.1 L306.8,126.0 L320.2,123.7 L333.6,135.8 L347.0,135.5 L360.4,125.2 L373.8,132.1 L387.3,117.3 L400.7,110.4 L414.1,112.1 L427.5,111.4 L440.9,106.2 L454.3,114.4 L467.7,116.4 L481.1,94.9 L494.5,85.4 L507.9,82.2 L521.4,89.4 L534.8,85.9 L548.2,91.5 L561.6,100.0 L575.0,96.4" fill="none" stroke="#7C3AED" stroke-width="3.0" stroke-linejoin="round"/>
-        </g>
-        <text x="64" y="45" class="t" font-size="10.4" font-weight="700" fill="var(--blue)">━ MXFP8 (s31~40: rew 0.540 · raw 44.2%)</text>
-        <text x="64" y="59" class="t" font-size="10.4" font-weight="800" fill="var(--purple)">━ NVFP4 QAD (s31~40: rew 0.532 · raw 44.8%)</text>
-
-        <line x1="478" y1="12" x2="478" y2="212" stroke="var(--rule)" stroke-width="1.2"/>
-
-        <!-- Right Panel: Health / Stability Summary Bars (0..10% scale for CJK & Trunc) -->
-        <text x="496" y="18" class="t" font-size="12.5" font-weight="800">학습 안정성 지표 비교 (s31~40 평균 · MXFP8 vs NVFP4 QAD)</text>
-        <text x="496" y="34" class="sub" font-size="10.6">QAD 출발 NVFP4는 출력 깨짐·길이초과·정합도(ESS) 모두 MXFP8과 동등 수준</text>
-
-        <!-- Bar comparison inside right panel -->
-        <text x="496" y="64" class="t" font-size="11.2" font-weight="700">CJK / U+FFFD 깨짐률 (낮을수록 양호)</text>
-        <rect x="496" y="72" width="32" height="14" rx="3" fill="#2563EB"/>
-        <text x="534" y="83" class="m" font-size="10.5" fill="var(--blue)">MXFP8: 0.79%</text>
-        <rect x="496" y="90" width="57" height="14" rx="3" fill="#7C3AED"/>
-        <text x="559" y="101" class="m" font-size="10.5" font-weight="700" fill="var(--purple)">NVFP4 QAD: 1.43%</text>
-
-        <text x="496" y="128" class="t" font-size="11.2" font-weight="700">길이 초과(length_truncated) 비율 (낮을수록 양호)</text>
-        <rect x="496" y="136" width="162" height="14" rx="3" fill="#2563EB"/>
-        <text x="664" y="147" class="m" font-size="10.5" fill="var(--blue)">MXFP8: 4.05%</text>
-        <rect x="496" y="154" width="132" height="14" rx="3" fill="#059669"/>
-        <text x="634" y="165" class="m" font-size="10.5" font-weight="800" fill="var(--green)">NVFP4 QAD: 3.29% (-0.76%p)</text>
-
-        <text x="496" y="191" class="t" font-size="11.2" font-weight="700">Actor–Rollout 정합도 (s2+ 평균)</text>
-        <text x="496" y="207" class="m" font-size="10.5" fill="var(--muted)">MXFP8: <tspan fill="var(--blue)" font-weight="700">k3=0.0040 · ESS=0.991</tspan>  |  NVFP4 QAD: <tspan fill="var(--purple)" font-weight="800">k3=0.0073 · ESS=0.985</tspan></text>
-      </svg>
-    </div>
+    <div class="chart-grid-2" id="eval-charts"></div>
 
     <!-- Compact 3-way Comparison Table -->
     <div class="tbl-wrap">
@@ -495,15 +355,15 @@ footer{text-align:center; font-size:12px; color:var(--subtle); margin-top:20px}
           </tr>
           <tr>
             <td><strong>MXFP8 + FP8 KV</strong> <span class="tag-mini tm-base">4N · s40 완주</span></td>
-            <td class="num">15.69 / 16.16 / 18.81 / 13.68* / 24.21*%</td>
-            <td class="num">5.13 / <strong>14.53</strong> / 10.26* / 10.53*%</td>
+            <td class="num">15.69 / 16.16 / 18.81 / 13.40* / 23.96*%</td>
+            <td class="num">5.13 / <strong>14.53</strong> / 10.00* / 10.00*%</td>
             <td class="num">44.15%</td>
             <td class="num">42.1분</td>
           </tr>
           <tr class="hl">
             <td><strong>NVFP4 + Δ-SR + SealKV (QAD)</strong> <span class="tag-mini tm-best">6N · s40 완주</span></td>
-            <td class="num">15.84 / 14.00 / 19.19 / <strong class="pos">27.45</strong> / <strong>23.91*%</strong></td>
-            <td class="num">— / 10.53 / <strong class="pos">13.79</strong> / 10.14*%</td>
+            <td class="num">15.84 / 14.00 / 19.19 / <strong class="pos">27.45</strong> / <strong>23.66*%</strong></td>
+            <td class="num">— / 10.53 / <strong class="pos">13.79</strong> / 9.59*%</td>
             <td class="num"><strong class="pos">44.78%</strong></td>
             <td class="num"><strong>38.7분</strong></td>
           </tr>
@@ -511,7 +371,30 @@ footer{text-align:center; font-size:12px; color:var(--subtle); margin-top:20px}
       </table>
     </div>
     <div class="note">
-      <strong>참고:</strong> ① 30B 6N 환경에서는 SGLang KV 사용률이 <code>~15%</code>(프리엠션 0%)에 불과해 GPU/KV가 아닌 <strong>외부 샌드박스 장꼬리(straggler)</strong>가 스텝 시간을 지배했습니다. ② 장문 멀티턴 에이전트(TB) RL에서는 PTQ 직행 시 UTF-8 깨짐(<code>U+FFFD</code>)이 남아 <strong>QAD 체크포인트 출발</strong>을 적용했고, <code>cjk_glitch 1.1~1.4%</code> · <code>trunc 3.3%</code>로 MXFP8과 동등한 안정성을 확인했습니다.
+      <strong>참고:</strong> ① 30B 6N 환경에서는 SGLang KV 사용률이 <code>~15%</code>(프리엠션 0%)에 불과해 GPU/KV가 아닌 <strong>외부 샌드박스 장꼬리(straggler)</strong>가 스텝 시간을 지배했습니다. ② 장문 멀티턴 에이전트(TB) RL에서는 QAD 체크포인트 출발 시 <code>cjk_glitch 1.1~1.4%</code> · <code>trunc 3.3%</code>로 MXFP8과 동등한 안정성을 확인했습니다. ③ <code>s30</code>에서 MXFP8이 일시 하락한 것은 <code>s29</code> grad spike 직후 zero-prefill <code>"We"</code> 선택률이 5.3%로 일시 위축된 영향이며(<code>"We"</code> 통과율은 40%), <code>s40</code>에서 <code>23.96%</code>로 즉시 회복해 NVFP4(<code>23.66%</code>)와 동률을 이뤘습니다.
+    </div>
+
+    <!-- Interactive 20-Curve 40-Step TB RL Training Metrics Explorer -->
+    <div class="sub-divider" id="tb-curves">
+      <h3>📊 30B TB 512K 40-Step 전체 학습 메트릭 커브 (20종 · 토글)</h3>
+      <div class="ctrl-group">
+        <button type="button" class="tbtn opt active" id="btn-toggle-curves-panel">커브 접기 ▲</button>
+      </div>
+    </div>
+    <div id="curves-panel">
+      <div class="ctrl-bar">
+        <div class="ctrl-group" id="train-run-toggles"></div>
+        <div class="ctrl-group">
+          <button type="button" class="tbtn opt active" id="btn-s1-excl">Step 1 제외 (정상구간)</button>
+          <button type="button" class="tbtn opt" id="btn-s1-incl">Step 1 포함</button>
+          <button type="button" class="tbtn opt active" id="btn-ma-off">원시 (Raw)</button>
+          <button type="button" class="tbtn opt" id="btn-ma-on">5-step 이동평균</button>
+        </div>
+      </div>
+      <div class="ctrl-bar" style="margin-bottom:10px">
+        <div class="ctrl-group" id="train-cat-toggles"></div>
+      </div>
+      <div class="chart-grid-2" id="train-charts"></div>
     </div>
   </section>
 
@@ -821,12 +704,245 @@ scripts/tb_opt/launch_750b_colocated_nvfp4_sealkv.sh</div>
 </div>
 
 <script>
+const TB_DATA = {"eval":{"updated_kst":"2027-01-01 10:49 KST","series":[{"id":"r012_base","label":"R012 공식 기준선 (R012 Base)","short":"R012 Base","color":"#64748B","dash":"6 4","t51":[{"x":0,"y":15.69,"done":true,"n":"16/102"},{"x":10,"y":13.73,"done":true,"n":"14/102"},{"x":20,"y":22.55,"done":true,"n":"23/102"},{"x":30,"y":25.49,"done":true,"n":"26/102"},{"x":40,"y":31.37,"done":true,"n":"32/102"}],"tbs":[{"x":0,"y":5.13,"done":true,"n":"6/117"},{"x":10,"y":4.27,"done":true,"n":"5/117"},{"x":20,"y":17.09,"done":true,"n":"20/117"},{"x":30,"y":9.4,"done":true,"n":"11/117"},{"x":40,"y":15.38,"done":true,"n":"18/117"}]},{"id":"mxfp8_fp8kv","label":"MXFP8 + FP8 KV (4N)","short":"MXFP8 (4N)","color":"#2563EB","dash":"","t51":[{"x":0,"y":15.69,"done":true,"n":"16/102"},{"x":10,"y":15.69,"done":true,"n":"16/99"},{"x":20,"y":18.63,"done":true,"n":"19/101"},{"x":30,"y":13.4,"done":false,"n":"13/97"},{"x":40,"y":23.96,"done":false,"n":"23/96"}],"tbs":[{"x":0,"y":5.13,"done":true,"n":"6/117"},{"x":20,"y":14.53,"done":true,"n":"17/117"},{"x":30,"y":10.0,"done":false,"n":"8/80"},{"x":40,"y":10.0,"done":false,"n":"8/80"}]},{"id":"nvfp4_6n_arm15_qad","label":"NVFP4 + Δ-SR + SealKV (QAD, 6N)","short":"NVFP4 QAD (6N)","color":"#7C3AED","dash":"","t51":[{"x":0,"y":15.69,"done":true,"n":"16/101"},{"x":10,"y":13.73,"done":true,"n":"14/100"},{"x":20,"y":18.63,"done":true,"n":"19/99"},{"x":30,"y":27.45,"done":true,"n":"28/102"},{"x":40,"y":23.66,"done":false,"n":"22/93"}],"tbs":[{"x":20,"y":10.53,"done":true,"n":"12/114"},{"x":30,"y":13.79,"done":false,"n":"16/116"},{"x":40,"y":9.59,"done":false,"n":"7/73"}]}]},"train":[{"id":"mxfp8_fp8kv","label":"MXFP8 + FP8 KV (4N)","short":"MXFP8 (4N)","color":"#2563EB","steps":[{"s":1,"rew":0.5,"raw":0.3112,"k3":0.0042,"ess":0.9911,"ent":0.734,"cjk":0.0186,"tr":0.0403,"pds":0.0213,"gn":0.2759,"dead":0.0,"evn":15.0,"evr":0.3191,"rlen":356239,"rtok":83359973,"ts":8623.1,"tg":7639.3,"ta":949.1,"tu":11.3},{"s":2,"rew":0.5546,"raw":0.4853,"k3":0.0042,"ess":0.9912,"ent":0.7526,"cjk":0.0074,"tr":0.0632,"pds":0.0089,"gn":0.1131,"dead":0.0,"evn":2.0,"evr":0.0588,"rlen":326072,"rtok":77605233,"ts":774.0,"tg":1.2,"ta":736.5,"tu":12.5},{"s":3,"rew":0.5777,"raw":0.5664,"k3":0.00415,"ess":0.9913,"ent":0.7557,"cjk":0.0,"tr":0.0186,"pds":0.0193,"gn":0.1408,"dead":0.0,"evn":null,"evr":null,"rlen":308673,"rtok":77476995,"ts":1886.4,"tg":1131.4,"ta":716.3,"tu":15.7},{"s":4,"rew":0.5906,"raw":0.4934,"k3":0.00389,"ess":0.992,"ent":0.7135,"cjk":0.0033,"tr":0.0112,"pds":0.002,"gn":0.0903,"dead":0.0,"evn":6.0,"evr":0.1579,"rlen":299124,"rtok":75977575,"ts":2571.8,"tg":1875.7,"ta":658.9,"tu":15.0},{"s":5,"rew":0.4528,"raw":0.2995,"k3":0.00421,"ess":0.9912,"ent":0.7472,"cjk":0.0052,"tr":0.0283,"pds":0.0362,"gn":0.18,"dead":0.0,"evn":16.0,"evr":0.3333,"rlen":393616,"rtok":99978338,"ts":4753.0,"tg":3825.2,"ta":840.5,"tu":15.2},{"s":6,"rew":0.6016,"raw":0.5393,"k3":0.00391,"ess":0.9918,"ent":0.7115,"cjk":0.0286,"tr":0.0423,"pds":0.0313,"gn":0.1954,"dead":0.0,"evn":3.0,"evr":0.0857,"rlen":341084,"rtok":85612205,"ts":747.9,"tg":0.6,"ta":708.4,"tu":14.6},{"s":7,"rew":0.6072,"raw":0.538,"k3":0.00396,"ess":0.9918,"ent":0.7176,"cjk":0.0037,"tr":0.0241,"pds":0.0826,"gn":0.2204,"dead":0.0,"evn":2.0,"evr":0.0588,"rlen":284818,"rtok":68641192,"ts":2477.2,"tg":1845.7,"ta":594.2,"tu":14.6},{"s":8,"rew":0.4781,"raw":0.3,"k3":0.00445,"ess":0.9907,"ent":0.7552,"cjk":0.0075,"tr":0.0275,"pds":0.0957,"gn":0.2147,"dead":0.0,"evn":18.0,"evr":0.36,"rlen":399039,"rtok":100158899,"ts":5691.9,"tg":4859.8,"ta":793.3,"tu":14.2},{"s":9,"rew":0.5893,"raw":0.5262,"k3":0.00399,"ess":0.9917,"ent":0.7199,"cjk":0.0107,"tr":0.0238,"pds":0.065,"gn":0.2841,"dead":0.0,"evn":3.0,"evr":0.0857,"rlen":328677,"rtok":82169298,"ts":699.1,"tg":1.4,"ta":659.3,"tu":15.1},{"s":10,"rew":0.5731,"raw":0.5492,"k3":0.00409,"ess":0.9915,"ent":0.7438,"cjk":0.0,"tr":0.0503,"pds":0.0665,"gn":0.3782,"dead":0.0,"evn":1.0,"evr":0.0303,"rlen":313791,"rtok":79389160,"ts":2183.5,"tg":1490.6,"ta":611.2,"tu":17.3},{"s":11,"rew":0.5618,"raw":0.4764,"k3":0.00393,"ess":0.9918,"ent":0.709,"cjk":0.0068,"tr":0.0385,"pds":0.1533,"gn":0.5376,"dead":0.0,"evn":5.0,"evr":0.1351,"rlen":303842,"rtok":76264397,"ts":2202.8,"tg":1565.5,"ta":595.5,"tu":19.2},{"s":12,"rew":0.5556,"raw":0.4786,"k3":0.0043,"ess":0.991,"ent":0.7365,"cjk":0.0135,"tr":0.0359,"pds":0.3185,"gn":0.7149,"dead":0.0,"evn":5.0,"evr":0.1351,"rlen":349211,"rtok":89048918,"ts":1744.1,"tg":1026.9,"ta":677.2,"tu":15.9},{"s":13,"rew":0.4502,"raw":0.321,"k3":0.00417,"ess":0.9883,"ent":0.7306,"cjk":0.0142,"tr":0.031,"pds":0.1861,"gn":0.2278,"dead":0.0,"evn":12.0,"evr":0.2727,"rlen":390852,"rtok":98103850,"ts":5732.1,"tg":4949.8,"ta":742.3,"tu":15.4},{"s":14,"rew":0.4921,"raw":0.4429,"k3":0.00409,"ess":0.9913,"ent":0.7317,"cjk":0.0,"tr":0.0389,"pds":0.2875,"gn":0.312,"dead":0.0,"evn":3.0,"evr":0.0857,"rlen":364053,"rtok":91741360,"ts":743.4,"tg":1.3,"ta":700.3,"tu":16.7},{"s":15,"rew":0.5582,"raw":0.511,"k3":0.00396,"ess":0.9918,"ent":0.7265,"cjk":0.0,"tr":0.0266,"pds":0.2687,"gn":0.2133,"dead":0.0,"evn":2.0,"evr":0.0588,"rlen":289164,"rtok":72001776,"ts":1585.5,"tg":940.4,"ta":563.0,"tu":15.5},{"s":16,"rew":0.5119,"raw":0.4358,"k3":0.00396,"ess":0.9915,"ent":0.7332,"cjk":0.0068,"tr":0.0365,"pds":0.3349,"gn":0.2844,"dead":0.0,"evn":5.0,"evr":0.1351,"rlen":323990,"rtok":81645568,"ts":3621.8,"tg":2964.8,"ta":619.2,"tu":15.5},{"s":17,"rew":0.4677,"raw":0.3295,"k3":0.00404,"ess":0.9916,"ent":0.7161,"cjk":0.0,"tr":0.0262,"pds":0.2669,"gn":0.3844,"dead":0.0,"evn":12.0,"evr":0.2727,"rlen":400622,"rtok":99354170,"ts":3899.4,"tg":3107.3,"ta":751.8,"tu":17.0},{"s":18,"rew":0.6445,"raw":0.5428,"k3":0.00377,"ess":0.9922,"ent":0.7074,"cjk":0.0,"tr":0.0346,"pds":0.3436,"gn":0.2545,"dead":0.0,"evn":6.0,"evr":0.1579,"rlen":324253,"rtok":83008770,"ts":672.6,"tg":1.5,"ta":631.2,"tu":16.0},{"s":19,"rew":0.498,"raw":0.378,"k3":0.00403,"ess":0.9914,"ent":0.732,"cjk":0.003,"tr":0.0411,"pds":0.3211,"gn":0.279,"dead":0.0,"evn":9.0,"evr":0.2195,"rlen":349817,"rtok":87104483,"ts":3996.6,"tg":3275.3,"ta":681.9,"tu":15.4},{"s":20,"rew":0.498,"raw":0.4006,"k3":0.00414,"ess":0.9911,"ent":0.7409,"cjk":0.0,"tr":0.0402,"pds":0.4346,"gn":0.2607,"dead":0.0,"evn":7.0,"evr":0.1795,"rlen":358149,"rtok":89895525,"ts":2515.7,"tg":1744.2,"ta":680.4,"tu":21.8},{"s":21,"rew":0.4986,"raw":0.451,"k3":0.00391,"ess":0.992,"ent":0.7248,"cjk":0.0,"tr":0.0147,"pds":0.4043,"gn":0.3074,"dead":0.0,"evn":2.0,"evr":0.0588,"rlen":356114,"rtok":87604094,"ts":1542.3,"tg":829.4,"ta":671.7,"tu":16.6},{"s":22,"rew":0.621,"raw":0.5203,"k3":0.00391,"ess":0.9919,"ent":0.7488,"cjk":0.0,"tr":0.0184,"pds":0.3055,"gn":0.3568,"dead":0.0,"evn":5.0,"evr":0.1351,"rlen":306118,"rtok":75917323,"ts":2475.9,"tg":1847.7,"ta":592.4,"tu":13.4},{"s":23,"rew":0.3937,"raw":0.3472,"k3":0.00429,"ess":0.9911,"ent":0.7525,"cjk":0.0139,"tr":0.0505,"pds":0.3881,"gn":0.3578,"dead":0.0,"evn":4.0,"evr":0.1111,"rlen":420189,"rtok":106727977,"ts":2784.0,"tg":1949.2,"ta":794.6,"tu":15.6},{"s":24,"rew":0.5278,"raw":0.4156,"k3":0.00381,"ess":0.992,"ent":0.7149,"cjk":0.0344,"tr":0.0478,"pds":0.2896,"gn":0.107,"dead":0.0,"evn":8.0,"evr":0.2,"rlen":348072,"rtok":87714269,"ts":2704.9,"tg":2004.5,"ta":659.2,"tu":17.3},{"s":25,"rew":0.5731,"raw":0.5179,"k3":0.00407,"ess":0.9912,"ent":0.7381,"cjk":0.0143,"tr":0.0525,"pds":0.4335,"gn":0.1026,"dead":0.0,"evn":3.0,"evr":0.0857,"rlen":331380,"rtok":83839016,"ts":1299.5,"tg":587.3,"ta":628.3,"tu":16.9},{"s":26,"rew":0.4593,"raw":0.3005,"k3":0.004,"ess":0.9918,"ent":0.7462,"cjk":0.0027,"tr":0.043,"pds":0.3153,"gn":0.1379,"dead":0.0,"evn":15.0,"evr":0.3191,"rlen":380783,"rtok":93672582,"ts":8428.1,"tg":7373.7,"ta":1017.3,"tu":13.0},{"s":27,"rew":0.5415,"raw":0.4757,"k3":0.0039,"ess":0.9914,"ent":0.7273,"cjk":0.0,"tr":0.0175,"pds":0.3189,"gn":0.6502,"dead":0.0,"evn":4.0,"evr":0.1111,"rlen":363605,"rtok":91991965,"ts":863.6,"tg":1.3,"ta":826.5,"tu":12.2},{"s":28,"rew":0.5961,"raw":0.5278,"k3":0.00372,"ess":0.9924,"ent":0.8002,"cjk":0.0382,"tr":0.0515,"pds":0.276,"gn":1.0765,"dead":0.0,"evn":4.0,"evr":0.1111,"rlen":272334,"rtok":69445262,"ts":1673.0,"tg":1004.3,"ta":628.7,"tu":17.3},{"s":29,"rew":0.6024,"raw":0.5859,"k3":0.00355,"ess":0.9928,"ent":0.7464,"cjk":0.0,"tr":0.0697,"pds":0.1699,"gn":2.6239,"dead":0.0,"evn":null,"evr":null,"rlen":245307,"rtok":61081367,"ts":1244.4,"tg":645.3,"ta":562.2,"tu":14.3},{"s":30,"rew":0.5197,"raw":0.3367,"k3":0.00426,"ess":0.9904,"ent":0.9048,"cjk":0.0587,"tr":0.0768,"pds":0.3713,"gn":0.5406,"dead":0.0,"evn":17.0,"evr":0.3469,"rlen":335258,"rtok":85155446,"ts":4222.3,"tg":3400.1,"ta":734.5,"tu":16.9},{"s":31,"rew":0.508,"raw":0.3378,"k3":0.00426,"ess":0.9907,"ent":0.8233,"cjk":0.0027,"tr":0.0698,"pds":0.4996,"gn":1.0257,"dead":0.0,"evn":15.0,"evr":0.3191,"rlen":356795,"rtok":89198840,"ts":3019.8,"tg":2230.6,"ta":749.0,"tu":16.2},{"s":32,"rew":0.5354,"raw":0.3864,"k3":0.00423,"ess":0.9912,"ent":0.7856,"cjk":0.0199,"tr":0.0534,"pds":0.5599,"gn":0.1674,"dead":0.0,"evn":12.0,"evr":0.2727,"rlen":319643,"rtok":81189275,"ts":2933.6,"tg":2240.9,"ta":652.9,"tu":16.0},{"s":33,"rew":0.4797,"raw":0.3352,"k3":0.00413,"ess":0.9913,"ent":0.7756,"cjk":0.0057,"tr":0.0552,"pds":0.4231,"gn":0.3816,"dead":0.0,"evn":12.0,"evr":0.2727,"rlen":387378,"rtok":95294895,"ts":2611.7,"tg":1815.4,"ta":755.2,"tu":16.5},{"s":34,"rew":0.5794,"raw":0.5368,"k3":0.00401,"ess":0.9916,"ent":0.7597,"cjk":0.0037,"tr":0.051,"pds":0.5221,"gn":0.1443,"dead":0.0,"evn":2.0,"evr":0.0588,"rlen":306577,"rtok":77257369,"ts":1336.9,"tg":698.3,"ta":601.1,"tu":15.7},{"s":35,"rew":0.4545,"raw":0.3885,"k3":0.00404,"ess":0.9917,"ent":0.7438,"cjk":0.0034,"tr":0.0174,"pds":0.413,"gn":0.1675,"dead":0.0,"evn":5.0,"evr":0.1351,"rlen":376979,"rtok":95375812,"ts":3173.5,"tg":2309.6,"ta":776.6,"tu":14.8},{"s":36,"rew":0.5378,"raw":0.4561,"k3":0.00406,"ess":0.9914,"ent":0.7555,"cjk":0.0068,"tr":0.0224,"pds":0.3948,"gn":0.0983,"dead":0.0,"evn":5.0,"evr":0.1351,"rlen":355914,"rtok":89334520,"ts":2439.6,"tg":1722.6,"ta":676.6,"tu":17.4},{"s":37,"rew":0.6295,"raw":0.5197,"k3":0.00385,"ess":0.992,"ent":0.7733,"cjk":0.023,"tr":0.0216,"pds":0.3452,"gn":0.4795,"dead":0.0,"evn":6.0,"evr":0.1579,"rlen":306925,"rtok":77038249,"ts":1879.2,"tg":1250.5,"ta":590.0,"tu":16.0},{"s":38,"rew":0.5718,"raw":0.5319,"k3":0.00387,"ess":0.9918,"ent":0.7457,"cjk":0.0037,"tr":0.0208,"pds":0.3842,"gn":0.2463,"dead":0.0,"evn":2.0,"evr":0.0588,"rlen":311841,"rtok":78895674,"ts":2264.9,"tg":1623.7,"ta":600.9,"tu":17.5},{"s":39,"rew":0.5787,"raw":0.4887,"k3":0.0041,"ess":0.9914,"ent":0.7617,"cjk":0.0034,"tr":0.0568,"pds":0.4196,"gn":0.314,"dead":0.0,"evn":5.0,"evr":0.1351,"rlen":327344,"rtok":81835928,"ts":3206.5,"tg":2539.4,"ta":629.8,"tu":13.5},{"s":40,"rew":0.5238,"raw":0.4342,"k3":0.0039,"ess":0.989,"ent":0.7338,"cjk":0.0066,"tr":0.037,"pds":0.531,"gn":0.3345,"dead":0.0,"evn":6.0,"evr":0.1579,"rlen":325813,"rtok":82104783,"ts":2372.8,"tg":1669.9,"ta":615.9,"tu":16.6}],"quants":[]},{"id":"nvfp4_6n_arm15_qad","label":"NVFP4 + Δ-SR + SealKV (QAD, 6N)","short":"NVFP4 QAD (6N)","color":"#7C3AED","steps":[{"s":1,"rew":0.4874,"raw":0.2685,"k3":0.00753,"ess":0.9842,"ent":0.7719,"cjk":0.0162,"tr":0.0457,"pds":0.0123,"gn":0.1489,"dead":0.0,"evn":22.0,"evr":0.4074,"rlen":375566,"rtok":89384736,"ts":10060.2,"tg":8937.7,"ta":1067.9,"tu":30.3},{"s":2,"rew":0.472,"raw":0.4609,"k3":0.00741,"ess":0.9846,"ent":0.7785,"cjk":0.0039,"tr":0.0581,"pds":0.027,"gn":0.3136,"dead":0.0,"evn":null,"evr":null,"rlen":361842,"rtok":90460564,"ts":955.1,"tg":0.3,"ta":900.2,"tu":30.6},{"s":3,"rew":0.5447,"raw":0.5234,"k3":0.00745,"ess":0.9846,"ent":0.7851,"cjk":0.0078,"tr":0.0648,"pds":0.006,"gn":0.2818,"dead":0.0,"evn":null,"evr":null,"rlen":340854,"rtok":83850201,"ts":890.2,"tg":0.2,"ta":831.7,"tu":34.4},{"s":4,"rew":0.5961,"raw":0.4634,"k3":0.00705,"ess":0.9855,"ent":0.7349,"cjk":0.0,"tr":0.0372,"pds":0.0136,"gn":1.2732,"dead":0.0,"evn":9.0,"evr":0.2195,"rlen":310350,"rtok":79139351,"ts":2906.5,"tg":2096.4,"ta":755.8,"tu":31.0},{"s":5,"rew":0.5141,"raw":0.381,"k3":0.00722,"ess":0.9847,"ent":0.7717,"cjk":0.0208,"tr":0.025,"pds":0.017,"gn":0.1678,"dead":0.0,"evn":10.0,"evr":0.2381,"rlen":370729,"rtok":92311412,"ts":2785.4,"tg":1807.5,"ta":861.0,"tu":32.0},{"s":6,"rew":0.4901,"raw":0.3605,"k3":0.00732,"ess":0.984,"ent":0.765,"cjk":0.0116,"tr":0.0187,"pds":0.0347,"gn":0.2195,"dead":0.0,"evn":11.0,"evr":0.2558,"rlen":355572,"rtok":89959698,"ts":1962.8,"tg":1094.3,"ta":812.1,"tu":32.3},{"s":7,"rew":0.5178,"raw":0.3899,"k3":0.00757,"ess":0.9844,"ent":0.7652,"cjk":0.0119,"tr":0.0407,"pds":0.0833,"gn":0.4473,"dead":0.0,"evn":10.0,"evr":0.2381,"rlen":361352,"rtok":91422072,"ts":2909.2,"tg":2013.4,"ta":838.5,"tu":32.4},{"s":8,"rew":0.5433,"raw":0.3833,"k3":0.00715,"ess":0.9852,"ent":0.7457,"cjk":0.0139,"tr":0.0367,"pds":0.1033,"gn":0.2614,"dead":0.0,"evn":13.0,"evr":0.2889,"rlen":327200,"rtok":83108758,"ts":3455.7,"tg":2658.3,"ta":740.5,"tu":31.9},{"s":9,"rew":0.4822,"raw":0.4236,"k3":0.00702,"ess":0.9855,"ent":0.7399,"cjk":0.0069,"tr":0.0472,"pds":0.1064,"gn":0.2661,"dead":0.0,"evn":4.0,"evr":0.1111,"rlen":356294,"rtok":90142317,"ts":1657.1,"tg":785.0,"ta":816.2,"tu":31.1},{"s":10,"rew":0.434,"raw":0.3952,"k3":0.00738,"ess":0.9847,"ent":0.7753,"cjk":0.0107,"tr":0.0439,"pds":0.18,"gn":0.3842,"dead":0.0,"evn":3.0,"evr":0.0857,"rlen":377696,"rtok":96312510,"ts":1912.9,"tg":997.6,"ta":798.5,"tu":30.5},{"s":11,"rew":0.6339,"raw":0.575,"k3":0.00659,"ess":0.9854,"ent":0.709,"cjk":0.0071,"tr":0.0336,"pds":0.2505,"gn":0.2674,"dead":0.0,"evn":3.0,"evr":0.0857,"rlen":288693,"rtok":73328010,"ts":939.1,"tg":231.1,"ta":652.8,"tu":30.4},{"s":12,"rew":0.5236,"raw":0.4493,"k3":0.0077,"ess":0.9842,"ent":0.7934,"cjk":0.0372,"tr":0.05,"pds":0.3954,"gn":0.4287,"dead":0.0,"evn":5.0,"evr":0.1351,"rlen":360677,"rtok":91611904,"ts":3215.6,"tg":2379.2,"ta":779.6,"tu":32.2},{"s":13,"rew":0.4246,"raw":0.2675,"k3":0.0074,"ess":0.9843,"ent":0.7796,"cjk":0.0025,"tr":0.0248,"pds":0.2623,"gn":0.2657,"dead":0.0,"evn":18.0,"evr":0.36,"rlen":381528,"rtok":96145176,"ts":3899.9,"tg":3050.8,"ta":793.5,"tu":30.3},{"s":14,"rew":0.4685,"raw":0.3542,"k3":0.00687,"ess":0.9852,"ent":0.7216,"cjk":0.0,"tr":0.0368,"pds":0.2087,"gn":0.2509,"dead":0.0,"evn":10.0,"evr":0.2381,"rlen":352792,"rtok":89609046,"ts":2250.4,"tg":1431.4,"ta":763.6,"tu":30.6},{"s":15,"rew":0.5079,"raw":0.4479,"k3":0.0071,"ess":0.9853,"ent":0.7423,"cjk":0.0069,"tr":0.0336,"pds":0.4868,"gn":0.4075,"dead":0.0,"evn":4.0,"evr":0.1111,"rlen":318672,"rtok":80942686,"ts":1162.8,"tg":390.1,"ta":667.6,"tu":30.2},{"s":16,"rew":0.4353,"raw":0.375,"k3":0.00708,"ess":0.9851,"ent":0.7465,"cjk":0.0101,"tr":0.0498,"pds":0.3821,"gn":0.3539,"dead":0.0,"evn":5.0,"evr":0.1351,"rlen":380992,"rtok":97153074,"ts":3165.7,"tg":2301.6,"ta":804.9,"tu":33.5},{"s":17,"rew":0.4039,"raw":0.2525,"k3":0.00694,"ess":0.9856,"ent":0.726,"cjk":0.0074,"tr":0.0117,"pds":0.4252,"gn":0.5358,"dead":0.0,"evn":19.0,"evr":0.3725,"rlen":372778,"rtok":95058498,"ts":4314.7,"tg":3489.7,"ta":769.9,"tu":29.7},{"s":18,"rew":0.502,"raw":0.4571,"k3":0.00714,"ess":0.9852,"ent":0.747,"cjk":0.0071,"tr":0.0183,"pds":0.4764,"gn":0.3426,"dead":0.0,"evn":3.0,"evr":0.0857,"rlen":312048,"rtok":79572201,"ts":723.3,"tg":7.9,"ta":660.6,"tu":29.8},{"s":19,"rew":0.5296,"raw":0.4786,"k3":0.00708,"ess":0.9853,"ent":0.7284,"cjk":0.0,"tr":0.0452,"pds":0.5502,"gn":0.4123,"dead":0.0,"evn":3.0,"evr":0.0857,"rlen":338479,"rtok":85635189,"ts":2199.1,"tg":1443.4,"ta":699.1,"tu":32.1},{"s":20,"rew":0.4331,"raw":0.3354,"k3":0.00735,"ess":0.9846,"ent":0.7507,"cjk":0.0122,"tr":0.0255,"pds":0.5337,"gn":0.5414,"dead":0.0,"evn":9.0,"evr":0.2195,"rlen":399995,"rtok":101598656,"ts":3647.1,"tg":2714.5,"ta":812.4,"tu":30.5},{"s":21,"rew":0.4134,"raw":0.3052,"k3":0.00751,"ess":0.9845,"ent":0.7807,"cjk":0.0116,"tr":0.0359,"pds":0.5527,"gn":0.3698,"dead":0.0,"evn":11.0,"evr":0.2558,"rlen":370773,"rtok":94176366,"ts":2875.5,"tg":2066.5,"ta":750.7,"tu":34.2},{"s":22,"rew":0.4861,"raw":0.3812,"k3":0.00701,"ess":0.9846,"ent":0.7355,"cjk":0.0125,"tr":0.0667,"pds":0.447,"gn":0.3487,"dead":0.0,"evn":8.0,"evr":0.2,"rlen":366825,"rtok":92073148,"ts":1937.9,"tg":1145.8,"ta":736.5,"tu":30.4},{"s":23,"rew":0.5234,"raw":0.3895,"k3":0.00732,"ess":0.9847,"ent":0.7494,"cjk":0.0349,"tr":0.0553,"pds":0.4676,"gn":0.3381,"dead":0.0,"evn":11.0,"evr":0.2558,"rlen":330444,"rtok":84593656,"ts":2079.4,"tg":1346.0,"ta":677.1,"tu":32.0},{"s":24,"rew":0.4196,"raw":0.2908,"k3":0.00718,"ess":0.985,"ent":0.7364,"cjk":0.0054,"tr":0.0322,"pds":0.4354,"gn":0.3029,"dead":0.0,"evn":14.0,"evr":0.3043,"rlen":393682,"rtok":100388840,"ts":5089.5,"tg":4254.1,"ta":780.0,"tu":30.2},{"s":25,"rew":0.4365,"raw":0.4297,"k3":0.00719,"ess":0.9852,"ent":0.7474,"cjk":0.0078,"tr":0.0465,"pds":0.4585,"gn":0.3739,"dead":0.0,"evn":null,"evr":null,"rlen":374993,"rtok":94498337,"ts":888.1,"tg":0.3,"ta":773.1,"tu":32.6},{"s":26,"rew":0.5059,"raw":0.375,"k3":0.00696,"ess":0.9849,"ent":0.7388,"cjk":0.0029,"tr":0.0355,"pds":0.4465,"gn":0.5045,"dead":0.0,"evn":11.0,"evr":0.2558,"rlen":346607,"rtok":88384711,"ts":7687.5,"tg":6625.4,"ta":1003.7,"tu":31.7},{"s":27,"rew":0.4235,"raw":0.3857,"k3":0.00685,"ess":0.9858,"ent":0.7609,"cjk":0.025,"tr":0.0509,"pds":0.5132,"gn":0.5009,"dead":0.0,"evn":3.0,"evr":0.0857,"rlen":326625,"rtok":83289358,"ts":873.0,"tg":1.3,"ta":816.7,"tu":30.1},{"s":28,"rew":0.6575,"raw":0.6523,"k3":0.00703,"ess":0.9852,"ent":0.8154,"cjk":0.0703,"tr":0.0681,"pds":0.7266,"gn":0.5235,"dead":0.0,"evn":null,"evr":null,"rlen":244760,"rtok":62169066,"ts":715.3,"tg":0.1,"ta":659.7,"tu":30.4},{"s":29,"rew":0.4821,"raw":0.2909,"k3":0.00769,"ess":0.9843,"ent":0.8115,"cjk":0.0433,"tr":0.0264,"pds":0.9427,"gn":0.2337,"dead":0.0,"evn":20.0,"evr":0.3846,"rlen":333488,"rtok":83705508,"ts":4717.6,"tg":3833.1,"ta":825.8,"tu":31.2},{"s":30,"rew":0.4213,"raw":0.2306,"k3":0.00767,"ess":0.9837,"ent":0.8015,"cjk":0.0194,"tr":0.0849,"pds":0.8715,"gn":0.7573,"dead":0.0,"evn":26.0,"evr":0.4483,"rlen":390252,"rtok":99124039,"ts":3881.5,"tg":2872.9,"ta":890.2,"tu":31.1},{"s":31,"rew":0.5118,"raw":0.3779,"k3":0.00752,"ess":0.9829,"ent":0.7701,"cjk":0.0087,"tr":0.0284,"pds":0.6358,"gn":0.3808,"dead":0.0,"evn":11.0,"evr":0.2558,"rlen":353621,"rtok":89819853,"ts":1681.0,"tg":794.9,"ta":830.1,"tu":30.2},{"s":32,"rew":0.4704,"raw":0.3719,"k3":0.00756,"ess":0.9841,"ent":0.7705,"cjk":0.0187,"tr":0.0226,"pds":0.6448,"gn":0.1889,"dead":0.0,"evn":8.0,"evr":0.2,"rlen":374384,"rtok":94719167,"ts":2927.7,"tg":2043.5,"ta":828.8,"tu":29.0},{"s":33,"rew":0.5833,"raw":0.4966,"k3":0.00728,"ess":0.9851,"ent":0.7399,"cjk":0.0135,"tr":0.037,"pds":0.6468,"gn":0.5697,"dead":0.0159,"evn":5.0,"evr":0.1351,"rlen":332117,"rtok":83693444,"ts":1007.6,"tg":170.3,"ta":780.7,"tu":31.6},{"s":34,"rew":0.4648,"raw":0.3381,"k3":0.0075,"ess":0.9831,"ent":0.7651,"cjk":0.0057,"tr":0.0304,"pds":0.5472,"gn":0.2437,"dead":0.0,"evn":12.0,"evr":0.2727,"rlen":383730,"rtok":98234860,"ts":4855.8,"tg":3958.7,"ta":842.1,"tu":30.0},{"s":35,"rew":0.6151,"raw":0.5699,"k3":0.00718,"ess":0.9839,"ent":0.7486,"cjk":0.011,"tr":0.035,"pds":0.418,"gn":0.3725,"dead":0.0159,"evn":2.0,"evr":0.0588,"rlen":315786,"rtok":79577946,"ts":811.3,"tg":1.6,"ta":701.3,"tu":30.3},{"s":36,"rew":0.5974,"raw":0.544,"k3":0.00743,"ess":0.9833,"ent":0.7695,"cjk":0.0357,"tr":0.0292,"pds":0.4975,"gn":0.4331,"dead":0.0,"evn":3.0,"evr":0.0857,"rlen":309889,"rtok":79021644,"ts":1804.7,"tg":1061.0,"ta":685.4,"tu":33.2},{"s":37,"rew":0.5,"raw":0.3841,"k3":0.0078,"ess":0.9833,"ent":0.7736,"cjk":0.0183,"tr":0.0254,"pds":0.533,"gn":0.0823,"dead":0.0,"evn":9.0,"evr":0.2195,"rlen":368602,"rtok":92887620,"ts":4173.4,"tg":3325.0,"ta":793.7,"tu":29.7},{"s":38,"rew":0.5178,"raw":0.3808,"k3":0.00725,"ess":0.9848,"ent":0.7424,"cjk":0.0087,"tr":0.0434,"pds":0.585,"gn":0.1669,"dead":0.0,"evn":11.0,"evr":0.2558,"rlen":341797,"rtok":86474739,"ts":3547.5,"tg":2761.7,"ta":729.5,"tu":31.6},{"s":39,"rew":0.4967,"raw":0.4524,"k3":0.00748,"ess":0.9843,"ent":0.7669,"cjk":0.0143,"tr":0.0303,"pds":0.6841,"gn":0.2543,"dead":0.0,"evn":3.0,"evr":0.0857,"rlen":341328,"rtok":87038540,"ts":784.1,"tg":1.8,"ta":726.5,"tu":30.3},{"s":40,"rew":0.5647,"raw":0.5625,"k3":0.00693,"ess":0.9849,"ent":0.7255,"cjk":0.0078,"tr":0.0474,"pds":0.5446,"gn":0.1041,"dead":0.0,"evn":null,"evr":null,"rlen":305850,"rtok":77991705,"ts":1594.3,"tg":837.3,"ta":648.3,"tu":30.4}],"quants":[{"i":1,"f":-1.0,"t":75.15},{"i":2,"f":1.3648,"t":14.36},{"i":3,"f":0.676,"t":15.23},{"i":4,"f":0.6363,"t":14.01},{"i":5,"f":0.5447,"t":13.38},{"i":6,"f":0.4394,"t":14.04},{"i":7,"f":0.3874,"t":14.48},{"i":8,"f":0.355,"t":14.1},{"i":9,"f":0.3269,"t":14.67},{"i":10,"f":0.3003,"t":12.81},{"i":11,"f":0.2779,"t":14.08},{"i":12,"f":0.2729,"t":13.86},{"i":13,"f":0.2505,"t":15.14},{"i":14,"f":0.2396,"t":15.3},{"i":15,"f":0.2288,"t":13.93},{"i":16,"f":0.2102,"t":15.02},{"i":17,"f":0.2029,"t":14.01},{"i":18,"f":0.2075,"t":14.29},{"i":19,"f":0.2026,"t":13.34},{"i":20,"f":0.1938,"t":14.27},{"i":21,"f":0.1901,"t":14.18},{"i":22,"f":0.1849,"t":14.17},{"i":23,"f":0.1813,"t":13.4},{"i":24,"f":0.1754,"t":14.38},{"i":25,"f":0.1708,"t":14.23},{"i":26,"f":0.1686,"t":13.54},{"i":27,"f":-1.0,"t":85.2},{"i":28,"f":0.1624,"t":13.28},{"i":29,"f":0.1581,"t":12.94},{"i":30,"f":0.1567,"t":14.19},{"i":31,"f":0.1566,"t":14.46},{"i":32,"f":0.1532,"t":14.03},{"i":33,"f":0.1497,"t":12.87},{"i":34,"f":0.149,"t":14.09},{"i":35,"f":0.1433,"t":13.64},{"i":36,"f":0.1444,"t":14.23},{"i":37,"f":0.1396,"t":14.08},{"i":38,"f":0.1355,"t":14.32},{"i":39,"f":0.1366,"t":14.17},{"i":40,"f":0.1386,"t":15.29},{"i":41,"f":0.1357,"t":14.06},{"i":42,"f":0.1358,"t":14.44}]}]};
+
 function toggleTheme(){
   const r = document.documentElement;
   const cur = r.getAttribute("data-theme");
   const isDark = cur ? cur === "dark" : window.matchMedia("(prefers-color-scheme:dark)").matches;
   r.setAttribute("data-theme", isDark ? "light" : "dark");
 }
+
+const EVAL_HIDDEN = new Set();
+const TRAIN_HIDDEN = new Set();
+let INCLUDE_S1 = false;
+let USE_MA5 = false;
+let ACTIVE_CAT = "core"; // core | stability | timing | nvfp4 | all
+let PANEL_OPEN = true;
+
+const CATEGORIES = [
+  { id: "core",      label: "핵심 성능 (4)" },
+  { id: "stability", label: "정합·안정성 (8)" },
+  { id: "timing",    label: "속도·토큰 (6)" },
+  { id: "nvfp4",     label: "NVFP4 Δ-SR (2)" },
+  { id: "all",       label: "전체 20종 모두 보기" },
+];
+
+const TRAIN_CHARTS = [
+  // Core (4)
+  { cat: "core", key: "rew",  scale: 1,    title: "학습 보상 (Reward Mean)", sub: "critic/rewards/mean (배치 평균 보상)", fmt: v => v.toFixed(3), zero: false },
+  { cat: "core", key: "raw",  scale: 100,  title: "Raw Accuracy (%)", sub: "health/raw_acc/value (필터링 전 전체 통과율)", fmt: v => v.toFixed(1) + "%", zero: true },
+  { cat: "core", key: "pds",  scale: 100,  title: "Turn-0 DS(\"We\") 확률 (%)", sub: "actor/style_turn0/p_ds_mean (AdaptThink 장문 추론 모드 선택 확률)", fmt: v => v.toFixed(1) + "%", zero: true },
+  { cat: "core", key: "ent",  scale: 1,    title: "정책 엔트로피 (Entropy)", sub: "health/entropy/value", fmt: v => v.toFixed(3), zero: false },
+  // Stability & Alignment (8)
+  { cat: "stability", key: "k3",   scale: 1,   title: "Actor–Rollout 불일치 (k3_kl)", sub: "actor/mismatch/all/k3 (낮을수록 학습기·롤아웃 엔진 일치)", fmt: v => v.toFixed(4), zero: true },
+  { cat: "stability", key: "ess",  scale: 1,   title: "유효 샘플 비율 (ESS)", sub: "actor/mismatch/all/ess (1.0에 가까울수록 안정)", fmt: v => v.toFixed(4), zero: false },
+  { cat: "stability", key: "cjk",  scale: 100, title: "CJK / U+FFFD 깨짐 비율 (%)", sub: "health/cjk_glitch/value (낮을수록 출력 정상)", fmt: v => v.toFixed(1) + "%", zero: true },
+  { cat: "stability", key: "tr",   scale: 100, title: "길이 초과 비율 (%)", sub: "penalty/length_truncated_rate (max_new 초과 비율)", fmt: v => v.toFixed(1) + "%", zero: true },
+  { cat: "stability", key: "gn",   scale: 1,   title: "Gradient Norm", sub: "actor/grad_norm (s29 MXFP8 스파이크 확인 가능)", fmt: v => v.toFixed(2), zero: true },
+  { cat: "stability", key: "dead", scale: 100, title: "Dead Rows 비율 (%)", sub: "training/adv/dead_rows_ratio (사전 필터 정상 시 0%)", fmt: v => v.toFixed(1) + "%", zero: true },
+  { cat: "stability", key: "evr",  scale: 100, title: "사전 필터 Dead 비율 (%)", sub: "evicted / (evicted + consumed) · 분산 0 그룹 비율", fmt: v => v.toFixed(1) + "%", zero: true },
+  { cat: "stability", key: "evn",  scale: 1,   title: "그룹 필터 폐기 수 (evicted)", sub: "training/filter_groups/evicted_samples (all_0/all_1 폐기 수)", fmt: v => Math.round(v).toString(), zero: true },
+  // Timing & Tokens (6)
+  { cat: "timing", key: "ts",   scale: 1,    title: "스텝 총 시간 (s)", sub: "timing_s/step", fmt: v => Math.round(v) + "s", zero: true },
+  { cat: "timing", key: "tg",   scale: 1,    title: "롤아웃 생성 시간 (s)", sub: "timing_s/gen (에이전트 + 샌드박스 + SGLang)", fmt: v => Math.round(v) + "s", zero: true },
+  { cat: "timing", key: "ta",   scale: 1,    title: "Actor 업데이트 시간 (s)", sub: "timing_s/update_actor (SealKV QDQ + 역전파)", fmt: v => Math.round(v) + "s", zero: true },
+  { cat: "timing", key: "tu",   scale: 1,    title: "가중치 동기화 시간 (s)", sub: "timing_s/update_weights (온라인 양자화 + NCCL)", fmt: v => Math.round(v) + "s", zero: true },
+  { cat: "timing", key: "rlen", scale: 1e-3, title: "평균 응답 길이 (K tok)", sub: "response_length/mean", fmt: v => v.toFixed(1) + "K", zero: true },
+  { cat: "timing", key: "rtok", scale: 1e-6, title: "배치 총 응답 토큰 (M tok)", sub: "perf/response_tokens (백만 토큰)", fmt: v => v.toFixed(1) + "M", zero: true },
+  // NVFP4 Delta-SR specific (2)
+  { cat: "nvfp4", quantKey: "f", title: "NVFP4 Δ-SR L25 코드 변경률 (%)", sub: "가중치 동기화 시 L25 4-bit 격자 code_flip% (sat=0 정상)", fmt: v => v.toFixed(2) + "%", zero: true, xPrefix: "sync#" },
+  { cat: "nvfp4", quantKey: "t", title: "NVFP4 온라인 양자화 시간 (s)", sub: "가중치 동기화 시 전체 NVFP4 양자화 소요 시간", fmt: v => v.toFixed(1) + "s", zero: true, xPrefix: "sync#" },
+];
+
+function applyMA5(pts){
+  return pts.map((p, i) => {
+    let sum = 0, cnt = 0;
+    for(let j = Math.max(0, i - 2); j <= Math.min(pts.length - 1, i + 2); j++){
+      if(pts[j].y != null && Number.isFinite(pts[j].y)){ sum += pts[j].y; cnt++; }
+    }
+    return { ...p, y: cnt ? sum / cnt : null };
+  });
+}
+
+function renderSVGChart(container, title, sub, series, yFmt, opts = {}){
+  const W = 460, H = 205, pad = { l: 48, r: 20, t: 16, b: 28 };
+  const iW = W - pad.l - pad.r, iH = H - pad.t - pad.b;
+  const xs = [], ys = [];
+  series.forEach(s => s.pts.forEach(p => { if(p.y != null && Number.isFinite(p.y)){ xs.push(p.x); ys.push(p.y); } }));
+  const card = document.createElement("div");
+  card.className = "icard";
+  card.innerHTML = `<div class="icard-title"><span>${title}</span></div><div class="icard-sub">${sub}</div>`;
+  if(!xs.length){
+    card.innerHTML += `<div style="padding:36px 0;text-align:center;color:var(--subtle);font-size:12px">표시할 데이터가 없습니다 (상단 버튼으로 런을 켜주세요)</div>`;
+    container.appendChild(card);
+    return;
+  }
+  const minX = opts.minX != null ? opts.minX : Math.min(...xs);
+  const maxX = opts.maxX != null ? opts.maxX : Math.max(...xs);
+  let minY = opts.zero ? 0 : Math.min(...ys);
+  let maxY = Math.max(...ys);
+  if(opts.maxY != null) maxY = Math.max(maxY, opts.maxY);
+  if(minY === maxY){
+    if(opts.zero){ minY = 0; maxY = maxY === 0 ? 1 : maxY * 1.25; }
+    else { minY -= 0.5; maxY += 0.5; }
+  }
+  const mg = (maxY - minY) * 0.13;
+  if(!opts.zero) minY -= mg;
+  maxY += mg;
+  const sx = x => maxX === minX ? pad.l + iW / 2 : pad.l + ((x - minX) / (maxX - minX)) * iW;
+  const sy = y => pad.t + iH - ((y - minY) / (maxY - minY)) * iH;
+
+  let grid = "";
+  for(let i = 0; i <= 4; i++){
+    const val = minY + ((maxY - minY) * i) / 4;
+    const yy = sy(val).toFixed(1);
+    grid += `<line x1="${pad.l}" y1="${yy}" x2="${W - pad.r}" y2="${yy}" stroke="var(--rule)" stroke-width="1" ${i === 0 ? "" : 'stroke-dasharray="3,3"'}/>`;
+    grid += `<text x="${pad.l - 6}" y="${(+yy + 3.5).toFixed(1)}" text-anchor="end" font-size="9.8" font-family="var(--mono)" fill="var(--subtle)">${yFmt(val)}</text>`;
+  }
+  const uniqX = opts.xTicks || [...new Set(xs)].sort((a, b) => a - b);
+  const skip = opts.xTicks ? 1 : Math.max(1, Math.ceil(uniqX.length / 8));
+  const xp = opts.xPrefix != null ? opts.xPrefix : "s";
+  uniqX.forEach((xv, idx) => {
+    if(!opts.xTicks && idx % skip !== 0 && idx !== uniqX.length - 1) return;
+    const xx = sx(xv).toFixed(1);
+    grid += `<text x="${xx}" y="${H - 7}" text-anchor="middle" font-size="9.8" font-family="var(--mono)" fill="var(--subtle)">${xp}${xv}</text>`;
+  });
+
+  let paths = "", labels = "";
+  series.forEach((s, si) => {
+    const pts = s.pts.filter(p => p.y != null && Number.isFinite(p.y)).sort((a, b) => a.x - b.x);
+    if(!pts.length) return;
+    const d = pts.map((p, i) => `${i === 0 ? "M" : "L"}${sx(p.x).toFixed(1)},${sy(p.y).toFixed(1)}`).join(" ");
+    paths += `<path d="${d}" fill="none" stroke="${s.color}" stroke-width="${s.dash ? 2.1 : 2.5}" ${s.dash ? `stroke-dasharray="${s.dash}"` : ""} stroke-linejoin="round" stroke-linecap="round"/>`;
+    pts.forEach(p => {
+      const cx = sx(p.x).toFixed(1), cy = sy(p.y).toFixed(1);
+      const isHollow = p.done === false;
+      const tip = `${s.short || s.label} · ${xp}${p.x}: ${yFmt(p.y)}${p.n ? ` (${p.n})` : ""}${isHollow ? " [진행 중]" : ""}`;
+      paths += `<circle cx="${cx}" cy="${cy}" r="${isHollow ? 4.2 : 3.2}" fill="${isHollow ? "var(--surface)" : s.color}" stroke="${isHollow ? s.color : "var(--surface)"}" stroke-width="${isHollow ? 2.2 : 1.1}"><title>${tip}</title></circle>`;
+    });
+    const last = pts[pts.length - 1];
+    const dy = si === 0 ? -7 : (si === 1 ? 13 : -18);
+    const ly = Math.max(pad.t + 10, Math.min(pad.t + iH - 4, sy(last.y) + dy));
+    const lx = Math.min(W - pad.r - 2, sx(last.x) - 2);
+    labels += `<text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="end" font-size="10" font-weight="800" font-family="var(--mono)" fill="${s.color}">${yFmt(last.y)}${last.done === false ? "*" : ""}</text>`;
+  });
+
+  card.innerHTML += `<svg viewBox="0 0 ${W} ${H}">${grid}${paths}${labels}</svg>`;
+  const leg = document.createElement("div");
+  leg.className = "icard-leg";
+  leg.innerHTML = series.map(s => `<span><i style="background:${s.color}"></i>${s.short || s.label}</span>`).join("");
+  card.appendChild(leg);
+  container.appendChild(card);
+}
+
+function renderEval(){
+  const bar = document.getElementById("eval-toggles");
+  bar.innerHTML = "";
+  TB_DATA.eval.series.forEach(s => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    const off = EVAL_HIDDEN.has(s.id);
+    btn.className = "tbtn" + (off ? " off" : "");
+    if(!off) btn.style.borderColor = s.color;
+    btn.innerHTML = `<i class="dot" style="background:${s.color}"></i>${s.short}`;
+    btn.title = s.label;
+    btn.onclick = () => { if(EVAL_HIDDEN.has(s.id)) EVAL_HIDDEN.delete(s.id); else EVAL_HIDDEN.add(s.id); renderEval(); };
+    bar.appendChild(btn);
+  });
+  const wrap = document.getElementById("eval-charts");
+  wrap.innerHTML = "";
+  const vis = TB_DATA.eval.series.filter(s => !EVAL_HIDDEN.has(s.id));
+  renderSVGChart(
+    wrap,
+    "TB 4.1 — Target-51 점수 추이 (%)",
+    `51 tasks × n=2 = 102 trials · Observed% (${TB_DATA.eval.updated_kst})`,
+    vis.map(s => ({ ...s, pts: s.t51 })),
+    v => v.toFixed(1) + "%",
+    { zero: true, minX: 0, maxX: 40, xTicks: [0, 10, 20, 30, 40], maxY: 34 }
+  );
+  renderSVGChart(
+    wrap,
+    "TB-Science v0.1 — Target-39 점수 추이 (%)",
+    `39 tasks × n=3 = 117 trials · Observed% (s10은 R012만 측정)`,
+    vis.map(s => ({ ...s, pts: s.tbs })),
+    v => v.toFixed(1) + "%",
+    { zero: true, minX: 0, maxX: 40, xTicks: [0, 10, 20, 30, 40], maxY: 20 }
+  );
+}
+
+function renderTrain(){
+  const panel = document.getElementById("curves-panel");
+  const pbtn = document.getElementById("btn-toggle-curves-panel");
+  panel.style.display = PANEL_OPEN ? "" : "none";
+  pbtn.textContent = PANEL_OPEN ? "커브 접기 ▲" : "학습 메트릭 20종 펼치기 ▼";
+  if(!PANEL_OPEN) return;
+
+  const rbar = document.getElementById("train-run-toggles");
+  rbar.innerHTML = "";
+  TB_DATA.train.forEach(r => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    const off = TRAIN_HIDDEN.has(r.id);
+    btn.className = "tbtn" + (off ? " off" : "");
+    if(!off) btn.style.borderColor = r.color;
+    btn.innerHTML = `<i class="dot" style="background:${r.color}"></i>${r.label}`;
+    btn.onclick = () => { if(TRAIN_HIDDEN.has(r.id)) TRAIN_HIDDEN.delete(r.id); else TRAIN_HIDDEN.add(r.id); renderTrain(); };
+    rbar.appendChild(btn);
+  });
+
+  const cbar = document.getElementById("train-cat-toggles");
+  cbar.innerHTML = "";
+  CATEGORIES.forEach(c => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "tbtn cat" + (ACTIVE_CAT === c.id ? " active" : "");
+    btn.textContent = c.label;
+    btn.onclick = () => { ACTIVE_CAT = c.id; renderTrain(); };
+    cbar.appendChild(btn);
+  });
+
+  document.getElementById("btn-s1-excl").classList.toggle("active", !INCLUDE_S1);
+  document.getElementById("btn-s1-incl").classList.toggle("active", INCLUDE_S1);
+  document.getElementById("btn-ma-off").classList.toggle("active", !USE_MA5);
+  document.getElementById("btn-ma-on").classList.toggle("active", USE_MA5);
+
+  const wrap = document.getElementById("train-charts");
+  wrap.innerHTML = "";
+  const visRuns = TB_DATA.train.filter(r => !TRAIN_HIDDEN.has(r.id));
+  const charts = ACTIVE_CAT === "all" ? TRAIN_CHARTS : TRAIN_CHARTS.filter(c => c.cat === ACTIVE_CAT);
+
+  charts.forEach(ch => {
+    let series;
+    if(ch.quantKey){
+      series = visRuns.filter(r => r.quants && r.quants.length).map(r => {
+        let pts = r.quants.map(q => ({ x: q.i, y: q[ch.quantKey] }));
+        if(USE_MA5) pts = applyMA5(pts);
+        return { short: r.short, label: r.label, color: r.color, pts };
+      });
+    } else {
+      series = visRuns.map(r => {
+        const st = INCLUDE_S1 ? r.steps : r.steps.filter(pt => pt.s >= 2);
+        let pts = st.map(pt => ({ x: pt.s, y: pt[ch.key] == null ? null : pt[ch.key] * ch.scale }));
+        if(USE_MA5) pts = applyMA5(pts);
+        return { short: r.short, label: r.label, color: r.color, pts };
+      });
+    }
+    renderSVGChart(wrap, ch.title, ch.sub + (USE_MA5 ? " · 5-step 이동평균" : ""), series, ch.fmt, {
+      zero: ch.zero,
+      xPrefix: ch.xPrefix != null ? ch.xPrefix : "s",
+    });
+  });
+}
+
+document.getElementById("btn-toggle-curves-panel").onclick = () => { PANEL_OPEN = !PANEL_OPEN; renderTrain(); };
+document.getElementById("btn-s1-excl").onclick = () => { INCLUDE_S1 = false; renderTrain(); };
+document.getElementById("btn-s1-incl").onclick = () => { INCLUDE_S1 = true; renderTrain(); };
+document.getElementById("btn-ma-off").onclick = () => { USE_MA5 = false; renderTrain(); };
+document.getElementById("btn-ma-on").onclick = () => { USE_MA5 = true; renderTrain(); };
+
+renderEval();
+renderTrain();
 </script>
 </body>
 </html>
